@@ -949,6 +949,13 @@ function renderSegmentFilters(){
   document.getElementById('segment-note').textContent=[salesOnlyFilter()?'Встречи без отбора по услуге, товару и агенту; конверсия не рассчитывается.':'',payrollSegmented()?'ЗП не рассчитывается для части продаж. План остаётся общим по отделу.':'',!extendedFeed()?'В текущем источнике ещё нет товаров, агентов и типа CRM.':''].filter(Boolean).join(' ');
   const toggle=document.getElementById('agent-line-toggle');toggle.disabled=!extendedFeed();toggle.classList.toggle('active',agentLine);toggle.setAttribute('aria-pressed',String(agentLine));
 }
+function closeSegmentFiltersOutside(event){
+  document.querySelectorAll('#segment-filters details[open]').forEach(menu=>{
+    if(!menu.contains(event.target))menu.open=false;
+  });
+}
+// Проверяем до перерисовки меню обработчиком выбора внутри фильтра.
+document.addEventListener('click',closeSegmentFiltersOutside,true);
 function applySegmentFilters(){activeMop=null;render();}
 function resetSegmentFilters(){Object.values(segmentFilters).forEach(s=>s.clear());applySegmentFilters();}
 function toggleAgentLine(){agentLine=!agentLine;renderSegmentFilters();renderChart();}

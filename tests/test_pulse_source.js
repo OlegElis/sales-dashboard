@@ -11,8 +11,8 @@ class Element {
   getContext(){return {};} getBoundingClientRect(){return {width:1200,height:800,top:0,bottom:800};}
 }
 const elements=new Map();const element=id=>{if(!elements.has(id))elements.set(id,new Element());return elements.get(id);};
-const domReady=[];
-const document={getElementById:element,createElement:()=>new Element(),querySelectorAll:()=>[],querySelector:()=>new Element(),addEventListener(event,handler){if(event==='DOMContentLoaded')domReady.push(handler);},body:new Element()};
+const domReady=[],documentClicks=[];
+const document={getElementById:element,createElement:()=>new Element(),querySelectorAll:()=>[],querySelector:()=>new Element(),addEventListener(event,handler,capture){if(event==='DOMContentLoaded')domReady.push(handler);if(event==='click')documentClicks.push({handler,capture});},body:new Element()};
 const Chart=function(el,config){this.config=config;this.data=config.data;this.destroy=()=>{};this.update=()=>{};this.resize=()=>{};};
 const ctx={document,window:{addEventListener(){},devicePixelRatio:1},Chart,localStorage:{getItem(){return null;},setItem(){}},setTimeout(){},requestAnimationFrame(){},console};
 vm.createContext(ctx);
@@ -21,6 +21,20 @@ for(const script of scripts)new vm.Script(script);
 vm.runInContext(scripts.find(s=>s.includes('const SHEET_ID')),ctx);
 vm.runInContext(scripts.find(s=>s.includes('function renderDynVolume')).replace(/\ninit\(\);\s*$/,''),ctx);
 const run=code=>vm.runInContext(code,ctx);
+// Capture runs before a checkbox change can replace the filter's DOM nodes.
+const outsideClick=documentClicks.find(x=>x.handler.name==='closeSegmentFiltersOutside');
+assert.ok(outsideClick,'Filter menus register outside-click dismissal');
+assert.equal(outsideClick.capture,true);
+const inside={},outside={},menu={open:true,contains:target=>target===inside};
+document.querySelectorAll=selector=>selector==='#segment-filters details[open]'&&menu.open?[menu]:[];
+run('segmentFilters.products.add("ВКИ");');
+outsideClick.handler({target:inside});
+assert.equal(menu.open,true,'Clicking inside keeps multi-selection open');
+outsideClick.handler({target:outside});
+assert.equal(menu.open,false,'Clicking outside dismisses the menu');
+assert.equal(run('segmentFilters.products.has("ВКИ")'),true,'Dismissal preserves selection');
+run('segmentFilters.products.clear();');
+document.querySelectorAll=()=>[];
 const headers=['kind','id','deal_id','date','amount','manager_id','manager','source','source_name','service_group','service','stage_id','stage','branch','technical','crm_url','snapshot_at','contract_date','state','schema_version','expected_rows'];
 const stamp='27.11.2026 07:35:06 (UTC+3)';
 const row=(kind,id,extra={})=>headers.map(k=>String(({kind,id,deal_id:kind==='meeting'?'1':String(id),date:'2026-10-03',amount:kind==='deal'?200000:'',manager:'Тестовый Сотрудник',manager_id:'1',source:'OFB',stage_id:'C34:NEW',stage:'Встреча проведена',crm_url:`https://stopdolg.bitrix24.ru/crm/${kind==='meeting'?'type/1044':'deal'}/details/${id}/`,snapshot_at:stamp,...extra})[k]??''));
