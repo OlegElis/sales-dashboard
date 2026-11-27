@@ -1,4 +1,4 @@
-# Источник подготовленной версии
+# Источник Пульса
 
 Google-таблица: https://docs.google.com/spreadsheets/d/15jO2Z5AYdp-9qmd79XCVNQBIwvR3KZPxWVgJP5zV8-0/edit?gid=2026112701#gid=2026112701
 Лист RawData_Pulse_B24. Старый RawData_BFL не менялся.

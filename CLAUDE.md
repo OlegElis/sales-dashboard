@@ -32,10 +32,11 @@ All CSS, HTML, and JavaScript live in one file in this order:
 5. **Main `<script>`** — all application logic (data loading, rendering, modals, charts).
 6. **Modal HTML** — day modal, ZP (salary) modal, settings panel injected at the bottom of `<body>`.
 
-### Data flow (local preparation, 27.11.2026)
+### Data flow (approved release, 27.11.2026)
 
 Google Sheets RawData_Pulse_B24 -> parseCSV -> adaptPulseRows -> allRows -> render.
-The deployed site still uses RawData_BFL. Do not push without Oleg's approval.
+Oleg approved publishing this version on 27.11.2026. RawData_BFL remains intact.
+Future pushes require a new explicit request.
 
 The new typed feed is documented in DATA_SOURCE.md. `deal` rows carry accepted
 sales, `meeting` rows carry conducted smart-process meetings, and `portfolio`
@@ -95,7 +96,8 @@ Uses **Chart.js 4.4.1** (CDN). Two charts:
 
 See HANDOFF.md. The approved new sheet is a verified snapshot; automatic upload
 is not enabled yet. Local preview skips Firebase presence/settings writes.
-The published page and its source remain unchanged until Oleg reviews this copy.
+Oleg accepted this copy and approved release on 27.11.2026. Verify all remote
+files and the actual Pages response after pushing; automatic uploads are separate.
 
 Validation:
 
