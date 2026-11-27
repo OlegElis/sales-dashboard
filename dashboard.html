@@ -146,6 +146,13 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-h
 
 /* CHART */
 .chart-block{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:10px 14px;}
+.branch-table{width:100%;border-collapse:collapse;font-size:11px;font-variant-numeric:tabular-nums;}
+.branch-table th,.branch-table td{padding:5px 4px;text-align:right;border-bottom:1px solid var(--border);}
+.branch-table th{font-weight:400;color:var(--t3);font-size:10px;}
+.branch-table th:first-child,.branch-table td:first-child{text-align:left;}
+.branch-table tfoot{font-weight:600;}
+.conversion-pair{display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:9px;color:var(--t3);}
+.conversion-pair+.conversion-pair{margin-top:2px;}
 .chart-legend{display:flex;gap:10px;margin-bottom:6px;font-size:10px;font-family:inherit;color:var(--t2);flex-wrap:wrap;}
 .chart-legend span{display:flex;align-items:center;gap:4px;}
 .leg-sq{width:9px;height:9px;border-radius:2px;}
@@ -641,6 +648,10 @@ const COL = {
   id:0, clientName:3, sum:5, direction:7, responsible:8, responsibleText:9,
   dateCreated:17, datePaid:20, dealStage:30, stage:31, dealLink:34
 };
+const DIRECTION_LABELS={'#1':'OFBFL','#2':'AGBFL','#3':'R-BFL','#4':'OP-BFL'};
+function directionLabel(code){return code==='#2-4'?[2,3,4].map(i=>DIRECTION_LABELS['#'+i]).join(' / '):DIRECTION_LABELS[code]||code||'-';}
+function namedDirections(text){return text.replace(/#(?:2-4|[1-4])\b/g,directionLabel);}
+function renderDirectionLabels(){document.querySelectorAll('[data-direction-label]').forEach(el=>{el.textContent=directionLabel(el.dataset.directionLabel);});}
 function isPaidRow(r){ return r._kind==='deal'&&!!(r[COL.datePaid]&&r[COL.datePaid].trim()); }
 function isStatRow(r){return r._kind==='deal'||r._kind==='meeting';}
 function sameDaySale(r){return isPaidRow(r)&&!!r._meetingDate&&r._meetingDate===r[COL.datePaid];}
@@ -792,19 +803,19 @@ function adaptPulseRows(input){
 
     <!-- Строка 2: Встречи / сделки ⚡ по направлениям -->
     <div class="stat-cell" style="border-top:1px solid var(--border);padding:5px 10px;">
-      <div class="stat-lbl" style="font-size:9px;">#1 встр / сд / конв.</div>
+      <div class="stat-lbl" style="font-size:9px;"><span data-direction-label="#1"></span> встр / сд / конв.</div>
       <div style="font-size:13px;letter-spacing:-.01em;font-weight:500;white-space:nowrap;"><span id="m-meet1">-</span><span style="color:var(--t3);font-weight:400;"> / </span><span id="m-deal1">-</span><span style="font-size:9px;color:#854F0B;font-weight:400;" id="m-sd1"></span><span style="font-size:11px;font-weight:600;margin-left:6px;" id="m-conv1"></span></div>
     </div>
     <div class="stat-cell" style="border-top:1px solid var(--border);padding:5px 10px;">
-      <div class="stat-lbl" style="font-size:9px;">#2 встр / сд / конв.</div>
+      <div class="stat-lbl" style="font-size:9px;"><span data-direction-label="#2"></span> встр / сд / конв.</div>
       <div style="font-size:13px;letter-spacing:-.01em;font-weight:500;white-space:nowrap;"><span id="m-meet2">-</span><span style="color:var(--t3);font-weight:400;"> / </span><span id="m-deal2">-</span><span style="font-size:9px;color:#854F0B;font-weight:400;" id="m-sd2"></span><span style="font-size:11px;font-weight:600;margin-left:6px;" id="m-conv2"></span></div>
     </div>
     <div class="stat-cell" style="border-top:1px solid var(--border);padding:5px 10px;">
-      <div class="stat-lbl" style="font-size:9px;">#3 встр / сд / конв.</div>
+      <div class="stat-lbl" style="font-size:9px;"><span data-direction-label="#3"></span> встр / сд / конв.</div>
       <div style="font-size:13px;letter-spacing:-.01em;font-weight:500;white-space:nowrap;"><span id="m-meet3">-</span><span style="color:var(--t3);font-weight:400;"> / </span><span id="m-deal3">-</span><span style="font-size:9px;color:#854F0B;font-weight:400;" id="m-sd3"></span><span style="font-size:11px;font-weight:600;margin-left:6px;" id="m-conv3"></span></div>
     </div>
     <div class="stat-cell" style="border-top:1px solid var(--border);padding:5px 10px;">
-      <div class="stat-lbl" style="font-size:9px;">#4 встр / сд / конв.</div>
+      <div class="stat-lbl" style="font-size:9px;"><span data-direction-label="#4"></span> встр / сд / конв.</div>
       <div style="font-size:13px;letter-spacing:-.01em;font-weight:500;white-space:nowrap;"><span id="m-meet4">-</span><span style="color:var(--t3);font-weight:400;"> / </span><span id="m-deal4">-</span><span style="font-size:9px;color:#854F0B;font-weight:400;" id="m-sd4"></span><span style="font-size:11px;font-weight:600;margin-left:6px;" id="m-conv4"></span></div>
     </div>
 
@@ -838,6 +849,12 @@ function adaptPulseRows(input){
 
   <!-- [2,2] Прогресс + Графики -->
   <div class="col-charts">
+
+    <div class="chart-block" id="branch-summary">
+      <div class="block-title">По филиалам</div>
+      <div id="branch-table"></div>
+      <div style="font-size:10px;color:var(--t3);margin-top:5px;">Выбранные период и менеджеры, без технических сотрудников. Филиал сделки и место встречи учитываются отдельно.</div>
+    </div>
 
     <div class="plan-block" style="margin-bottom:0;">
       <div class="block-title">Прогресс к плану</div>
@@ -1142,7 +1159,7 @@ function calcZP(deals,sumTotal,conv1,conv24,periodDays,monthDays,seniorityBonus=
 
 function getAvailableYears(){
   const today=new Date();
-  const startYear=2024;
+  const startYear=2021;
   const years=[];
   for(let y=startYear;y<=today.getFullYear();y++)years.push(y);
   return years;
@@ -1368,6 +1385,21 @@ document.addEventListener('click',()=>{
   document.getElementById('mop-dd-arrow')?.classList.remove('open');
 });
 
+const BRANCH_LABELS={vatutina:'Ватутина',lineynaya:'Линейная',online:'Онлайн',unknown:'Не определён'};
+function branchSummary(deals,meetings){
+  const data=Object.fromEntries(Object.keys(BRANCH_LABELS).map(key=>[key,{key,label:BRANCH_LABELS[key],deals:0,sum:0,meetings:0}]));
+  const branch=r=>data[Object.hasOwn(BRANCH_LABELS,r._branch)?r._branch:'unknown'];
+  deals.forEach(r=>{const b=branch(r);b.deals++;b.sum+=parseSum(r[COL.sum]);});
+  meetings.forEach(r=>branch(r).meetings++);
+  return Object.values(data).filter(b=>b.key==='vatutina'||b.key==='lineynaya'||b.deals||b.meetings);
+}
+function renderBranchSummary(deals,meetings,available){
+  const rows=branchSummary(deals,meetings);
+  const total=rows.reduce((v,b)=>({label:'Итого',deals:v.deals+b.deals,sum:v.sum+b.sum,meetings:v.meetings+b.meetings}),{deals:0,sum:0,meetings:0});
+  const row=b=>`<tr><td>${b.label}</td><td>${available?fmt(b.meetings):'нет данных'}</td><td>${fmt(b.deals)}</td><td title="${fmt(b.sum)} ₽">${fmtM(b.sum)}</td><td title="${b.deals?fmt(b.sum/b.deals)+' ₽':'Нет сделок'}">${b.deals?fmtK(b.sum/b.deals):'-'}</td><td>${convText(conversionValue(b.deals,b.meetings,available))}</td></tr>`;
+  document.getElementById('branch-table').innerHTML=`<table class="branch-table"><thead><tr><th>Филиал</th><th>Проведено</th><th>Сделки</th><th>Сумма, ₽</th><th>Ср. чек, ₽</th><th>Конверсия</th></tr></thead><tbody>${rows.map(row).join('')}</tbody><tfoot>${row(total)}</tfoot></table>`;
+}
+
 function render(){
   const y=activeYear;
   const isSingleMonth=activeMonths.size===1;
@@ -1490,6 +1522,8 @@ function render(){
       if(sameDaySale(r))sdDir[dir]++;
     }
   });
+
+  renderBranchSummary(filteredAll,allRows.filter(r=>r._kind==='meeting'&&selectedMops.has(r[COL.responsible])&&!isTechMop(r[COL.responsible])&&dirInPeriod(parseDate(r[COL.dateCreated]))),meetingCoverage);
 
   // Агрегат по МОПам для ТАБЛИЦЫ - всегда все менеджеры (filteredAll)
   const mopData={};
@@ -1728,8 +1762,8 @@ function render(){
         <td class="r">${fmtM(d.sum)}</td>
         <td class="r" style="color:${d.deals>0&&Math.round(d.sum/d.deals)>=PLAN.avgCheck?'var(--green)':'var(--t2)'}">${d.deals>0?fmtK(Math.round(d.sum/d.deals)):'-'}</td>
         <td class="r" style="white-space:nowrap;" title="${conv.smoothed?'Сглаженная конверсия за текущий + 2 предыдущих месяца':'Конверсия за выбранный период'}">
-          <span style="font-size:9px;color:var(--t3);font-family:inherit;">#1 </span><span class="pill ${pillCls(conv.conv1)}">${convText(conv.conv1)}</span>
-          <span style="font-size:9px;color:var(--t3);font-family:inherit;margin-left:4px">#2-4 </span><span class="pill ${pillCls(conv.conv24)}">${convText(conv.conv24)}</span>
+          <div class="conversion-pair"><span>${directionLabel('#1')}</span><span class="pill ${pillCls(conv.conv1)}">${convText(conv.conv1)}</span></div>
+          <div class="conversion-pair"><span>${directionLabel('#2-4')}</span><span class="pill ${pillCls(conv.conv24)}">${convText(conv.conv24)}</span></div>
         </td>
         <td class="r" style="color:${zpColor};font-weight:500;">${zp===null?'-':fmt(zp)+' ₽'}</td>
       `;
@@ -1767,8 +1801,8 @@ function render(){
       <td class="r">${fmtM(totalSum)}</td>
       <td class="r">${totalDeals>0?fmtK(Math.round(totalSum/totalDeals)):'-'}</td>
       <td class="r" style="white-space:nowrap;">
-          <span style="font-size:9px;color:var(--t3);font-family:inherit;">#1 </span><span class="pill ${pillCls(avgConv1)}">${convText(avgConv1)}</span>
-          <span style="font-size:9px;color:var(--t3);font-family:inherit;margin-left:4px">#2-4 </span><span class="pill ${pillCls(avgConv24)}">${convText(avgConv24)}</span>
+          <div class="conversion-pair"><span>${directionLabel('#1')}</span><span class="pill ${pillCls(avgConv1)}">${convText(avgConv1)}</span></div>
+          <div class="conversion-pair"><span>${directionLabel('#2-4')}</span><span class="pill ${pillCls(avgConv24)}">${convText(avgConv24)}</span></div>
         </td>
       <td class="r" style="font-weight:500;">${!isSingleMonth||!mopResults.every(r=>r.conv.available)?'-':fmt(totalZP)+' ₽'}</td>
     `;
@@ -1919,12 +1953,12 @@ function renderDynConversion(){
   const labels=keys.map(k=>{const[y,m]=k.split('-');return MONTHS_RU[+m-1].slice(0,3)+' '+String(y).slice(2);});
   const colors={1:'#185FA5',2:'#BA7517',3:'#3B6D11',4:'#A32D2D'};
   const datasets=[1,2,3,4].map(dir=>({
-    type:'line',label:'#'+dir,
+    type:'line',label:directionLabel('#'+dir),
     data:keys.map(k=>{const v=data[k][dir];return v.c>0?Math.round(v.p/v.c*100):null;}),
     borderColor:colors[dir],backgroundColor:'transparent',pointBackgroundColor:colors[dir],pointRadius:2,tension:.3,yAxisID:'y',spanGaps:true
   }));
   document.getElementById('dyn-legend').innerHTML=
-    [1,2,3,4].map(d=>`<span><span class="leg-ln" style="background:${colors[d]}"></span>Конв. #${d}</span>`).join('');
+    [1,2,3,4].map(d=>`<span><span class="leg-ln" style="background:${colors[d]}"></span>Конв. ${directionLabel('#'+d)}</span>`).join('');
   if(myChart)myChart.destroy();
   myChart=new Chart(document.getElementById('dynChart'),{
     data:{labels,datasets},
@@ -2555,6 +2589,7 @@ function applySettings(){
 document.addEventListener('keydown',e=>{ if(e.key==='Escape')closeSettings(); });
 
 async function init(){
+  renderDirectionLabels();
   buildYearBtns();buildMonthBtns();buildDayBtns();
   let id=SHEET_ID;
   if(id==='ВСТАВЬ_ID'){const s=localStorage.getItem('dash_sid');if(s)id=s;else{document.getElementById('cfg').classList.add('show');document.getElementById('sdot').className='dot error';document.getElementById('stxt').textContent='Нужно настроить';return;}}
@@ -2666,7 +2701,7 @@ function generateAiSummary(){
   // 4. Конверсии
   const c1note=avgC1>=PLAN.conv1?'в норме':'ниже плана';
   const c24note=avgC24>=PLAN.conv24?'в норме':'ниже плана';
-  parts.push(`Конверсия #1: ${avgC1}% (${c1note}), #2-4: ${avgC24}% (${c24note}).`);
+  parts.push(`Конверсия ${directionLabel('#1')}: ${avgC1}% (${c1note}), ${directionLabel('#2-4')}: ${avgC24}% (${c24note}).`);
 
   // 5. Рекомендация для текущего месяца
   if(isCurrentMonth&&totalDeals<PLAN_TOTAL){
@@ -2701,15 +2736,15 @@ function openZpModal(name,zp,bd,conv,d,dealRows){
     <div class="zp-row"><span class="zp-row-lbl">Сделок</span><span class="zp-row-val">${d.deals} (план ${PLAN.deals})</span></div>
     <div class="zp-row"><span class="zp-row-lbl">Сумма договоров</span><span class="zp-row-val">${fmtM(d.sum)}</span></div>
     <div class="zp-row"><span class="zp-row-lbl">Средний чек</span><span class="zp-row-val">${fmtK(avg)} (план ${fmtK(PLAN.avgCheck)})</span></div>
-    <div class="zp-row"><span class="zp-row-lbl">Конверсия #1</span><span class="zp-row-val">${convText(conv.conv1)} (план ${PLAN.conv1}%)</span></div>
-    <div class="zp-row"><span class="zp-row-lbl">Конверсия #2-4</span><span class="zp-row-val">${convText(conv.conv24)} (план ${PLAN.conv24}%)</span></div>
+    <div class="zp-row"><span class="zp-row-lbl">Конверсия ${directionLabel('#1')}</span><span class="zp-row-val">${convText(conv.conv1)} (план ${PLAN.conv1}%)</span></div>
+    <div class="zp-row"><span class="zp-row-lbl">Конверсия ${directionLabel('#2-4')}</span><span class="zp-row-val">${convText(conv.conv24)} (план ${PLAN.conv24}%)</span></div>
   `;
   // таблица формул
   const ftable=document.getElementById('zp-formula-table');
   ftable.innerHTML=(bd||[]).map(r=>{
     const amtColor=r.cls==='pg'?'var(--green)':r.cls==='pr'?'var(--red)':'var(--amber)';
     return`<tr>
-      <td class="zp-formula-lbl">${r.label}</td>
+      <td class="zp-formula-lbl">${namedDirections(r.label)}</td>
       <td class="zp-formula-expr">${r.formula}</td>
       <td class="zp-formula-amt" style="color:${amtColor}">${fmt(r.amount)} ₽</td>
     </tr>`;
@@ -2742,7 +2777,7 @@ function openZpModal(name,zp,bd,conv,d,dealRows){
         <td style="white-space:nowrap">${dateStr}</td>
         <td style="font-size:11px">${client}</td>
         <td class="r" style="font-weight:500;white-space:nowrap">${fmt(sum)} ₽</td>
-        <td style="text-align:center"><span class="pill ${dirCls}" style="font-size:9px">${dir}</span></td>
+        <td style="text-align:center"><span class="pill ${dirCls}" style="font-size:9px">${directionLabel(dir)}</span></td>
       </tr>`;
     }).join('');
   }
@@ -2766,7 +2801,7 @@ function openZpModal(name,zp,bd,conv,d,dealRows){
     function dirBlock(label,meetings,deals){
       const c=(meetings||[]).length,p=(deals||[]).length,pct=conversionValue(p,c);
       return`<div style="margin:8px 0;">
-        <div style="font-size:11px;font-weight:600;margin-bottom:2px;">${label} ${cell(pct,p,c)}</div>
+        <div style="font-size:11px;font-weight:600;margin-bottom:2px;">${directionLabel(label)} ${cell(pct,p,c)}</div>
         <div style="font-size:9px;text-transform:uppercase;letter-spacing:.05em;color:var(--t3);margin:3px 0 1px;">Встречи (проведены в месяце)</div>
         ${miniList(meetings,false)}
         <div style="font-size:9px;text-transform:uppercase;letter-spacing:.05em;color:var(--t3);margin:2px 0 1px;">Сделки (оплачены в месяце)</div>
@@ -2778,8 +2813,8 @@ function openZpModal(name,zp,bd,conv,d,dealRows){
         <summary style="cursor:pointer;padding:7px 10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;list-style:none;">
           <span class="zp-mdet-arr" style="color:var(--t3);font-size:10px;transition:transform .15s;">▸</span>
           <span style="font-weight:600;font-size:12px;">${MONTHS_RU[pm.m-1].slice(0,3)} ${pm.y}</span>
-          <span style="font-size:11px;color:var(--t3);">#1 ${cell(pm.conv1,pm.p1,pm.c1)}</span>
-          <span style="font-size:11px;color:var(--t3);">#2-4 ${cell(pm.conv24,pm.p24,pm.c24)}</span>
+          <span style="font-size:11px;color:var(--t3);">${directionLabel('#1')} ${cell(pm.conv1,pm.p1,pm.c1)}</span>
+          <span style="font-size:11px;color:var(--t3);">${directionLabel('#2-4')} ${cell(pm.conv24,pm.p24,pm.c24)}</span>
         </summary>
         <div style="padding:0 10px 8px;border-top:1px solid var(--border);">
           ${dirBlock('#1',pm.meet1,pm.deal1)}
@@ -2798,8 +2833,8 @@ function openZpModal(name,zp,bd,conv,d,dealRows){
       </div>
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:7px 10px;background:var(--s2);border-radius:var(--rs);margin-bottom:8px;font-weight:600;">
         <span style="font-size:12px;">Итого 3 мес</span>
-        <span style="font-size:11px;color:var(--t3);">#1 ${cell(conv.conv1,conv.p1,conv.c1)}</span>
-        <span style="font-size:11px;color:var(--t3);">#2-4 ${cell(conv.conv24,conv.p24,conv.c24)}</span>
+        <span style="font-size:11px;color:var(--t3);">${directionLabel('#1')} ${cell(conv.conv1,conv.p1,conv.c1)}</span>
+        <span style="font-size:11px;color:var(--t3);">${directionLabel('#2-4')} ${cell(conv.conv24,conv.p24,conv.c24)}</span>
       </div>
       ${monthsHtml}`;
   }
@@ -2854,7 +2889,7 @@ function openDayModal(day){
           <td>${(r[COL.clientName]||'-').trim()}</td>
           <td class="r">${sum}</td>
           <td style="font-size:11px">${manager}</td>
-          <td><span class="pill ${dirCls}" style="font-size:9px">${dir||'-'}</span></td>
+          <td><span class="pill ${dirCls}" style="font-size:9px">${directionLabel(dir)}</span></td>
         </tr>`;
       }).join('')}</tbody>
     </table>`;
@@ -2922,7 +2957,7 @@ function buildIdCard(r){
         <div style="font-weight:600;">${name}</div>
         <div style="font-size:11px;color:var(--t3);">Менеджер · ID ${r[COL.id]}</div>
       </div>
-      <div style="margin-left:auto;flex-shrink:0;">${bucket?`<span class="pill ${dir==='#1'?'pg':'pa'}">${dir}</span>`:`<span class="pill" style="background:var(--s2);color:var(--t3)">${dir||'нет напр.'}</span>`}</div>
+      <div style="margin-left:auto;flex-shrink:0;">${bucket?`<span class="pill ${dir==='#1'?'pg':'pa'}">${directionLabel(dir)}</span>`:`<span class="pill" style="background:var(--s2);color:var(--t3)">${dir||'нет напр.'}</span>`}</div>
     </div>
     ${flags.length?`<div style="margin-bottom:8px;display:flex;gap:4px;flex-wrap:wrap;">${flags.join('')}</div>`:''}
     <table class="day-table"><tbody>
@@ -2947,6 +2982,7 @@ function openHelp(){document.getElementById('help-overlay').classList.add('open'
 function closeHelp(){document.getElementById('help-overlay').classList.remove('open');}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeHelp();});
 
+document.addEventListener('DOMContentLoaded',renderDirectionLabels);
 init();
 </script>
 
@@ -3009,13 +3045,13 @@ init();
     <div class="help-p"><b>Сделка</b> - продажа из проверенного среза Пульса по его правилам подтверждения оплаты. Карточки портфеля и встречи не добавляются к числу продаж.</div>
     <div class="help-p"><b>Встреча</b> - отдельная запись смарт-процесса 1044 на стадии «Проведена», по дате встречи. Встречи без сделки учитываются. Данные встреч доступны с января 2026; ранее конверсия и зависящая от неё ЗП не рассчитываются.</div>
     <ul class="help-list">
-      <li>В конверсию входят только направления <b>#1</b> и <b>#2-4</b>. Направления #5, пустые и прочие - не входят.</li>
+      <li>В конверсию входят только направления <b><span data-direction-label="#1"></span></b> и <b><span data-direction-label="#2-4"></span></b>. Источники вне этих четырёх каналов в их конверсию не входят.</li>
       <li><b>Технические специалисты</b> исключены из всей статистики - показаны отдельно под чертой в таблице.</li>
       <li><b>Кривчикова М.И.</b> - входит в статистику, но ЗП по ней не рассчитывается (руководитель).</li>
     </ul>
 
     <div class="help-h">4. Конверсия</div>
-    <div class="help-p">Считается раздельно по двум группам направлений: <b>#1</b> и <b>#2-4</b> (каналы 2, 3, 4 вместе).</div>
+    <div class="help-p">Считается раздельно по двум группам направлений: <b><span data-direction-label="#1"></span></b> и <b><span data-direction-label="#2-4"></span></b> (три канала вместе).</div>
     <div class="help-f"><b>Конверсия за месяц</b> = (сделки, <b>оплаченные</b> в месяце) ÷ (встречи, <b>проведённые</b> в месяце) × 100%</div>
     <div class="help-p">Числитель - сделки с датой оплаты в этом месяце (= число сделок месяца по направлению). Знаменатель - встречи, проведённые в этом месяце.</div>
     <div class="help-p">В рейтинге и в расчёте ЗП используется <b>сглаженная конверсия за 3 месяца</b> (текущий + 2 предыдущих):</div>
@@ -3023,8 +3059,8 @@ init();
     <div class="help-note">⚠️ Конверсия может быть больше 100% - если в месяце оплатили много встреч прошлых периодов, а новых встреч было мало. Продажа учитывается в месяце оплаты, встреча - в месяце проведения. Источник и сотрудник берутся из каждой записи отдельно.</div>
 
     <div class="help-h">5. Расчёт ЗП</div>
-    <div class="help-p"><b>ЗП = Оклад + Надбавка за стаж + KPI (сделки) + Конв. #1 + Конв. #2-4 + Средний чек</b> (итог не меньше 0).</div>
-    <div class="help-p">Планы по умолчанию (настраиваются помесячно): <b>16 сделок</b>, конв. #1 - <b>25%</b>, конв. #2-4 - <b>65%</b>, средний чек - <b>225 000 ₽</b>.</div>
+    <div class="help-p"><b>ЗП = Оклад + Надбавка за стаж + KPI (сделки) + Конв. <span data-direction-label="#1"></span> + Конв. <span data-direction-label="#2-4"></span> + Средний чек</b> (итог не меньше 0).</div>
+    <div class="help-p">Планы по умолчанию (настраиваются помесячно): <b>16 сделок</b>, конв. <span data-direction-label="#1"></span> - <b>25%</b>, конв. <span data-direction-label="#2-4"></span> - <b>65%</b>, средний чек - <b>225 000 ₽</b>.</div>
     <div class="help-note"><b>«Пропорционально отработанным дням»</b> = сумма берётся не целиком, а × (отработанных дней ÷ дней в месяце). На середину месяца - частичная сумма, к концу месяца - полная. <b>KPI за сделки по дням НЕ делится</b> - считается по фактическому числу сделок.</div>
 
     <div class="help-p" style="font-weight:600;color:var(--text);margin-top:10px;">1) Оклад</div>
@@ -3039,13 +3075,13 @@ init();
       • Сделок &lt; плана: 72 000 + (сделки − план) × <b>4 500 ₽</b>, но не меньше 0<br>
       • 0 сделок → 0</div>
 
-    <div class="help-p" style="font-weight:600;color:var(--text);">4) Конверсия #1 (база 18 000 ₽, план 25%, порог 15%) - пропорц. дням</div>
+    <div class="help-p" style="font-weight:600;color:var(--text);">4) Конверсия <span data-direction-label="#1"></span> (база 18 000 ₽, план 25%, порог 15%) - пропорц. дням</div>
     <div class="help-f">
       • &lt; 15% → 0<br>
       • 15%…25%: 18 000 + (конв − 25) × <b>1 800</b>, не меньше 0<br>
       • ≥ 25%: 18 000 + (конв − 25) × <b>750</b></div>
 
-    <div class="help-p" style="font-weight:600;color:var(--text);">5) Конверсия #2-4 (база 18 000 ₽, план 65%, порог 45%) - пропорц. дням</div>
+    <div class="help-p" style="font-weight:600;color:var(--text);">5) Конверсия <span data-direction-label="#2-4"></span> (база 18 000 ₽, план 65%, порог 45%) - пропорц. дням</div>
     <div class="help-f">
       • &lt; 45% → 0<br>
       • 45%…65%: 18 000 + (конв − 65) × <b>900</b>, не меньше 0<br>
@@ -3118,8 +3154,8 @@ init();
 
       <div class="s-row"><span class="s-lbl">Кол-во сделок (план)</span><input class="s-input" id="s-deals" type="number" min="1"></div>
       <div class="s-row"><span class="s-lbl">Средний чек (план, ₽)</span><input class="s-input" id="s-avgcheck" type="number" min="1"></div>
-      <div class="s-row"><span class="s-lbl">Конверсия #1 (план, %)</span><input class="s-input" id="s-conv1" type="number" min="0" max="100"></div>
-      <div class="s-row"><span class="s-lbl">Конверсия #2-4 (план, %)</span><input class="s-input" id="s-conv24" type="number" min="0" max="100"></div>
+      <div class="s-row"><span class="s-lbl">Конверсия <span data-direction-label="#1"></span> (план, %)</span><input class="s-input" id="s-conv1" type="number" min="0" max="100"></div>
+      <div class="s-row"><span class="s-lbl">Конверсия <span data-direction-label="#2-4"></span> (план, %)</span><input class="s-input" id="s-conv24" type="number" min="0" max="100"></div>
       <div class="s-row"><span class="s-lbl">Общий план сделок (отдел)</span><input class="s-input" id="s-total" type="number" min="1"></div>
       <button onclick="resetMonthPlan()" style="font-size:10px;color:var(--t3);background:none;border:none;cursor:pointer;padding:2px 0;text-decoration:underline;" id="s-reset-btn">Сбросить к умолчанию</button>
     </div>
