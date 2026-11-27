@@ -534,6 +534,30 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-h
 @media(max-width:1100px){.cockpit-header{flex-wrap:wrap;}.cockpit-controls{justify-content:flex-start;flex-wrap:wrap;}.cockpit .page-grid{display:flex;flex-direction:column;}.cockpit .hdr-title{font-size:17px;white-space:normal;}.cockpit-days{overflow:auto;padding:2px 2px 4px;}.cockpit-days .day-btns{min-width:920px;}}
 @media(max-width:680px){.cockpit{padding:12px;}.filter-panel-body{position:fixed;top:120px;left:12px;right:12px;width:auto;max-width:none;}.cockpit .segment-filters{grid-template-columns:repeat(2,minmax(0,1fr));}.cockpit .segment-options{position:fixed;left:16px!important;right:16px!important;top:220px;width:auto;max-width:none;}.cockpit-controls{gap:5px;}.cockpit-search input{width:135px;}}
 
+
+/* Плитки с планами и прежним прогнозом */
+.cockpit .page-grid{grid-template-columns:minmax(0,7fr) minmax(0,5fr);grid-template-rows:auto auto;gap:10px;}
+.cockpit .page-grid>.stats-strip{grid-column:1/-1;grid-row:1;}
+.cockpit-stats{grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.35fr);background:none;border:0;gap:8px;overflow:visible;}
+.cockpit-stats .stat-cell{background:white;border:1px solid var(--border);border-radius:10px;padding:12px 14px;min-width:0;}
+.cockpit-stats .stat-lbl{display:flex;align-items:center;justify-content:space-between;font-size:12px;letter-spacing:0;margin-bottom:7px;color:var(--t2);gap:5px;}
+.cockpit-stats .stat-val{font-size:30px;font-weight:600;letter-spacing:-.04em;}
+.tile-value{display:flex;align-items:baseline;gap:7px;white-space:nowrap;margin-bottom:9px;}
+.cockpit-stats .stat-sub,.tile-rub{font-size:12px;}.tile-foot{font-size:12px;color:var(--t2);line-height:1.45;margin-top:6px;}
+.tile-foot>span{display:block;}.tile-percent{background:var(--s2);border-radius:5px;padding:2px 5px;font-size:11px;font-weight:600;}
+.cockpit-stats .plan-bw,.cockpit-stats .plan-bf{height:4px;}.cockpit-stats .plan-bf{background:var(--blue);}
+#sum-deviation{font-size:11px;color:var(--t2);}#m-sameday{color:var(--amber);}
+.cockpit-stats .forecast-tile{background:#242521;color:#fff;border-color:#242521;}
+.forecast-tile .stat-lbl{color:#d2d3ce;font-size:11px;}.forecast-tile #cd-day{white-space:nowrap;}
+.forecast-value{display:flex;align-items:baseline;gap:9px;}.forecast-value strong{font-size:30px;letter-spacing:-.04em;}.forecast-delta{font-size:12px;white-space:nowrap;}.forecast-delta.met{color:#c5e5a7;}.forecast-delta.behind{color:#ffcba6;}
+.forecast-sum{font-size:14px;margin:3px 0 7px;}.forecast-pace{display:flex;gap:7px;justify-content:space-between;font-size:11px;color:#deded9;}.forecast-pace b{font-weight:500;}
+.forecast-tile #m-deals-sub2{display:none!important;}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0;}
+.channel-row{display:grid;grid-template-columns:60px 1fr 48px 40px;align-items:center;gap:8px;font-size:12px;margin-bottom:9px;}
+.channel-row strong{text-align:right;}.channel-sameday{color:var(--amber);white-space:nowrap;}
+.channel-track{grid-column:1/-1;height:4px;background:var(--s2);position:relative;border-radius:3px;}.channel-track i{display:block;height:100%;background:var(--blue);border-radius:3px;}.channel-track b{position:absolute;top:-2px;height:8px;width:2px;background:#383932;}
+@media(max-width:1100px){.cockpit-stats{grid-template-columns:repeat(3,minmax(0,1fr));}.cockpit .page-grid>.stats-strip{display:grid;}}
+@media(max-width:680px){.cockpit-stats{grid-template-columns:repeat(2,minmax(0,1fr));}.cockpit-stats .forecast-tile{grid-column:1/-1;}}
 </style>
 </head>
 <body class="cockpit">
@@ -790,47 +814,13 @@ function sourceSignature(meta){return JSON.stringify([meta[16],meta[17],String(m
 <div class="days-row cockpit-days no-print"><div class="day-btns" id="day-btns"></div><button type="button" class="mbtn" id="whole-month" onclick="selectWholeMonth()" title="С начала месяца по доступную дату">Весь месяц</button></div>
 <div class="page-grid" id="page-grid">
 
-  <!-- [1,2] Статистика -->
-  <div class="stats-strip" style="height:100%;">
-
-    <!-- Строка 1: Ключевые метрики -->
-    <div class="stat-cell">
-      <div class="stat-lbl">Сделок</div>
-      <div style="display:flex;align-items:baseline;gap:5px;flex-wrap:wrap;">
-        <div class="stat-val" id="m-deals">-</div>
-        <div style="font-size:11px;color:var(--amber);white-space:nowrap;" id="m-sameday"></div>
-      </div>
-      <div class="stat-sub" id="m-deals-sub"></div>
-      <div class="stat-sub" id="m-deals-sub2" style="white-space:normal;"></div>
-    </div>
-    <div class="stat-cell"><div class="stat-lbl">Сумма</div><div class="stat-val" id="m-sum">-</div><div class="stat-sub" id="m-sum-sub"></div></div>
-    <div class="stat-cell"><div class="stat-lbl">Ср. чек</div><div class="stat-val" id="m-avg">-</div><div class="stat-sub" id="m-avg-sub"></div></div>
-    <div class="stat-cell"><div class="stat-lbl">ФОТ</div><div class="stat-val" id="m-fot">-</div><div class="stat-sub" id="m-fot-sub"></div></div>
-
-    <!-- Строка 2: Встречи / сделки ⚡ по направлениям -->
-    <div class="stat-cell" style="border-top:1px solid var(--border);padding:5px 10px;">
-      <div class="stat-lbl" style="font-size:9px;"><span data-direction-label="#1"></span> встр / сд / конв.</div>
-      <div style="font-size:13px;letter-spacing:-.01em;font-weight:500;white-space:nowrap;"><span id="m-meet1">-</span><span style="color:var(--t3);font-weight:400;"> / </span><span id="m-deal1">-</span><span style="font-size:9px;color:#854F0B;font-weight:400;" id="m-sd1"></span><span style="font-size:11px;font-weight:600;margin-left:6px;" id="m-conv1"></span></div>
-    </div>
-    <div class="stat-cell" style="border-top:1px solid var(--border);padding:5px 10px;">
-      <div class="stat-lbl" style="font-size:9px;"><span data-direction-label="#2"></span> встр / сд / конв.</div>
-      <div style="font-size:13px;letter-spacing:-.01em;font-weight:500;white-space:nowrap;"><span id="m-meet2">-</span><span style="color:var(--t3);font-weight:400;"> / </span><span id="m-deal2">-</span><span style="font-size:9px;color:#854F0B;font-weight:400;" id="m-sd2"></span><span style="font-size:11px;font-weight:600;margin-left:6px;" id="m-conv2"></span></div>
-    </div>
-    <div class="stat-cell" style="border-top:1px solid var(--border);padding:5px 10px;">
-      <div class="stat-lbl" style="font-size:9px;"><span data-direction-label="#3"></span> встр / сд / конв.</div>
-      <div style="font-size:13px;letter-spacing:-.01em;font-weight:500;white-space:nowrap;"><span id="m-meet3">-</span><span style="color:var(--t3);font-weight:400;"> / </span><span id="m-deal3">-</span><span style="font-size:9px;color:#854F0B;font-weight:400;" id="m-sd3"></span><span style="font-size:11px;font-weight:600;margin-left:6px;" id="m-conv3"></span></div>
-    </div>
-    <div class="stat-cell" style="border-top:1px solid var(--border);padding:5px 10px;">
-      <div class="stat-lbl" style="font-size:9px;"><span data-direction-label="#4"></span> встр / сд / конв.</div>
-      <div style="font-size:13px;letter-spacing:-.01em;font-weight:500;white-space:nowrap;"><span id="m-meet4">-</span><span style="color:var(--t3);font-weight:400;"> / </span><span id="m-deal4">-</span><span style="font-size:9px;color:#854F0B;font-weight:400;" id="m-sd4"></span><span style="font-size:11px;font-weight:600;margin-left:6px;" id="m-conv4"></span></div>
-    </div>
-
-    <!-- Строка 3: Темп и встречи всего -->
-    <div class="stat-cell" style="border-top:1px solid var(--border)"><div class="stat-lbl">День мес.</div><div class="stat-val" id="cd-day">-</div></div>
-    <div class="stat-cell" style="border-top:1px solid var(--border)"><div class="stat-lbl">До плана</div><div class="stat-val" id="cd-need">-</div></div>
-    <div class="stat-cell" style="border-top:1px solid var(--border)"><div class="stat-lbl">Нужно/день</div><div class="stat-val" id="cd-perday">-</div></div>
-    <div class="stat-cell" style="border-top:1px solid var(--border)"><div class="stat-lbl">Темп/день</div><div class="stat-val" id="cd-pace">-</div></div>
-  </div>
+  <section class="stats-strip cockpit-stats">
+    <div class="stat-cell"><div class="stat-lbl">Сделок <span id="pp-deals" class="tile-percent"></span></div><div class="tile-value"><strong class="stat-val" id="m-deals">-</strong><span id="m-deals-sub" class="stat-sub"></span></div><div class="plan-bw"><div class="plan-bf" id="bar-deals"></div></div><div id="pn-deals" class="sr-only"></div><div class="tile-foot" id="m-sameday"></div></div>
+    <div class="stat-cell"><div class="stat-lbl">Сумма договоров <span id="pp-sum" class="tile-percent"></span></div><div class="tile-value"><strong class="stat-val" id="m-sum">-</strong><span class="tile-rub">₽</span></div><div class="plan-bw"><div class="plan-bf" id="bar-sum"></div></div><div class="tile-foot"><span id="m-sum-sub"></span><span id="sum-deviation"></span></div><div id="pn-sum" class="sr-only"></div></div>
+    <div class="stat-cell"><div class="stat-lbl">Средний чек <span id="pp-avg" class="tile-percent"></span></div><div class="tile-value"><strong class="stat-val" id="m-avg">-</strong><span class="tile-rub">₽</span></div><div class="plan-bw"><div class="plan-bf" id="bar-avg"></div></div><div class="tile-foot" id="m-avg-sub"></div><div id="pn-avg" class="sr-only"></div></div>
+    <div class="stat-cell"><div class="stat-lbl">ФОТ расчётный</div><div class="tile-value"><strong class="stat-val" id="m-fot">-</strong><span class="tile-rub">₽</span></div><div class="tile-foot" id="m-fot-sub"></div><div class="tile-foot" id="fot-share"></div></div>
+    <div class="stat-cell forecast-tile"><div class="stat-lbl"><span id="forecast-caption">Прогноз на конец месяца</span><span id="cd-day"></span></div><div id="daily-forecast-pill"></div><div class="forecast-pace"><span>Темп <b id="cd-pace"></b></span><span id="cd-need" class="sr-only"></span><span id="cd-perday"></span></div><div class="stat-sub" id="m-deals-sub2"></div></div>
+  </section>
 
   <!-- [2,1] Таблица менеджеров -->
   <div class="col-table">
@@ -862,12 +852,7 @@ function sourceSignature(meta){return JSON.stringify([meta[16],meta[17],String(m
       <div style="font-size:10px;color:var(--t3);margin-top:5px;">Выбранные период и менеджеры, без технических сотрудников. Филиал сделки и место встречи учитываются отдельно.</div>
     </div>
 
-    <div class="plan-block" style="margin-bottom:0;">
-      <div class="block-title">Прогресс к плану</div>
-      <div class="plan-row"><div class="plan-lbl">Кол-во сделок</div><div class="plan-bw"><div class="plan-bf" id="bar-deals" style="background:#378ADD;width:0%"></div></div><div class="plan-nums" id="pn-deals">-</div><div class="plan-pct" id="pp-deals">-</div></div>
-      <div class="plan-row"><div class="plan-lbl">Сумма сделок</div><div class="plan-bw"><div class="plan-bf" id="bar-sum" style="background:#639922;width:0%"></div></div><div class="plan-nums" id="pn-sum">-</div><div class="plan-pct" id="pp-sum">-</div></div>
-      <div class="plan-row"><div class="plan-lbl">Средний чек</div><div class="plan-bw"><div class="plan-bf" id="bar-avg" style="background:#BA7517;width:0%"></div></div><div class="plan-nums" id="pn-avg">-</div><div class="plan-pct" id="pp-avg">-</div></div>
-    </div>
+    <section class="chart-block" id="channel-summary"><div class="block-title">Конверсия по каналам</div><div class="channel-row"><span data-direction-label="#1"></span><span><span id="m-meet1">-</span> → <span id="m-deal1">-</span></span><strong id="m-conv1"></strong><span id="m-sd1" class="channel-sameday"></span><div class="channel-track"><i id="channel-bar1"></i><b id="channel-plan1"></b></div></div><div class="channel-row"><span data-direction-label="#2"></span><span><span id="m-meet2">-</span> → <span id="m-deal2">-</span></span><strong id="m-conv2"></strong><span id="m-sd2" class="channel-sameday"></span><div class="channel-track"><i id="channel-bar2"></i><b id="channel-plan2"></b></div></div><div class="channel-row"><span data-direction-label="#3"></span><span><span id="m-meet3">-</span> → <span id="m-deal3">-</span></span><strong id="m-conv3"></strong><span id="m-sd3" class="channel-sameday"></span><div class="channel-track"><i id="channel-bar3"></i><b id="channel-plan3"></b></div></div><div class="channel-row"><span data-direction-label="#4"></span><span><span id="m-meet4">-</span> → <span id="m-deal4">-</span></span><strong id="m-conv4"></strong><span id="m-sd4" class="channel-sameday"></span><div class="channel-track"><i id="channel-bar4"></i><b id="channel-plan4"></b></div></div></section>
     <div class="chart-block">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
         <div class="block-title" style="margin-bottom:0;">Динамика по месяцам</div>
@@ -895,7 +880,6 @@ function sourceSignature(meta){return JSON.stringify([meta[16],meta[17],String(m
             <span><span class="leg-ln" style="background:#E24B4A"></span>План</span>
           </div>
         </div>
-        <div id="daily-forecast-pill" style="font-family:inherit;font-size:11px;display:flex;gap:5px;flex-wrap:wrap;align-items:center;"></div>
       </div>
       <div style="position:relative;width:100%;height:160px;">
         <canvas id="dailyChart"></canvas>
@@ -1788,7 +1772,7 @@ function render({preserveMops=false}={}){
 
   // Топ-метрики
   document.getElementById('m-deals').textContent=totalDeals;
-  document.getElementById('m-deals-sub').textContent='план '+PLAN_TOTAL+' шт';
+  document.getElementById('m-deals-sub').textContent='из '+PLAN_TOTAL;
   document.getElementById('m-deals-sub').className='stat-sub '+(totalDeals>=PLAN_TOTAL?'good':'bad');
   // Для года/нескольких месяцев: скорректированный план и прогноз итога.
   {
@@ -1852,9 +1836,11 @@ function render({preserveMops=false}={}){
   document.getElementById('m-sum-sub').textContent='план '+fmtM(PLAN_TOTAL*PLAN.avgCheck);
   document.getElementById('m-sum-sub').className='stat-sub '+(totalSum>=PLAN_TOTAL*PLAN.avgCheck?'good':'bad');
   document.getElementById('m-avg').textContent=fmtK(totalAvg);
-  document.getElementById('m-avg-sub').textContent='план 225 тыс.';
+  document.getElementById('m-avg-sub').textContent='из '+fmtK(PLAN.avgCheck)+' ₽';
   document.getElementById('m-avg-sub').className='stat-sub '+(totalAvg>=PLAN.avgCheck?'good':'bad');
   document.getElementById('m-fot').textContent=!isSingleMonth||payrollSegmented()||!mopResults.every(r=>r.conv.available)?'-':fmtM(totalZP);
+  document.getElementById('fot-share').textContent=isSingleMonth&&!payrollSegmented()&&mopResults.every(r=>r.conv.available)&&totalSum>0?(totalZP/totalSum*100).toFixed(1)+'% от суммы договоров':'';
+  document.getElementById('sum-deviation').textContent=(totalSum>=PLAN_TOTAL*PLAN.avgCheck?'+':'')+fmtM(totalSum-PLAN_TOTAL*PLAN.avgCheck)+' ₽ к плану';
   document.getElementById('m-fot-sub').textContent=mops.length+' менеджеров'+(payrollSegmented()?' · отбор части продаж':!mopResults.every(r=>r.conv.available)?' · нет полной истории встреч':'');
 
   // Встречи и направления
@@ -1916,7 +1902,7 @@ function render({preserveMops=false}={}){
   document.getElementById('cd-day').textContent=cdElapsed+' / '+cdTotal;
   document.getElementById('cd-need').textContent=need>0?need+' сд':'✓ план';
   document.getElementById('cd-need').style.color=need<=0?'var(--green)':'';
-  document.getElementById('cd-perday').textContent=cdLeft>0?perDay+' /д':'-';
+  document.getElementById('cd-perday').textContent=need===0?'План выполнен, +'+(totalDeals-PLAN_TOTAL)+' сверх':cdLeft>0?'Нужно '+perDay+' /д':'Период завершён';
   document.getElementById('cd-pace').textContent=pace+' /д';
 
   // Таблица рейтинга (6 колонок)
@@ -2152,6 +2138,12 @@ function renderDynConversion(){
   });
 }
 
+function renderForecastTile({value,sum,plan,forecast,single}){
+  const diff=value-plan;
+  document.getElementById('forecast-caption').textContent=forecast?'Прогноз на конец '+(single?'месяца':'периода'):'Итог периода';
+  document.getElementById('daily-forecast-pill').innerHTML=`<div class="forecast-value"><strong>${fmt(value)}</strong><span class="forecast-delta ${diff>=0?'met':'behind'}">${diff>=0?'+':''}${fmt(diff)} к плану</span></div><div class="forecast-sum">${sum===null?'Темп последних 90 дней':fmtM(sum)+' ₽'}</div>`;
+}
+
 function renderDailyChart(){
   document.getElementById('daily-legend').innerHTML=salesLegend()+
     lineLegend('Накоплено','Накоплено','#185FA5')+
@@ -2229,35 +2221,7 @@ function renderDailyChart(){
   document.getElementById('daily-title').textContent=
     MONTHS_RU[m-1]+' '+y+(isCurrentMonth?' (текущий)':'');
 
-  const pill=document.getElementById('daily-forecast-pill');
-  if(isCurrentMonth){
-    const diffD=forecastTotal-effectivePlan;
-    const clsD=diffD>=0?'pg':diffD>=-5?'pa':'pr';
-    const signD=diffD>=0?'+':'';
-
-    const planAvg=PLAN.avgCheck;
-    const diffA=currentAvgCheck-planAvg;
-    const clsA=diffA>=0?'pg':diffA>=-20000?'pa':'pr';
-    const signA=diffA>=0?'+':'';
-
-    const planSum=effectivePlan*planAvg;
-    const diffS=forecastSum-planSum;
-    const clsS=diffS>=0?'pg':diffS>=-5000000?'pa':'pr';
-    const signS=diffS>=0?'+':'';
-
-    pill.innerHTML=`
-      <span style="color:var(--t3);">Темп: <b style="color:var(--text)">${rate.toFixed(1)}</b> сд/день</span>
-      <span class="pill ${clsD}">Сделок: ${forecastTotal} (${signD}${diffD} к плану)</span>
-      <span class="pill ${clsA}">Ср. чек: ${fmtK(currentAvgCheck)} (${signA}${fmtK(diffA)})</span>
-      <span class="pill ${clsS}">Сумма: ${fmtM(forecastSum)} (${signS}${fmtM(diffS)})</span>
-    `;
-  }else{
-    const totalSum=Object.values(dailySum).reduce((a,b)=>a+b,0);
-    const avgCheck=cumFact>0?Math.round(totalSum/cumFact):0;
-    pill.innerHTML=`
-      <span style="color:var(--t3);font-family:inherit;font-size:11px;">Итого: <b style="color:var(--text)">${cumFact}</b> сд · <b style="color:var(--text)">${fmtK(avgCheck)}</b> ср. чек · <b style="color:var(--text)">${fmtM(totalSum)}</b></span>
-    `;
-  }
+  renderForecastTile({value:isCurrentMonth?forecastTotal:cumFact,sum:isCurrentMonth?forecastSum:Object.values(dailySum).reduce((a,b)=>a+b,0),plan:effectivePlan,forecast:isCurrentMonth,single:true});
 
   // Выходные по дням месяца (true = сб/вс)
   const weekendArr=Array.from({length:mdays},(_,i)=>{
@@ -2427,16 +2391,8 @@ function renderPeriodDailyChart(){
     document.getElementById('period-desc').textContent;
 
   // Пилл - те же ориентиры, что и в верхнем баре (план / с учётом факта / прогноз)
-  const pill=document.getElementById('daily-forecast-pill');
-  if(isCurrentYear&&cutoff<N){
-    const delta=v=>{const d=v-effectivePlan;const col=d>=0?'var(--green)':d>=-Math.round(effectivePlan*0.05)?'var(--amber)':'var(--red)';return ` <span style="color:${col}">(${d>=0?'+':''}${d})</span>`;};
-    let h=`<span style="color:var(--t3);font-size:11px;">план <b style="color:var(--text)">${effectivePlan}</b></span>`;
-    if(dealsAdjusted!==null)h+=`<span style="color:var(--t3);font-size:11px;">с учётом факта <b style="color:var(--text)">${dealsAdjusted}</b>${delta(dealsAdjusted)}</span>`;
-    if(dealsForecast!==null)h+=`<span style="color:var(--t3);font-size:11px;">прогноз <b style="color:var(--text)">${dealsForecast}</b>${delta(dealsForecast)}</span>`;
-    pill.innerHTML=h;
-  }else{
-    pill.innerHTML=`<span style="color:var(--t3);font-family:inherit;font-size:11px;">Итого: <b style="color:var(--text)">${cumFact}</b> сд · <b style="color:var(--text)">${fmtK(currentAvgCheck)}</b> ср. чек · <b style="color:var(--text)">${fmtM(cumSum)}</b></span>`;
-  }
+  const hasForecast=isCurrentYear&&cutoff<N&&dealsForecast!==null;
+  renderForecastTile({value:hasForecast?dealsForecast:cumFact,sum:hasForecast?null:cumSum,plan:effectivePlan,forecast:hasForecast,single:false});
 
   if(myChartDaily)myChartDaily.destroy();
   myChartDaily=new Chart(document.getElementById('dailyChart'),{
