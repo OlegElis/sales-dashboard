@@ -32,39 +32,24 @@ All CSS, HTML, and JavaScript live in one file in this order:
 5. **Main `<script>`** — all application logic (data loading, rendering, modals, charts).
 6. **Modal HTML** — day modal, ZP (salary) modal, settings panel injected at the bottom of `<body>`.
 
-### Data flow
+### Data flow (local preparation, 27.11.2026)
 
-```
-Google Sheets (CSV via gviz/tq endpoint)
-  → parseCSV() → allRows[]
-  → render() → filtered subsets → DOM + Chart.js
-```
+Google Sheets RawData_Pulse_B24 -> parseCSV -> adaptPulseRows -> allRows -> render.
+The deployed site still uses RawData_BFL. Do not push without Oleg's approval.
 
-Data is loaded once on `init()`. All filtering is done client-side in memory.
+The new typed feed is documented in DATA_SOURCE.md. `deal` rows carry accepted
+sales, `meeting` rows carry conducted smart-process meetings, and `portfolio`
+rows carry current sales stages independently. `meta` validates snapshot count
+and version. No client names or contract numbers enter this source.
 
-### Key global state
+The adapter preserves internal COL slots: datePaid only for sales, dateCreated
+only for conducted meetings. Employee and source belong to each event; meeting
+rows do not inherit them from the linked deal. #1=OFB, #2=AGB, #3=R, #4=OP.
+Portfolio groups by CRM stage ID. Last-contact age is removed.
 
-| Variable | Purpose |
-|---|---|
-| `allRows` | All raw rows from Google Sheets |
-| `activeYear`, `activeMonths`, `activeDay` | Current period filter (defaults to today's date) |
-| `selectedMops` | Set of manager names currently shown |
-| `activeMop` | Single manager isolation mode (click on name in table) |
-| `allMops`, `periodMops` | All known managers / managers with data in current period |
-| `settings` | Persisted plan targets and manager start dates |
-
-### Column mapping (`COL` object)
-
-The Google Sheet columns are mapped by index in `COL`:
-- `COL.responsible` (8) — manager login/ID
-- `COL.responsibleText` (9) — manager display name
-- `COL.dateCreated` (17) — meeting creation date → used for conversion calculation
-- `COL.datePaid` (20) — payment date → determines if a deal is "paid"
-- `COL.direction` (7) — `#1`, `#2`, `#3`, `#4` (lead source channels)
-- `COL.dealStage` (30) — CRM stage name (used for portfolio kanban)
-- `COL.sum` (5) — deal amount
-
-A row is considered a paid deal only if `datePaid` is non-empty (`isPaidRow()`).
+Period and manager filters remain client-side. Manager choices include employees
+with meetings only, so these meetings stay in denominators. Salary eligibility
+remains limited to employees with sales in the selected period, as before.
 
 ### Salary calculation (`calcZP`)
 
@@ -76,16 +61,16 @@ Called only in single-month mode. Components:
 - **Конв. #2–4**: base 18,000 ₽, threshold 45%, plan 65%
 - **Средний чек**: base 12,000 ₽, threshold 150k, plan 225k
 
-### Conversion calculation (`calcConversions`)
+### Conversion calculation
 
-**Period-flow definition** (per selected month): `conv = (deals paid in the month) / (meetings created in the month)`, split by direction (`#1` vs `#2–4`).
-- Denominator anchored to `dateCreated` (meetings created in the period).
-- Numerator anchored to `datePaid` (deals paid in the period) — so the numerator equals the period's deal count per direction.
-- These are different row sets, so conversion **can exceed 100%** (many old meetings paid in a month with few new meetings).
-- `calcConversionsDirect` does the same for multi-month / whole-year selections (selected months, or all 12 for a year).
-- This matches the stats-strip `#N встр / сд / конв` numbers.
+Period flows: accepted sales / conducted meetings, with each event's own date,
+source and employee. Conversion may exceed 100%. Single-month manager ranking
+and salary use the existing current + two previous months window. Multi-month
+selections use the selected period. Totals are ratios of sums.
 
-(Historical note: previously a 3-month cohort method — "of meetings created in current+2 prev months, how many ever got paid". Changed to period-flow per user so the numerator equals monthly deals.)
+Meetings are available from January 2026. Older periods show no data; salary is
+not calculated when any month of its three-month denominator is unavailable.
+Missing denominators display a dash. Salary coefficients and calcZP are unchanged.
 
 ### Views
 
@@ -102,22 +87,22 @@ Uses **Chart.js 4.4.1** (CDN). Two charts:
 
 ### Modals
 
-- **Day modal** (`openDayModal`) — meetings created + deals paid on a specific day
+- **Day modal** (`openDayModal`) — conducted meetings + accepted sales on a specific day
 - **ZP modal** (`openZpModal`) — full salary breakdown + conversion detail tables (last 3 months of meetings/deals per manager)
 - **Settings panel** (`openSettings`) — password-protected (`AveMaria1`), allows overriding plan targets per month
 
-## Current Status (as of June 2026)
+## Current status
 
-### Recently completed
-- Print report: `printReport()` + `@media print` styles render the Статистика view as a one-page A4-portrait daily report for the CEO (interactive controls hidden, charts placed side-by-side, `beforeprint`/`afterprint` resize the canvases)
-- Favicon: cardiogram SVG in browser tab
-- Default period: opens on current day/month/year
-- ZP modal: full conversion detail tables (meeting-by-meeting list with paid/unpaid status)
-- Conversion period changed to: current month + 2 previous months
-- Stats strip: deals/sum/avg check/payroll on top row; meetings by direction on second row
+See HANDOFF.md. The approved new sheet is a verified snapshot; automatic upload
+is not enabled yet. Local preview skips Firebase presence/settings writes.
+The published page and its source remain unchanged until Oleg reviews this copy.
 
-### Known behaviour notes
-- Conversion rates can change retroactively as old deals get paid
-- Settings are stored in `localStorage` — clearing browser storage resets plan targets
-- Password (`AveMaria`) is stored in plaintext in the JS — this is intentional for simplicity
-- `calcConversionsDirect` (used for multi-month views) does not return `detail1`/`detail24` rows — ZP modal is only available in single-month mode so this is fine
+Validation:
+
+```bash
+node tests/test_pulse_source.js
+git diff --check
+```
+
+Optionally set PULSE_FEED to the ignored output of b24-rawdata/legacy_export.py
+and PULSE_CSV to the actual Google CSV to reconcile every month.

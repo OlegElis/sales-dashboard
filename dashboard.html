@@ -555,7 +555,9 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-h
 
 <script>
 const SHEET_ID = '15jO2Z5AYdp-9qmd79XCVNQBIwvR3KZPxWVgJP5zV8-0';
-const SHEET_NAME = 'RawData_BFL';
+const SHEET_NAME = 'RawData_Pulse_B24';
+let pulseSnapshot=null;
+const pulseTechnicalNames=new Set();
 let PLAN = { deals:16, avgCheck:225000, conv1:25, conv24:65 };
 let PLAN_TOTAL = 120;
 
@@ -565,7 +567,7 @@ const TECH_MOPS_EXACT = new Set([
   'Шелков Александр Сергеевич',
 ]);
 const TECH_MOPS_PREFIX = ['Гагарина Варвара'];
-function isTechMop(name){ return TECH_MOPS_EXACT.has(name)||TECH_MOPS_PREFIX.some(p=>(name||'').startsWith(p)); }
+function isTechMop(name){ return pulseTechnicalNames.has(name)||TECH_MOPS_EXACT.has(name)||TECH_MOPS_PREFIX.some(p=>(name||'').startsWith(p)); }
 
 // Менеджеры без расчёта ЗП (входят в статистику, но ЗП не считается)
 const NO_ZP_MOPS = new Set(['Кривчикова Мария Ивановна']);
@@ -637,9 +639,60 @@ function getSeniorityBonus(name,periodDays,monthDays){
 loadSettings();
 const COL = {
   id:0, clientName:3, sum:5, direction:7, responsible:8, responsibleText:9,
-  dateCreated:17, datePaid:20, lastContact:26, dealStage:30, stage:31, dealLink:34
+  dateCreated:17, datePaid:20, dealStage:30, stage:31, dealLink:34
 };
-function isPaidRow(r){ return !!(r[COL.datePaid]&&r[COL.datePaid].trim()); }
+function isPaidRow(r){ return r._kind==='deal'&&!!(r[COL.datePaid]&&r[COL.datePaid].trim()); }
+function isStatRow(r){return r._kind==='deal'||r._kind==='meeting';}
+function sameDaySale(r){return isPaidRow(r)&&!!r._meetingDate&&r._meetingDate===r[COL.datePaid];}
+function convText(value){return value==null?'-':value+'%';}
+function conversionValue(p,c,available=true){return available&&c>0?Math.round(p/c*100):null;}
+function pulseStamp(value){
+  const m=value.match(/^(\d{2})\.(\d{2})\.(\d{4}) (\d{2}:\d{2}:\d{2}) \(UTC\+3\)$/);
+  if(!m)return value;
+  return new Date(`${m[3]}-${m[2]}-${m[1]}T${m[4]}+03:00`).toLocaleString('ru-RU',{timeZone:'Asia/Novosibirsk',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
+}
+function meetingsCovered(year,months){
+  return !!pulseSnapshot&&[...months].every(m=>`${year}-${String(m).padStart(2,'0')}-01`>=pulseSnapshot.meetingsFrom);
+}
+function adaptPulseRows(input){
+  const manifests=input.filter(r=>r[0]==='meta');
+  if(manifests.length!==1||manifests[0][19]!=='1')throw new Error('Неизвестный формат снимка Пульса');
+  const manifest=manifests[0],records=input.filter(r=>r[0]!=='meta');
+  if(records.length!==Number(manifest[20]))throw new Error('Неполная выгрузка Пульса');
+  const seen=new Set(),directions={OFB:'#1',AGB:'#2',R:'#3',OP:'#4'},tech=new Set();
+  const fmt=value=>value?value.slice(8,10)+'.'+value.slice(5,7)+'.'+value.slice(0,4):'';
+  const rows=records.map(v=>{
+    const [kind,id,dealId,date,amount,managerId,manager,source,sourceName,group,service,stageId,stage,branch,technical,link,stamp]=v;
+    const key=kind+':'+id;
+    if(!['deal','meeting','portfolio'].includes(kind)||!/^\d+$/.test(id)||seen.has(key)||stamp!==manifest[16])throw new Error('Повтор или смешение снимков Пульса');
+    if(kind!=='portfolio'&&!/^\d{4}-\d{2}-\d{2}$/.test(date))throw new Error('Нет даты события');
+    const expectedLink=`https://stopdolg.bitrix24.ru/crm/${kind==='meeting'?'type/1044':'deal'}/details/${id}/`;
+    if(link!==expectedLink)throw new Error('Некорректная ссылка CRM');
+    seen.add(key);if(technical==='1')tech.add(manager);
+    const row=Array(35).fill('');
+    row[COL.id]=id;row[COL.clientName]=(kind==='meeting'?'Встреча ':'Сделка ')+id;
+    row[COL.sum]=amount;row[6]=sourceName;row[COL.direction]=directions[source]||'';
+    row[COL.responsible]=manager||'Не указан';row[COL.responsibleText]=row[COL.responsible];
+    row[COL.dateCreated]=kind==='meeting'?fmt(date):'';
+    row[COL.datePaid]=kind==='deal'?fmt(date):'';
+    row[COL.dealStage]=stage;
+    row[COL.dealLink]=link;
+    Object.assign(row,{_kind:kind,_dealId:dealId,_stageId:stageId,_managerId:managerId,_source:source,_group:group,_service:service,_branch:branch});
+    return row;
+  });
+  const meetings=new Map();
+  rows.filter(r=>r._kind==='meeting'&&r._dealId).forEach(r=>{
+    if(!meetings.has(r._dealId))meetings.set(r._dealId,[]);
+    meetings.get(r._dealId).push(r[COL.dateCreated]);
+  });
+  rows.filter(isPaidRow).forEach(r=>{
+    const paid=r[COL.datePaid],dates=meetings.get(r._dealId)||[];
+    r._meetingDate=dates.includes(paid)?paid:'';
+  });
+  pulseSnapshot={date:manifest[3],stamp:manifest[16],meetingsFrom:manifest[17],rows:records.length};
+  pulseTechnicalNames.clear();tech.forEach(name=>pulseTechnicalNames.add(name));
+  return rows;
+}
 </script>
 
 <div class="hdr">
@@ -684,10 +737,10 @@ function isPaidRow(r){ return !!(r[COL.datePaid]&&r[COL.datePaid].trim()); }
   </div>
   <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
     <div style="display:flex;gap:0;align-items:center;">
-      <input id="id-search-input" type="text" placeholder="ID или клиент…" autocomplete="off"
+      <input id="id-search-input" type="text" placeholder="ID или сотрудник…" autocomplete="off"
         style="font-size:12px;font-family:inherit;padding:5px 9px;border:1px solid var(--border2);border-radius:var(--rs) 0 0 var(--rs);background:var(--s2);color:var(--text);outline:none;width:150px;"
         onkeydown="if(event.key==='Enter')searchById()">
-      <button class="cfg-btn" style="border-radius:0 var(--rs) var(--rs) 0;border-left:none;" onclick="searchById()" title="Найти сделку по ID или ФИО клиента">🔍</button>
+      <button class="cfg-btn" style="border-radius:0 var(--rs) var(--rs) 0;border-left:none;" onclick="searchById()" title="Найти сделку по ID или сотруднику">🔍</button>
     </div>
     <button class="cfg-btn" onclick="openHelp()" title="Справка: как всё считается">❔ Справка</button>
     <button class="cfg-btn" onclick="printReport()" title="Печать отчёта (A4)">🖨 Печать отчёта</button>
@@ -884,10 +937,10 @@ function daysInMonth(y,m){return new Date(y,m,0).getDate();}
 
 async function loadData(id,sheet){
   const url=`https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(sheet)}`;
-  const resp=await fetch(url);
+  const resp=await fetch(url,{cache:'no-store'});
   if(!resp.ok)throw new Error('HTTP '+resp.status);
   const text=await resp.text();
-  return parseCSV(text);
+  return adaptPulseRows(parseCSV(text));
 }
 function parseCSV(text){
   // Полноценный посимвольный разбор: переносы строк и запятые внутри кавычек
@@ -922,7 +975,7 @@ function parseCSV(text){
 
 function calcConversionsDirect(rows,mopName,year,monthsSet){
   // Несколько месяцев / год: числитель = сделки, оплаченные в выбранных месяцах;
-  // знаменатель = встречи, созданные в выбранных месяцах.
+  // знаменатель = встречи, проведённые в выбранных месяцах.
   let c1=0,p1=0,c24=0,p24=0;
   const inSel=d=>d&&d.getFullYear()===year&&(monthsSet.size===0||monthsSet.has(d.getMonth()+1));
   rows.forEach(r=>{
@@ -933,7 +986,8 @@ function calcConversionsDirect(rows,mopName,year,monthsSet){
     if(inSel(parseDate(r[COL.dateCreated]))){if(b===1)c1++;else c24++;}
     if(isPaidRow(r)&&inSel(parseDate(r[COL.datePaid]))){if(b===1)p1++;else p24++;}
   });
-  return{conv1:c1>0?Math.round(p1/c1*100):0,conv24:c24>0?Math.round(p24/c24*100):0,c1,c24,p1,p24};
+  const available=meetingsCovered(year,monthsSet.size?monthsSet:[1,2,3,4,5,6,7,8,9,10,11,12]);
+  return{conv1:conversionValue(p1,c1,available),conv24:conversionValue(p24,c24,available),c1,c24,p1,p24,available};
 }
 
 // Конверсия за окно N месяцев (по умолчанию текущий + 2 предыдущих), тот же
@@ -951,7 +1005,8 @@ function calcConversionsWindow(rows,mopName,year,month,n=3){
     if(inWin(parseDate(r[COL.dateCreated]))){if(b===1)c1++;else c24++;}
     if(isPaidRow(r)&&inWin(parseDate(r[COL.datePaid]))){if(b===1)p1++;else p24++;}
   });
-  return{conv1:c1>0?Math.round(p1/c1*100):0,conv24:c24>0?Math.round(p24/c24*100):0,c1,c24,p1,p24,win};
+  const available=win.every(w=>meetingsCovered(w.y,[w.m]));
+  return{conv1:conversionValue(p1,c1,available),conv24:conversionValue(p24,c24,available),c1,c24,p1,p24,win,available};
 }
 
 function calcConversions(rows,mopName,year,month){
@@ -977,7 +1032,8 @@ function calcConversions(rows,mopName,year,month){
   meet24.sort((a,b)=>(parseDate(a[COL.dateCreated])||0)-(parseDate(b[COL.dateCreated])||0));
   deal1.sort((a,b)=>(parseDate(a[COL.datePaid])||0)-(parseDate(b[COL.datePaid])||0));
   deal24.sort((a,b)=>(parseDate(a[COL.datePaid])||0)-(parseDate(b[COL.datePaid])||0));
-  return{conv1:c1>0?Math.round(p1/c1*100):0,conv24:c24>0?Math.round(p24/c24*100):0,c1,c24,p1,p24,month:{y:year,m:month},meet1,meet24,deal1,deal24};
+  const available=meetingsCovered(year,[month]);
+  return{conv1:conversionValue(p1,c1,available),conv24:conversionValue(p24,c24,available),c1,c24,p1,p24,available,month:{y:year,m:month},meet1,meet24,deal1,deal24};
 }
 
 function calcZP(deals,sumTotal,conv1,conv24,periodDays,monthDays,seniorityBonus=0,seniorityYears=0,seniorityDaysToNext=null,seniorityStartDate=null,convRaw=null){
@@ -1315,6 +1371,7 @@ document.addEventListener('click',()=>{
 function render(){
   const y=activeYear;
   const isSingleMonth=activeMonths.size===1;
+  const meetingCoverage=meetingsCovered(y,activeMonths.size?activeMonths:[1,2,3,4,5,6,7,8,9,10,11,12]);
   // Применяем план для текущего периода
   applyPlanToGlobals(getPlanForMonth(y, isSingleMonth?[...activeMonths][0]:0));
   // Для периода из нескольких месяцев / всего года план по сделкам (и, как
@@ -1348,12 +1405,11 @@ function render(){
   // используют разные наборы менеджеров (рассинхрон при смене периода).
   const periodMopSet=new Set();
   allRows.forEach(r=>{
-    if(!isPaidRow(r))return;
-    if(isTechMop(r[COL.responsible]))return;
-    const dp=parseDate(r[COL.datePaid]);
-    if(!dp||dp.getFullYear()!==y)return;
-    if(activeMonths.size>0&&!activeMonths.has(dp.getMonth()+1))return;
-    if(isSingleMonth&&daysPassed!==null&&dp.getDate()>daysPassed)return;
+    if(!isStatRow(r)||isTechMop(r[COL.responsible]))return;
+    const date=parseDate(r[isPaidRow(r)?COL.datePaid:COL.dateCreated]);
+    if(!date||date.getFullYear()!==y)return;
+    if(activeMonths.size>0&&!activeMonths.has(date.getMonth()+1))return;
+    if(isSingleMonth&&daysPassed!==null&&date.getDate()>daysPassed)return;
     if(r[COL.responsible])periodMopSet.add(r[COL.responsible]);
   });
   const prevPeriodMops=periodMops.join(',');
@@ -1431,7 +1487,7 @@ function render(){
     if(paidIn){
       dealDir[dir]++;
       // день в день: создана и оплачена в один день (и оба в периоде)
-      if(meetIn&&dc&&dp.getDate()===dc.getDate()&&dp.getMonth()===dc.getMonth()&&dp.getFullYear()===dc.getFullYear())sdDir[dir]++;
+      if(sameDaySale(r))sdDir[dir]++;
     }
   });
 
@@ -1446,7 +1502,7 @@ function render(){
     // Проверяем: создана и оплачена в один день?
     const dp=parseDate(r[COL.datePaid]);
     const dc=parseDate(r[COL.dateCreated]);
-    if(dp&&dc&&dp.getDate()===dc.getDate()&&dp.getMonth()===dc.getMonth()&&dp.getFullYear()===dc.getFullYear()){
+    if(sameDaySale(r)){
       mopData[name].sameDayDeals++;
     }
   });
@@ -1466,7 +1522,7 @@ function render(){
     techMopData[name].rows.push(r);
     const dp=parseDate(r[COL.datePaid]);
     const dc=parseDate(r[COL.dateCreated]);
-    if(dp&&dc&&dp.getDate()===dc.getDate()&&dp.getMonth()===dc.getMonth()&&dp.getFullYear()===dc.getFullYear())techMopData[name].sameDayDeals++;
+    if(sameDaySale(r))techMopData[name].sameDayDeals++;
   });
   Object.keys(techMeetingData).forEach(name=>{
     if(!techMopData[name])techMopData[name]={deals:0,sum:0,rows:[],meetings:0,sameDayDeals:0};
@@ -1509,7 +1565,7 @@ function render(){
       }
     }
     const{bonus:senBonus,years:senYears,daysToNext:senDays,startDate:senStart}=isSingleMonth?getSeniorityBonus(name,effectiveDays,mdays):{bonus:0,years:0,daysToNext:null,startDate:null};
-    const{zp,pills,bd}=(!isSingleMonth||NO_ZP_MOPS.has(name))?{zp:null,pills:[],bd:[]}:calcZP(d.deals,d.sum,conv.conv1,conv.conv24,effectiveDays,mdays,senBonus,senYears,senDays,senStart,conv);
+    const{zp,pills,bd}=(!isSingleMonth||!d.deals||NO_ZP_MOPS.has(name)||!conv.available)?{zp:null,pills:[],bd:[]}:calcZP(d.deals,d.sum,conv.conv1,conv.conv24,effectiveDays,mdays,senBonus,senYears,senDays,senStart,conv);
     if(isSingleMonth&&zp!==null)totalZP+=zp;
     mopResults.push({name,d,conv,zp,pills,bd,rows:d.rows});
   });
@@ -1581,24 +1637,24 @@ function render(){
   }
   {const sd=document.getElementById('m-sameday');
    sd.textContent=totalSameDayDeals>0?'⚡ '+totalSameDayDeals+' в день встречи':'';
-   sd.title=totalSameDayDeals>0?'Сделок, оплаченных в тот же день, когда создана встреча (закрытие «день-в-день»)':'';}
+   sd.title=totalSameDayDeals>0?'Сделок, оплаченных в тот же день, когда проведена встреча (закрытие «день-в-день»)':'';}
   document.getElementById('m-sum').textContent=fmtM(totalSum);
   document.getElementById('m-sum-sub').textContent='план '+fmtM(PLAN_TOTAL*PLAN.avgCheck);
   document.getElementById('m-sum-sub').className='stat-sub '+(totalSum>=PLAN_TOTAL*PLAN.avgCheck?'good':'bad');
   document.getElementById('m-avg').textContent=fmtK(totalAvg);
   document.getElementById('m-avg-sub').textContent='план 225 тыс.';
   document.getElementById('m-avg-sub').className='stat-sub '+(totalAvg>=PLAN.avgCheck?'good':'bad');
-  document.getElementById('m-fot').textContent=!isSingleMonth?'-':fmtM(totalZP);
-  document.getElementById('m-fot-sub').textContent=mops.length+' менеджеров';
+  document.getElementById('m-fot').textContent=!isSingleMonth||!mopResults.every(r=>r.conv.available)?'-':fmtM(totalZP);
+  document.getElementById('m-fot-sub').textContent=mops.length+' менеджеров'+(!mopResults.every(r=>r.conv.available)?' · нет полной истории встреч':'');
 
   // Встречи и направления
   [1,2,3,4].forEach(i=>{
-    document.getElementById('m-meet'+i).textContent=meetDir[i];
+    document.getElementById('m-meet'+i).textContent=meetingCoverage?meetDir[i]:'нет данных';
     document.getElementById('m-deal'+i).textContent=dealDir[i];
     document.getElementById('m-sd'+i).textContent=sdDir[i]>0?' ⚡'+sdDir[i]:'';
     const convI=meetDir[i]>0?Math.round(dealDir[i]/meetDir[i]*100):0;
     const convEl=document.getElementById('m-conv'+i);
-    if(meetDir[i]>0){
+    if(meetingCoverage&&meetDir[i]>0){
       const cls=pillCls(convI);
       convEl.textContent=convI+'%';
       convEl.style.color=cls==='pg'?'var(--green)':cls==='pa'?'var(--amber)':'var(--red)';
@@ -1667,13 +1723,13 @@ function render(){
       tr.innerHTML=`
         <td><span class="rank">${i+1}</span></td>
         <td style="cursor:pointer;" title="Нажмите для изоляции"><span class="av" style="background:${c.bg};color:${c.tc}">${initials(name)}</span>${name}</td>
-        <td class="r" style="color:var(--t2);">${d.meetings||0}</td>
+        <td class="r" style="color:var(--t2);">${meetingCoverage?(d.meetings||0):'-'}</td>
         <td class="r" style="color:${d.deals>=PLAN.deals?'var(--green)':'var(--red)'};font-weight:500;white-space:nowrap;">${d.deals}${d.sameDayDeals>0?` <span style="font-size:10px;color:#854F0B;font-weight:400">⚡${d.sameDayDeals}</span>`:''}</td>
         <td class="r">${fmtM(d.sum)}</td>
         <td class="r" style="color:${d.deals>0&&Math.round(d.sum/d.deals)>=PLAN.avgCheck?'var(--green)':'var(--t2)'}">${d.deals>0?fmtK(Math.round(d.sum/d.deals)):'-'}</td>
         <td class="r" style="white-space:nowrap;" title="${conv.smoothed?'Сглаженная конверсия за текущий + 2 предыдущих месяца':'Конверсия за выбранный период'}">
-          <span style="font-size:9px;color:var(--t3);font-family:inherit;">#1 </span><span class="pill ${pillCls(conv.conv1)}">${conv.conv1}%</span>
-          <span style="font-size:9px;color:var(--t3);font-family:inherit;margin-left:4px">#2-4 </span><span class="pill ${pillCls(conv.conv24)}">${conv.conv24}%</span>
+          <span style="font-size:9px;color:var(--t3);font-family:inherit;">#1 </span><span class="pill ${pillCls(conv.conv1)}">${convText(conv.conv1)}</span>
+          <span style="font-size:9px;color:var(--t3);font-family:inherit;margin-left:4px">#2-4 </span><span class="pill ${pillCls(conv.conv24)}">${convText(conv.conv24)}</span>
         </td>
         <td class="r" style="color:${zpColor};font-weight:500;">${zp===null?'-':fmt(zp)+' ₽'}</td>
       `;
@@ -1690,7 +1746,7 @@ function render(){
           return;
         }
         // клик по любой другой ячейке = карточка ЗП (только в режиме месяца, только если ЗП считается)
-        if(!!isSingleMonth&&!NO_ZP_MOPS.has(name))openZpModal(name,zp,bd,conv,d,d.rows);
+        if(!!isSingleMonth&&!NO_ZP_MOPS.has(name)&&zp!==null)openZpModal(name,zp,bd,conv,d,d.rows);
       };
       // визуальное выделение на основе activeMop
       if(activeMop){
@@ -1702,19 +1758,19 @@ function render(){
     // Итого
     const trTotal=document.createElement('tr');
     trTotal.className='total-row';
-    const avgConv1=mopResults.length>0?Math.round(mopResults.reduce((s,r)=>s+r.conv.conv1,0)/mopResults.length):0;
-    const avgConv24=mopResults.length>0?Math.round(mopResults.reduce((s,r)=>s+r.conv.conv24,0)/mopResults.length):0;
+    const avgConv1=conversionValue(mopResults.reduce((s,r)=>s+r.conv.p1,0),mopResults.reduce((s,r)=>s+r.conv.c1,0),mopResults.every(r=>r.conv.available));
+    const avgConv24=conversionValue(mopResults.reduce((s,r)=>s+r.conv.p24,0),mopResults.reduce((s,r)=>s+r.conv.c24,0),mopResults.every(r=>r.conv.available));
     trTotal.innerHTML=`
       <td></td><td>Итого</td>
-      <td class="r">${totalMeetings}</td>
+      <td class="r">${meetingCoverage?totalMeetings:'-'}</td>
       <td class="r" style="white-space:nowrap;"><b>${totalDeals}</b>${totalSameDayDeals>0?` <span style="font-size:10px;color:#854F0B;font-weight:400">⚡${totalSameDayDeals}</span>`:''}</td>
       <td class="r">${fmtM(totalSum)}</td>
       <td class="r">${totalDeals>0?fmtK(Math.round(totalSum/totalDeals)):'-'}</td>
       <td class="r" style="white-space:nowrap;">
-          <span style="font-size:9px;color:var(--t3);font-family:inherit;">#1 </span><span class="pill ${pillCls(avgConv1)}">${avgConv1}%</span>
-          <span style="font-size:9px;color:var(--t3);font-family:inherit;margin-left:4px">#2-4 </span><span class="pill ${pillCls(avgConv24)}">${avgConv24}%</span>
+          <span style="font-size:9px;color:var(--t3);font-family:inherit;">#1 </span><span class="pill ${pillCls(avgConv1)}">${convText(avgConv1)}</span>
+          <span style="font-size:9px;color:var(--t3);font-family:inherit;margin-left:4px">#2-4 </span><span class="pill ${pillCls(avgConv24)}">${convText(avgConv24)}</span>
         </td>
-      <td class="r" style="font-weight:500;">${!isSingleMonth?'-':fmt(totalZP)+' ₽'}</td>
+      <td class="r" style="font-weight:500;">${!isSingleMonth||!mopResults.every(r=>r.conv.available)?'-':fmt(totalZP)+' ₽'}</td>
     `;
     tbody.appendChild(trTotal);
 
@@ -1722,7 +1778,7 @@ function render(){
     const techNames=Object.keys(techMopData);
     if(techNames.length>0){
       const trSep=document.createElement('tr');
-      trSep.innerHTML=`<td colspan="8" style="padding:4px 10px;font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--t3);background:var(--s2);border-top:1.5px solid var(--border2);border-bottom:1px solid var(--border);">Тестовые данные (не входят в статистику)</td>`;
+      trSep.innerHTML=`<td colspan="8" style="padding:4px 10px;font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--t3);background:var(--s2);border-top:1.5px solid var(--border2);border-bottom:1px solid var(--border);">Технические сотрудники (не входят в статистику)</td>`;
       tbody.appendChild(trSep);
       techNames.sort().forEach(name=>{
         const d=techMopData[name];
@@ -1732,11 +1788,11 @@ function render(){
         tr.innerHTML=`
           <td></td>
           <td><span class="av" style="background:${c.bg};color:${c.tc}">${initials(name)}</span>${name}</td>
-          <td class="r" style="color:var(--t2);">${d.meetings||0}</td>
+          <td class="r" style="color:var(--t2);">${meetingCoverage?(d.meetings||0):'-'}</td>
           <td class="r" style="color:var(--t2);">${d.deals}</td>
           <td class="r">${fmtM(d.sum)}</td>
           <td class="r">${d.deals>0?fmtK(Math.round(d.sum/d.deals)):'-'}</td>
-          <td class="r" style="color:var(--t3);font-size:10px;">тест</td>
+          <td class="r" style="color:var(--t3);font-size:10px;">технический</td>
           <td class="r" style="color:var(--t3);">-</td>
         `;
         tbody.appendChild(tr);
@@ -2204,22 +2260,20 @@ let portfolioMop=null;
 
 
 const STAGE_SHORT={
-  'Продажа БФЛ. Пришёл':'Пришёл',
-  'Продажа БФЛ. В доработку':'В доработку',
-  'Продажа БФЛ. Надо подумать':'Надо подумать',
-  'Продажа БФЛ. Договор без оплаты':'Договор без оплаты',
-  'Продажа БФЛ. Полная/частичная оплата':'Частичная оплата',
-  'Продажа БФЛ. Передача в ОИ (автоматика)':'Передача в ОИ',
-  'Продажа БФЛ. Передано в Делопроизводство':'В Делопроизводство',
+  'C34:NEW':'Встреча проведена',
+  'C34:PREPARATION':'ИКП сформирован',
+  'C34:PREPAYMENT_INVOIC':'Договор без оплаты',
+  'C34:UC_1KT09S':'Полная/частичная оплата',
+  'C34:UC_HSH4W4':'Передача в ОИ',
+  'C34:WON':'Передано в Делопроизводство',
 };
 const STAGE_COLOR={
-  'Продажа БФЛ. Пришёл':            {hdr:'#FCEBEB',bar:'#A32D2D'},
-  'Продажа БФЛ. В доработку':       {hdr:'#E6F1FB',bar:'#378ADD'},
-  'Продажа БФЛ. Надо подумать':     {hdr:'#FAEEDA',bar:'#BA7517'},
-  'Продажа БФЛ. Договор без оплаты':{hdr:'#EAF3DE',bar:'#3B6D11'},
-  'Продажа БФЛ. Полная/частичная оплата':{hdr:'#EEEDFE',bar:'#3C3489'},
-  'Продажа БФЛ. Передача в ОИ (автоматика)':{hdr:'#F1EFE8',bar:'#6b6a65'},
-  'Продажа БФЛ. Передано в Делопроизводство':{hdr:'#E1F5EE',bar:'#085041'},
+  'C34:NEW':{hdr:'#FCEBEB',bar:'#A32D2D'},
+  'C34:PREPARATION':{hdr:'#E6F1FB',bar:'#378ADD'},
+  'C34:PREPAYMENT_INVOIC':{hdr:'#EAF3DE',bar:'#3B6D11'},
+  'C34:UC_1KT09S':{hdr:'#EEEDFE',bar:'#3C3489'},
+  'C34:UC_HSH4W4':{hdr:'#F1EFE8',bar:'#6b6a65'},
+  'C34:WON':{hdr:'#E1F5EE',bar:'#085041'},
 };
 
 function renderKanban(rows){
@@ -2227,31 +2281,21 @@ function renderKanban(rows){
   if(!wrap)return;
   wrap.innerHTML='';
 
-  const stageOrder=[
-    'Продажа БФЛ. Пришёл',
-    'Продажа БФЛ. В доработку',
-    'Продажа БФЛ. Надо подумать',
-    'Продажа БФЛ. Договор без оплаты',
-    'Продажа БФЛ. Полная/частичная оплата',
-    'Продажа БФЛ. Передача в ОИ (автоматика)',
-    'Продажа БФЛ. Передано в Делопроизводство',
-  ];
+  const stageOrder=[...new Set([...Object.keys(STAGE_SHORT),...rows.map(r=>r._stageId)])];
 
   stageOrder.forEach(stage=>{
-    const stageRows=rows.filter(r=>(r[COL.dealStage]||'').trim()===stage);
+    const stageRows=rows.filter(r=>r._stageId===stage);
     const col=document.createElement('div');
     col.className='kanban-col';
     const sc=STAGE_COLOR[stage]||{hdr:'var(--s2)',bar:'var(--t3)'};
     const stageSum=stageRows.reduce((s,r)=>s+parseSum(r[COL.sum]),0);
-    const red=stageRows.filter(r=>{const d=daysSince(r[COL.lastContact]);return d===null||d>7;}).length;
 
     col.innerHTML=`
       <div class="kanban-col-hdr" style="background:${sc.hdr};border-bottom:2px solid ${sc.bar};">
-        <div class="kanban-col-name">${STAGE_SHORT[stage]||stage}</div>
+        <div class="kanban-col-name">${STAGE_SHORT[stage]||stageRows[0]?.[COL.dealStage]||stage}</div>
         <div class="kanban-col-meta">
           <span><b>${stageRows.length}</b> сделок</span>
           <span><b>${fmtM(stageSum)}</b></span>
-          ${red>0?`<span style="color:#A32D2D"><b>${red}</b> 🔴 срочно</span>`:''}
         </div>
       </div>
       <div class="kanban-cards" id="kcol-${stage.replace(/\W/g,'_')}"></div>
@@ -2265,15 +2309,11 @@ function renderKanban(rows){
     }
 
     stageRows.forEach(r=>{
-      const days=daysSince(r[COL.lastContact]);
-      const cls=daysPillCls(days);
       const mopName=(r[COL.responsibleText]||r[COL.responsible]||'');
       const c=getMopColor(mopName);
       const mopShort=mopName.split(' ').slice(0,2).join(' ');
       const client=(r[COL.clientName]||'-').trim();
       const sum=parseSum(r[COL.sum]);
-      const lc=parseDate(r[COL.lastContact]);
-      const lcStr=lc?lc.toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit'}):'-';
       const link=(r[COL.dealLink]||'').trim();
 
       const card=document.createElement('div');
@@ -2281,7 +2321,6 @@ function renderKanban(rows){
       card.innerHTML=`
         <div class="k-card-top">
           <div class="k-card-client">${client}</div>
-          <span class="days-pill ${cls} k-card-days">${days!==null?days+' д':'нет касания'}</span>
         </div>
         <div class="k-card-bottom">
           <div class="k-card-mop">
@@ -2291,7 +2330,6 @@ function renderKanban(rows){
           <div class="k-card-sum">${sum>0?fmt(sum)+' ₽':'-'}</div>
         </div>
         <div class="k-card-footer">
-          <span class="k-card-date">Касание: ${lcStr}</span>
           ${link?`<a class="k-card-link" href="${link}" target="_blank">Б24 ↗</a>`:'<span style="font-size:10px;color:var(--t3)">нет ссылки</span>'}
         </div>
       `;
@@ -2344,27 +2382,6 @@ window.addEventListener('afterprint',_resizeCharts);
 
 // PORTFOLIO
 
-function daysSince(dateStr){
-  const d=parseDate(dateStr);
-  if(!d)return null;
-  const diff=Math.floor((new Date()-d)/(1000*60*60*24));
-  return diff<0?0:diff;
-}
-
-function daysPillCls(days){
-  if(days===null)return'days-red';
-  if(days<=2)return'days-green';
-  if(days<=7)return'days-yellow';
-  return'days-red';
-}
-
-function priorityOrder(days){
-  if(days===null)return 3;
-  if(days>7)return 0;
-  if(days>2)return 1;
-  return 2;
-}
-
 function buildPortfolioMopBtns(allPortfolioRows){
   const wrap=document.getElementById('p-mop-btns');
   if(!wrap)return;
@@ -2398,38 +2415,12 @@ function buildPortfolioMopBtns(allPortfolioRows){
 
 
 function renderPortfolio(){
-  const PORTFOLIO_STAGES=new Set([
-    'Продажа БФЛ. В доработку',
-    'Продажа БФЛ. Надо подумать',
-    'Продажа БФЛ. Договор без оплаты',
-    'Продажа БФЛ. Полная/частичная оплата',
-    'Продажа БФЛ. Пришёл',
-    'Продажа БФЛ. Передача в ОИ (автоматика)',
-    'Продажа БФЛ. Передано в Делопроизводство',
-  ]);
-
-  const allPortfolioRows=allRows.filter(r=>{
-    const stage=(r[COL.dealStage]||'').trim();
-    if(!PORTFOLIO_STAGES.has(stage))return false;
-    // Для этих стадий показываем независимо от наличия оплаты
-    const PAID_ALLOWED=new Set(['Продажа БФЛ. Полная/частичная оплата','Продажа БФЛ. Передача в ОИ (автоматика)','Продажа БФЛ. Передано в Делопроизводство']);
-    if(!PAID_ALLOWED.has(stage)&&isPaidRow(r))return false;
-    if(!(r[COL.responsibleText]||r[COL.responsible]))return false;
-    return true;
-  });
+  const allPortfolioRows=allRows.filter(r=>r._kind==='portfolio');
   buildPortfolioMopBtns(allPortfolioRows);
   const rows=portfolioMop?allPortfolioRows.filter(r=>(r[COL.responsibleText]||r[COL.responsible])===portfolioMop):allPortfolioRows;
 
-  // Сводка
-  const red=rows.filter(r=>{const d=daysSince(r[COL.lastContact]);return d===null||d>7;}).length;
-  const yellow=rows.filter(r=>{const d=daysSince(r[COL.lastContact]);return d!==null&&d>=3&&d<=7;}).length;
-  const green=rows.filter(r=>{const d=daysSince(r[COL.lastContact]);return d!==null&&d<=2;}).length;
   const sumTotal=rows.reduce((s,r)=>s+parseSum(r[COL.sum]),0);
-  document.getElementById('p-summary').innerHTML=
-    `<b>${rows.length}</b> сд. · ${fmtM(sumTotal)} &nbsp;`+
-    `<span class="days-pill days-red">${red}</span> `+
-    `<span class="days-pill days-yellow">${yellow}</span> `+
-    `<span class="days-pill days-green">${green}</span>`;
+  document.getElementById('p-summary').innerHTML=`<b>${rows.length}</b> карточек · ${fmtM(sumTotal)}`;
 
   renderKanban(rows);
 }
@@ -2571,7 +2562,7 @@ async function init(){
     document.getElementById('stxt').textContent='Загрузка...';
     allRows=await loadData(id,SHEET_NAME);
     const mopSet=new Set();
-    allRows.forEach(r=>{if(r[COL.responsible]&&isPaidRow(r)&&!isTechMop(r[COL.responsible]))mopSet.add(r[COL.responsible]);});
+    allRows.forEach(r=>{if(r[COL.responsible]&&isStatRow(r)&&!isTechMop(r[COL.responsible]))mopSet.add(r[COL.responsible]);});
     allMops=Array.from(mopSet).sort();
     allMops.forEach(m=>getMopColor(m));
     selectedMops=new Set(allMops);
@@ -2580,8 +2571,8 @@ async function init(){
     buildChartYearBtns();
     render();
     document.getElementById('sdot').className='dot';
-    document.getElementById('stxt').textContent='Данные актуальны';
-    document.getElementById('supd').textContent='Обновлено: '+new Date().toLocaleString('ru-RU');
+    document.getElementById('stxt').textContent='Проверенный срез CRM';
+    document.getElementById('supd').textContent='Данные на '+pulseStamp(pulseSnapshot.stamp)+' НСК · встречи с '+pulseSnapshot.meetingsFrom;
   }catch(e){
     document.getElementById('sdot').className='dot error';
     document.getElementById('stxt').textContent='Ошибка загрузки';
@@ -2710,8 +2701,8 @@ function openZpModal(name,zp,bd,conv,d,dealRows){
     <div class="zp-row"><span class="zp-row-lbl">Сделок</span><span class="zp-row-val">${d.deals} (план ${PLAN.deals})</span></div>
     <div class="zp-row"><span class="zp-row-lbl">Сумма договоров</span><span class="zp-row-val">${fmtM(d.sum)}</span></div>
     <div class="zp-row"><span class="zp-row-lbl">Средний чек</span><span class="zp-row-val">${fmtK(avg)} (план ${fmtK(PLAN.avgCheck)})</span></div>
-    <div class="zp-row"><span class="zp-row-lbl">Конверсия #1</span><span class="zp-row-val">${conv.conv1}% (план ${PLAN.conv1}%)</span></div>
-    <div class="zp-row"><span class="zp-row-lbl">Конверсия #2-4</span><span class="zp-row-val">${conv.conv24}% (план ${PLAN.conv24}%)</span></div>
+    <div class="zp-row"><span class="zp-row-lbl">Конверсия #1</span><span class="zp-row-val">${convText(conv.conv1)} (план ${PLAN.conv1}%)</span></div>
+    <div class="zp-row"><span class="zp-row-lbl">Конверсия #2-4</span><span class="zp-row-val">${convText(conv.conv24)} (план ${PLAN.conv24}%)</span></div>
   `;
   // таблица формул
   const ftable=document.getElementById('zp-formula-table');
@@ -2760,7 +2751,7 @@ function openZpModal(name,zp,bd,conv,d,dealRows){
   const convDetail=document.getElementById('zp-conv-detail');
   convDetail.innerHTML='';
   if(conv&&conv.perMonth){
-    const cell=(pct,p,c)=>`<span class="pill ${pillCls(pct)}">${pct}%</span> <span style="color:var(--t3);font-size:10px;">${p}/${c}</span>`;
+    const cell=(pct,p,c)=>`<span class="pill ${pillCls(pct)}">${convText(pct)}</span> <span style="color:var(--t3);font-size:10px;">${p}/${c}</span>`;
     function miniList(rows,byPaid){
       if(!rows||!rows.length)return`<div style="font-size:10px;color:var(--t3);padding:2px 0 4px;">нет</div>`;
       return`<table style="width:100%;border-collapse:collapse;font-size:10.5px;font-family:inherit;margin:1px 0 6px;"><tbody>`+
@@ -2773,10 +2764,10 @@ function openZpModal(name,zp,bd,conv,d,dealRows){
         }).join('')+`</tbody></table>`;
     }
     function dirBlock(label,meetings,deals){
-      const c=(meetings||[]).length,p=(deals||[]).length,pct=c>0?Math.round(p/c*100):0;
+      const c=(meetings||[]).length,p=(deals||[]).length,pct=conversionValue(p,c);
       return`<div style="margin:8px 0;">
         <div style="font-size:11px;font-weight:600;margin-bottom:2px;">${label} ${cell(pct,p,c)}</div>
-        <div style="font-size:9px;text-transform:uppercase;letter-spacing:.05em;color:var(--t3);margin:3px 0 1px;">Встречи (созданы в месяце)</div>
+        <div style="font-size:9px;text-transform:uppercase;letter-spacing:.05em;color:var(--t3);margin:3px 0 1px;">Встречи (проведены в месяце)</div>
         ${miniList(meetings,false)}
         <div style="font-size:9px;text-transform:uppercase;letter-spacing:.05em;color:var(--t3);margin:2px 0 1px;">Сделки (оплачены в месяце)</div>
         ${miniList(deals,true)}
@@ -2822,7 +2813,7 @@ function openDayModal(day){
   const y=activeYear,m=[...activeMonths][0]||new Date().getMonth()+1;
   const dateStr=`${day} ${MONTHS_RU[m-1]} ${y}`;
 
-  // Встречи - созданы в этот день
+  // Встречи - проведены в этот день
   const meetings=allRows.filter(r=>{
     const dc=parseDate(r[COL.dateCreated]);
     return dc&&dc.getFullYear()===y&&dc.getMonth()+1===m&&dc.getDate()===day;
@@ -2836,22 +2827,22 @@ function openDayModal(day){
   });
 
   // ID встреч и сделок для проверки "в один день"
-  const meetingIds=new Set(meetings.map(r=>r[COL.id]));
-  const dealIds=new Set(deals.map(r=>r[COL.id]));
+  const meetingIds=new Set(meetings.map(r=>r._dealId).filter(Boolean));
+  const dealIds=new Set(deals.map(r=>r._dealId));
 
   document.getElementById('day-modal-title').textContent=dateStr;
   document.getElementById('day-modal-sub').textContent=
-    `Встреч: ${meetings.length} · Сделок: ${deals.length}${deals.length&&meetings.filter(r=>meetingIds.has(r[COL.id])&&deals.find(d=>d[COL.id]===r[COL.id])).length?` · ⚡ ${deals.filter(d=>meetingIds.has(d[COL.id])).length} встреча=сделка в один день`:''}`;
+    `Встреч: ${meetings.length} · Сделок: ${deals.length}${deals.some(r=>meetingIds.has(r._dealId))?` · ⚡ ${deals.filter(d=>meetingIds.has(d._dealId)).length} встреча=сделка в один день`:''}`;
 
   function renderTable(rows, isPaid){
     if(!rows.length) return `<div class="day-empty">Нет данных</div>`;
     return`<table class="day-table">
       <thead><tr>
-        <th>#</th><th>ID</th><th>ФИО клиента</th><th class="r">Сумма</th><th>Менеджер</th><th></th>
+        <th>#</th><th>ID</th><th>Карточка CRM</th><th class="r">Сумма</th><th>Менеджер</th><th></th>
       </tr></thead>
       <tbody>${rows.map((r,i)=>{
-        // день в день: встреча создана и сделка оплачена в этот же день
-        const isSameDay=isPaid?meetingIds.has(r[COL.id]):dealIds.has(r[COL.id]);
+        // день в день: встреча проведена и сделка оплачена в этот же день
+        const isSameDay=isPaid?meetingIds.has(r._dealId):dealIds.has(r._dealId);
         const dir=(r[COL.direction]||'').trim();
         const dirCls=dir==='#1'?'pg':['#2','#3','#4'].includes(dir)?'pa':'';
         const sumVal=parseSum(r[COL.sum]);
@@ -2859,7 +2850,7 @@ function openDayModal(day){
         const manager=(r[COL.responsible]||'').split(' ').slice(0,2).join(' ');
         return`<tr class="${isSameDay?'same-day':''}">
           <td style="color:var(--t3)">${i+1}</td>
-          <td style="font-size:10px">${r[COL.id]||'-'}</td>
+          <td style="font-size:10px"><a href="${r[COL.dealLink]}" target="_blank" rel="noopener">${r[COL.id]||'-'}</a></td>
           <td>${(r[COL.clientName]||'-').trim()}</td>
           <td class="r">${sum}</td>
           <td style="font-size:11px">${manager}</td>
@@ -2883,17 +2874,19 @@ function searchById(){
   const q=(inp.value||'').trim();
   const body=document.getElementById('id-result-body');
   const sub=document.getElementById('id-result-sub');
-  if(!q){sub.textContent='';body.innerHTML='<div class="day-empty">Введите ID сделки или ФИО клиента</div>';openIdModal();return;}
+  if(!q){sub.textContent='';body.innerHTML='<div class="day-empty">Введите ID сделки или сотрудника</div>';openIdModal();return;}
   const ql=q.toLowerCase();
   // Сначала точное совпадение по ID, иначе - частичное по ID / клиенту / контакту
-  let rows=allRows.filter(r=>String(r[COL.id]).trim()===q);
+  let rows=allRows.filter(r=>r._kind!=='meeting'&&String(r[COL.id]).trim()===q);
   if(rows.length===0)rows=allRows.filter(r=>{
+    if(r._kind==='meeting')return false;
     const id=String(r[COL.id]||'').toLowerCase();
     const client=String(r[COL.clientName]||'').toLowerCase();
     const contact=String(r[COL.responsibleText]||'').toLowerCase();
     return id.includes(ql)||client.includes(ql)||contact.includes(ql);
   });
   if(rows.length===0){sub.textContent='';body.innerHTML=`<div class="day-empty">Ничего не найдено по запросу «${q}»</div>`;openIdModal();return;}
+  rows=[...new Map(rows.slice().reverse().map(r=>[r[COL.id],r])).values()];
   sub.textContent=rows.length===1?'Найдена 1 сделка':`Найдено сделок: ${rows.length}`;
   body.innerHTML=rows.slice(0,30).map(buildIdCard).join('');
   openIdModal();
@@ -2906,7 +2899,7 @@ function buildIdCard(r){
   const c=getMopColor(name);
   const dir=(r[COL.direction]||'').trim();
   const bucket=dir==='#1'?'#1':['#2','#3','#4'].includes(dir)?'#2-4':null;
-  const dc=parseDate(r[COL.dateCreated]);
+  const linkedDates=allRows.filter(v=>v._kind==='meeting'&&v._dealId===r._dealId).map(v=>v[COL.dateCreated]);
   const dp=parseDate(r[COL.datePaid]);
   const paid=isPaidRow(r);
   const sum=parseSum(r[COL.sum]);
@@ -2915,15 +2908,7 @@ function buildIdCard(r){
   const noZp=NO_ZP_MOPS.has(r[COL.responsible]);
   const fmtD=d=>d?d.toLocaleDateString('ru-RU'):'-';
 
-  let convHtml;
-  if(!dc){convHtml='нет даты создания - в конверсии не участвует';}
-  else if(!bucket){convHtml=`направление «${dir||'нет'}» - в конверсии не участвует (нужно #1-#4)`;}
-  else{
-    const months=[];
-    for(let k=0;k<3;k++){const d=new Date(dc.getFullYear(),dc.getMonth()+k,1);months.push(MONTHS_RU[d.getMonth()].slice(0,3)+' '+d.getFullYear());}
-    convHtml=`входит в конверсию <b>${bucket}</b> менеджера, если в фильтре выбран месяц: <b>${months.join(' · ')}</b><br>статус: `+
-      (paid?'<span style="color:var(--green)">оплачена ✓ (засчитана в конверсию)</span>':'<span style="color:var(--red)">не оплачена (только в знаменателе)</span>');
-  }
+  const convHtml=paid?'продажа учитывается по своей дате оплаты; встречи - отдельными записями по дате проведения':'карточка портфеля не добавляется к продажам и встречам';
   const dealHtml=(paid&&dp)?`учитывается в «Сделки / Сумма» за <b>${MONTHS_RU[dp.getMonth()].slice(0,3)+' '+dp.getFullYear()}</b>`:'в «Сделки / Сумма» не входит (нет оплаты)';
 
   const flags=[];
@@ -2941,11 +2926,11 @@ function buildIdCard(r){
     </div>
     ${flags.length?`<div style="margin-bottom:8px;display:flex;gap:4px;flex-wrap:wrap;">${flags.join('')}</div>`:''}
     <table class="day-table"><tbody>
-      <tr><td style="color:var(--t3)">Клиент</td><td class="r">${client}</td></tr>
+      <tr><td style="color:var(--t3)">Карточка CRM</td><td class="r"><a href="${r[COL.dealLink]}" target="_blank" rel="noopener">${client}</a></td></tr>
       ${contact&&contact!==name?`<tr><td style="color:var(--t3)">Контакт в Б24</td><td class="r">${contact}</td></tr>`:''}
       <tr><td style="color:var(--t3)">Сумма</td><td class="r">${sum>0?fmt(sum)+' ₽':'-'}</td></tr>
-      <tr><td style="color:var(--t3)">Дата создания (встреча)</td><td class="r">${fmtD(dc)}</td></tr>
-      <tr><td style="color:var(--t3)">Дата оплаты</td><td class="r">${paid?fmtD(dp):'<span style="color:var(--red)">не оплачено</span>'}</td></tr>
+      <tr><td style="color:var(--t3)">Дата проведённой встречи</td><td class="r">${linkedDates.length?linkedDates.join(' · '):'нет в данных'}</td></tr>
+      <tr><td style="color:var(--t3)">Дата оплаты</td><td class="r">${paid?fmtD(dp):'<span style="color:var(--t3)">нет в выборке продаж</span>'}</td></tr>
       <tr><td style="color:var(--t3)">Стадия</td><td class="r">${stage}</td></tr>
     </tbody></table>
     <div style="margin-top:10px;font-size:11px;line-height:1.6;">
@@ -2970,7 +2955,7 @@ init();
     <div class="day-card-title" id="day-modal-title"></div>
     <div class="day-card-sub" id="day-modal-sub"></div>
     <div class="day-section">
-      <div class="day-section-title">Встречи (создано)</div>
+      <div class="day-section-title">Встречи (проведено)</div>
       <div id="day-meetings-wrap"></div>
     </div>
     <div class="day-section">
@@ -3008,34 +2993,34 @@ init();
     </style>
 
     <div class="help-h">1. Что это</div>
-    <div class="help-p">Дашборд показывает результаты отдела продаж (БФЛ - банкротство физлиц): сделки, суммы, средний чек, конверсии, прогресс к плану, рейтинг менеджеров, расчётную ЗП и портфель сделок. Данные берутся из CRM (через выгрузку), обновляются автоматически.</div>
+    <div class="help-p">Дашборд показывает результаты отдела продаж (БФЛ - банкротство физлиц): сделки, суммы, средний чек, конверсии, прогресс к плану, рейтинг менеджеров, расчётную ЗП и портфель сделок. Данные берутся из проверенного среза b24-rawdata в листе RawData_Pulse_B24. Дата среза указана в шапке. Автоматическая отправка в этот лист пока не включена.</div>
 
     <div class="help-h">2. Разделы и фильтры</div>
     <ul class="help-list">
       <li><b>Статистика</b> - основной экран: метрики, рейтинг менеджеров, графики, прогресс к плану.</li>
-      <li><b>Портфель сделок</b> - канбан по стадиям CRM, подсветка «срочных» (давно без касания).</li>
+      <li><b>Портфель сделок</b> - текущие рабочие стадии CRM и передача в делопроизводство. Давность контакта не используется.</li>
       <li><b>Период</b> - год, месяц(ы), день. Можно выбрать один месяц, несколько или весь год.</li>
-      <li><b>Поиск по ID / клиенту</b> - показывает, к какому менеджеру привязана сделка и как она участвует в расчётах.</li>
+      <li><b>Поиск по ID / сотруднику</b> - показывает, к какому менеджеру привязана сделка и как она участвует в расчётах.</li>
       <li><b>🖨 Печать отчёта</b> - выгрузка экрана «Статистика» на один лист A4 для руководителя.</li>
       <li><b>Сейчас на сайте</b> - счётчик активных пользователей дашборда.</li>
     </ul>
 
     <div class="help-h">3. Что входит и не входит в расчёты</div>
-    <div class="help-p"><b>Сделка</b> - строка с заполненной <b>датой оплаты</b>. Нет даты оплаты → это только встреча (заявка), не сделка.</div>
-    <div class="help-p"><b>Встреча</b> - строка с датой создания (заявка/обращение).</div>
+    <div class="help-p"><b>Сделка</b> - продажа из проверенного среза Пульса по его правилам подтверждения оплаты. Карточки портфеля и встречи не добавляются к числу продаж.</div>
+    <div class="help-p"><b>Встреча</b> - отдельная запись смарт-процесса 1044 на стадии «Проведена», по дате встречи. Встречи без сделки учитываются. Данные встреч доступны с января 2026; ранее конверсия и зависящая от неё ЗП не рассчитываются.</div>
     <ul class="help-list">
       <li>В конверсию входят только направления <b>#1</b> и <b>#2-4</b>. Направления #5, пустые и прочие - не входят.</li>
-      <li><b>Технические специалисты</b> (вносят тестовые данные) исключены из всей статистики - показаны отдельно под чертой в таблице.</li>
+      <li><b>Технические специалисты</b> исключены из всей статистики - показаны отдельно под чертой в таблице.</li>
       <li><b>Кривчикова М.И.</b> - входит в статистику, но ЗП по ней не рассчитывается (руководитель).</li>
     </ul>
 
     <div class="help-h">4. Конверсия</div>
     <div class="help-p">Считается раздельно по двум группам направлений: <b>#1</b> и <b>#2-4</b> (каналы 2, 3, 4 вместе).</div>
-    <div class="help-f"><b>Конверсия за месяц</b> = (сделки, <b>оплаченные</b> в месяце) ÷ (встречи, <b>созданные</b> в месяце) × 100%</div>
-    <div class="help-p">Числитель - сделки с датой оплаты в этом месяце (= число сделок месяца по направлению). Знаменатель - встречи, созданные в этом месяце.</div>
+    <div class="help-f"><b>Конверсия за месяц</b> = (сделки, <b>оплаченные</b> в месяце) ÷ (встречи, <b>проведённые</b> в месяце) × 100%</div>
+    <div class="help-p">Числитель - сделки с датой оплаты в этом месяце (= число сделок месяца по направлению). Знаменатель - встречи, проведённые в этом месяце.</div>
     <div class="help-p">В рейтинге и в расчёте ЗП используется <b>сглаженная конверсия за 3 месяца</b> (текущий + 2 предыдущих):</div>
     <div class="help-f"><b>Конв. (сглаж.)</b> = (сделки за 3 мес.) ÷ (встречи за 3 мес.) × 100%<br><span style="color:var(--t3);font-size:11px;">суммируем за 3 месяца и делим, а не среднее из трёх процентов</span></div>
-    <div class="help-note">⚠️ Конверсия может быть больше 100% - если в месяце оплатили много встреч прошлых периодов, а новых встреч было мало. Поздняя оплата старой встречи задним числом улучшает конверсию её месяца.</div>
+    <div class="help-note">⚠️ Конверсия может быть больше 100% - если в месяце оплатили много встреч прошлых периодов, а новых встреч было мало. Продажа учитывается в месяце оплаты, встреча - в месяце проведения. Источник и сотрудник берутся из каждой записи отдельно.</div>
 
     <div class="help-h">5. Расчёт ЗП</div>
     <div class="help-p"><b>ЗП = Оклад + Надбавка за стаж + KPI (сделки) + Конв. #1 + Конв. #2-4 + Средний чек</b> (итог не меньше 0).</div>
@@ -3101,7 +3086,7 @@ init();
           <th>#</th>
           <th>ID</th>
           <th>Дата</th>
-          <th>ФИО клиента</th>
+          <th>Карточка CRM</th>
           <th class="r">Сумма</th>
           <th></th>
         </tr>
@@ -3149,6 +3134,7 @@ init();
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script>
 (function(){
+  if(location.protocol==='file:'||['localhost','127.0.0.1'].includes(location.hostname))return;
   const firebaseConfig = {
     apiKey: "AIzaSyCg7wKzgAnwd3qWHlz6nBaL1ffuxMSnLTI",
     authDomain: "pulse-op-2ffe2.firebaseapp.com",
