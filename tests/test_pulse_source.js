@@ -53,6 +53,14 @@ assert.throws(()=>run('adaptPulseRows(input)'),/Повтор/);ctx.input=valid;
 assert.equal(run('calcConversions(allRows,"Тестовый Сотрудник",2026,10).conv1'),100);
 assert.equal(run('calcConversions(allRows,"Тестовый Сотрудник",2025,10).available'),false);
 assert.equal(run('calcConversionsWindow(allRows,"Тестовый Сотрудник",2026,1).available'),false);
+const historicalInput=withMeta([row('deal',1),row('meeting',11,{date:'2025-10-03'}),row('meeting',12,{date:'2025-11-03'}),row('meeting',13,{date:'2025-12-03'})]);
+historicalInput.at(-1)[17]='2025-04-01';ctx.input=historicalInput;
+run('allRows=adaptPulseRows(input);');
+assert.equal(run('calcConversions(allRows,"Тестовый Сотрудник",2025,3).available'),false);
+assert.equal(run('calcConversions(allRows,"Тестовый Сотрудник",2025,4).available'),true);
+assert.equal(run('calcConversionsWindow(allRows,"Тестовый Сотрудник",2026,1).available'),true);
+assert.equal(run('calcConversionsWindow(allRows,"Тестовый Сотрудник",2026,2).available'),true);
+ctx.input=valid;run('allRows=adaptPulseRows(input);');
 assert.equal(run('conversionValue(3,0)'),null);
 run('activeYear=2026;activeMonths=new Set([10]);activeDay=null;render();');
 assert.equal(element('m-deals').textContent,1);
@@ -251,16 +259,24 @@ assert.equal(run('unitPrices({n:2,bfl:1,conducted:1,costs:{cpo:-1000,cpoFot:0,me
 assert.ok(run('parseFinancePayload("bad").error'));
 assert.ok(run('parseFinancePayload(JSON.stringify({...costFinance,currency:"USD"})).error'));
 assert.equal((element('unit-cost-summary').innerHTML.match(/data-unit-card=/g)||[]).length,6);
-for(const mode of ['cpo','fot','meetings']){
- run(`setCostMode(${JSON.stringify(mode)});`);
- const datasets=chartData('myChart').filter(d=>d.unitCost);
- assert.equal(datasets.length,2);
- assert.ok(datasets.every(d=>d.yAxisID==='yCost'&&d.spanGaps===false));
- for(const line of datasets){run(`toggleChartLine(${JSON.stringify(line.label)});`);assert.ok(!chartData('myChart').some(d=>d.label===line.label));run(`toggleChartLine(${JSON.stringify(line.label)});`);}
- assert.ok(!chartData('myChartDaily').some(d=>d.unitCost),'No daily allocation of monthly costs');
+assert.doesNotMatch(html,/unit-cost-controls|setCostMode|toggleCostLines|Линии стоимости/);
+const initialCostLines=chartData('myChart').filter(d=>d.unitCost);
+assert.deepEqual(initialCostLines.map(d=>d.unitCost),['cpo','cpoBfl']);
+for(const [key,label] of JSON.parse(run('JSON.stringify(UNIT_METRICS)'))){
+ assert.ok(element('dyn-legend').innerHTML.includes(label),'All six costs stay available in the legend');
+ const wasVisible=initialCostLines.some(d=>d.unitCost===key);
+ run(`toggleChartLine(${JSON.stringify(label)});`);
+ assert.equal(chartData('myChart').some(d=>d.unitCost===key),!wasVisible);
+ assert.ok(chartData('myChart').filter(d=>d.unitCost).every(d=>d.yAxisID==='yCost'&&d.spanGaps===false));
+ run(`toggleChartLine(${JSON.stringify(label)});`);
 }
-run('toggleCostLines();');assert.ok(!chartData('myChart').some(d=>d.unitCost));
-run('toggleCostLines();setCostMode("cpo");segmentFilters.managers.add("1");applySegmentFilters();');
+assert.deepEqual(chartData('myChart').filter(d=>d.unitCost),initialCostLines);
+for(const line of initialCostLines)run(`toggleChartLine(${JSON.stringify(line.label)});`);
+assert.ok(!chartData('myChart').some(d=>d.unitCost));
+assert.equal(run('myChart.config.options.scales.yCost.display'),false);
+for(const line of initialCostLines)run(`toggleChartLine(${JSON.stringify(line.label)});`);
+assert.ok(!chartData('myChartDaily').some(d=>d.unitCost),'No daily allocation of monthly costs');
+run('segmentFilters.managers.add("1");applySegmentFilters();');
 assert.ok(!chartData('myChart').some(d=>d.unitCost));
 assert.equal(run('unitCombine(selectedCostMonths()).cpo'),null);
 ctx.input=costsInput;run('allRows=adaptPulseRows(input);resetSegmentFilters();');
@@ -319,7 +335,8 @@ if(process.env.PULSE_FEED){
  if(process.env.PULSE_DASHBOARD){
    const local=JSON.parse(fs.readFileSync(process.env.PULSE_DASHBOARD,'utf8').split('<script>const DATA = ')[1].split(';</script>')[0]);
    assert.equal(local.meta.generated,feed.report.snapshot);
-   const actual=run('allRows.filter(isStatRow).map(r=>[r._kind,r[COL.id],r._dealId,r[isPaidRow(r)?COL.datePaid:COL.dateCreated],Math.round(parseSum(r[COL.sum])*100),r._managerId,r[COL.responsible],r._source,r[6],r._group,r._service,r._stageId,r[COL.dealStage],r._branch])');
+   ctx.localMeetingsFrom=local.meta.meetings_from;
+   const actual=run('allRows.filter(r=>isStatRow(r)&&(isPaidRow(r)||r[COL.dateCreated].slice(6)+"-"+r[COL.dateCreated].slice(3,5)+"-"+r[COL.dateCreated].slice(0,2)>=localMeetingsFrom)).map(r=>[r._kind,r[COL.id],r._dealId,r[isPaidRow(r)?COL.datePaid:COL.dateCreated],Math.round(parseSum(r[COL.sum])*100),r._managerId,r[COL.responsible],r._source,r[6],r._group,r._service,r._stageId,r[COL.dealStage],r._branch])');
    const ds=d=>d.slice(8,10)+'.'+d.slice(5,7)+'.'+d.slice(0,4);
    const expected=[...local.deals.map(r=>['deal',String(r.id),String(r.id),ds(r.date),Math.round(r.sum*100),String(r.manager_id),r.manager,r.source,r.source_name,r.group,r.service,r.stage_id,r.stage,r.branch]),
      ...local.meetings.filter(r=>r.conducted).map(r=>['meeting',String(r.id),String(r.deal_id||''),ds(r.date),0,String(r.manager_id||''),r.manager||'Не указан',r.source,r.source_name,'','',r.stage,r.stage_name||'Проведена',r.branch])];

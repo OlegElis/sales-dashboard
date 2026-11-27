@@ -184,7 +184,6 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-h
 .unit-method table{width:100%;border-collapse:collapse;margin:6px 0;}
 .unit-method td,.unit-method th{padding:4px;text-align:right;border-bottom:1px solid var(--border);}
 .unit-method td:first-child,.unit-method th:first-child{text-align:left;}
-.unit-controls{display:flex;gap:4px;flex-wrap:wrap;margin:6px 0;}
 .leg-sq{width:9px;height:9px;border-radius:2px;}
 .leg-ln{width:12px;height:3px;border-radius:2px;}
 
@@ -880,7 +879,6 @@ function adaptPulseRows(input){
       </div>
       <div id="unit-cost-summary"></div>
       <div class="no-print" id="dyn-year-btns" style="display:flex;gap:3px;flex-wrap:wrap;margin-bottom:4px;"></div>
-      <div class="unit-controls no-print" id="unit-cost-controls"></div>
       <div class="chart-legend" id="dyn-legend"></div>
       <div style="position:relative;width:100%;height:160px;">
         <canvas id="dynChart"></canvas>
@@ -1012,8 +1010,7 @@ const UNIT_METRICS=[
   ['cpmt','Стоимость встречи · CPMT','#0369a1'],['cpoFot','CPO без рекламы','#475569'],
   ['cpoFotBfl','CPO БФЛ без рекламы','#9f1239'],['cpmtFot','Встреча по ФОТ КО + ОМ','#a16207']
 ];
-const UNIT_MODES={cpo:['cpo','cpoBfl'],fot:['cpoFot','cpoFotBfl'],meetings:['cpmt','cpmtFot']};
-let costMode='cpo',costLines=true;
+UNIT_METRICS.filter(([key])=>!['cpo','cpoBfl'].includes(key)).forEach(([,label])=>hiddenChartLines.add(label));
 function unitSegmented(){return !!activeMop||Object.values(segmentFilters).some(s=>s.size)||periodMops.some(m=>!selectedMops.has(m));}
 function unitRub(value){return value==null?'-':Math.round(value).toLocaleString('ru-RU')+' ₽';}
 function unitPrices(row){
@@ -1068,8 +1065,6 @@ function openUnitDetails(key){
   detail.querySelector('.unit-detail-body').innerHTML=unitDetails(key?unitMonths([key]):selectedCostMonths());
   detail.open=true;
 }
-function setCostMode(mode){if(UNIT_MODES[mode])costMode=mode;renderChart();}
-function toggleCostLines(){costLines=!costLines;renderChart();}
 function renderUnitCosts(){
   const months=selectedCostMonths(),t=unitCombine(months),finance=pulseSnapshot?.finance||{};
   const stamp=finance.read_at?new Date(finance.read_at).toLocaleString('ru-RU',{timeZone:'Asia/Novosibirsk',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
@@ -1078,14 +1073,11 @@ function renderUnitCosts(){
     UNIT_METRICS.map(([key,label])=>'<button type="button" class="unit-card" data-unit-card="'+key+'" onclick="openUnitDetails()" title="'+htmlText(t.reason||(key.startsWith('cpmt')&&t.meetingReason)||'Показать расходы и количество')+'"><span>'+label+'</span><strong>'+unitRub(t[key])+'</strong></button>').join('')+'</div>'+
     '<div class="unit-note">'+htmlText(t.reason||(t.partial?'Текущий месяц предварительный.':''))+(stamp?' Расходы на '+stamp+' НСК, обновляются вручную.':'')+'</div>'+
     '<details class="unit-method" id="unit-cost-method"'+(opened?' open':'')+'><summary>Как считаем и расходы по месяцам</summary><div class="unit-detail-body">'+unitDetails(months)+'</div></details>';
-  const available=chartMode==='volume'&&!unitSegmented()&&!!finance.months;
-  document.getElementById('unit-cost-controls').innerHTML='<button class="mbtn'+(costLines&&available?' active':'')+'" type="button" onclick="toggleCostLines()" aria-pressed="'+(costLines&&available)+'"'+(!available?' disabled':'')+'>Линии стоимости</button>'+
-    Object.entries({cpo:'Сделка / БФЛ',fot:'Без рекламы',meetings:'Встреча'}).map(([key,label])=>'<button class="mbtn'+(costMode===key?' active':'')+'" type="button" onclick="setCostMode(\''+key+'\')"'+(!available||!costLines?' disabled':'')+'>'+label+'</button>').join('');
 }
 function unitCostDatasets(keys){
-  if(!costLines||unitSegmented()||!pulseSnapshot?.finance?.months)return [];
+  if(unitSegmented()||!pulseSnapshot?.finance?.months)return [];
   const months=new Map(unitMonths(keys).map(p=>[p.key,p]));
-  return UNIT_METRICS.filter(([key])=>UNIT_MODES[costMode].includes(key)).map(([key,label,color])=>({type:'line',label,unitCost:key,
+  return UNIT_METRICS.map(([key,label,color])=>({type:'line',label,unitCost:key,
     data:keys.map(k=>months.get(k)?.[key]??null),borderColor:color,backgroundColor:'transparent',pointBackgroundColor:color,pointRadius:3,borderWidth:2,
     borderDash:key.toLowerCase().includes('bfl')?[5,3]:[],tension:.2,yAxisID:'yCost',spanGaps:false}));
 }
@@ -3089,7 +3081,7 @@ init();
 
     <div class="help-h">3. Что входит и не входит в расчёты</div>
     <div class="help-p"><b>Сделка</b> - продажа из проверенного среза Пульса по его правилам подтверждения оплаты. Карточки портфеля и встречи не добавляются к числу продаж.</div>
-    <div class="help-p"><b>Встреча</b> - отдельная запись смарт-процесса 1044 на стадии «Проведена», по дате встречи. Встречи без сделки учитываются. Данные встреч доступны с января 2026; ранее конверсия и зависящая от неё ЗП не рассчитываются.</div>
+    <div class="help-p"><b>Встреча</b> - отдельная запись смарт-процесса 1044 на стадии «Проведена», по дате встречи. Встречи без сделки учитываются. Начало покрытия встреч указано в шапке: до этой даты конверсия и зависящая от неё ЗП не рассчитываются. Неполный март 2025 не включён.</div>
     <ul class="help-list">
       <li>В конверсию входят только направления <b><span data-direction-label="#1"></span></b> и <b><span data-direction-label="#2-4"></span></b>. Источники вне этих четырёх каналов в их конверсию не входят.</li>
       <li><b>Технические специалисты</b> исключены из рейтинга и конверсии менеджеров. В стоимость встречи входят все проведённые встречи направления, включая технических, как в большом Пульсе.</li>
