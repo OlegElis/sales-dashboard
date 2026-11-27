@@ -88,7 +88,7 @@ assert.deepEqual(Array.from(run('getAvailableYears()')),expectedYears);
 ctx.input=withMeta([2021,2022,2023].map(y=>row('deal',y,{date:y+'-02-03'})));
 run('allRows=adaptPulseRows(input);buildYearBtns();buildChartYearBtns();');
 assert.deepEqual(element('year-btns').children.map(b=>b.textContent),expectedYears);
-assert.deepEqual(element('dyn-year-btns').children.map(b=>b.textContent),['Все',...expectedYears.map(String)]);
+assert.deepEqual(element('dyn-year-btns').children.map(b=>b.textContent),['12 мес.','Все',...expectedYears.map(String)]);
 element('year-btns').children.find(b=>b.textContent===2021).onclick();
 assert.equal(run('activeYear'),2021);
 assert.equal(run('activeMonths.size'),0);
@@ -125,8 +125,9 @@ assert.match(branchHtml,/<td>Онлайн<\/td><td>1<\/td><td>0<\/td>/);
 assert.match(branchHtml,/<td>Не определён<\/td><td>0<\/td><td>1<\/td>/);
 assert.match(branchHtml,/<td>Итого<\/td><td>3<\/td><td>3<\/td>/);
 assert.match(branchHtml,/600 тыс\./);
-run('renderDynConversion();');
-assert.deepEqual(Array.from(run('myChart.data.datasets.map(d=>d.label)')),['OFBFL','AGBFL','R-BFL','OP-BFL']);
+run('setChartMode("conversion");');
+assert.deepEqual(Array.from(run('myChart.data.datasets.map(d=>d.label)')),['OFBFL','AG/R/OP','Ср. конверсия']);
+run('setChartMode("volume");');
 run('selectedMops.clear();render();');
 assert.match(element('branch-table').innerHTML,/<td>Итого<\/td><td>0<\/td><td>0<\/td>/);
 run('activeYear=2025;render();');
@@ -227,7 +228,7 @@ for(const [chart,legend] of [['myChart','dyn-legend'],['myChartDaily','daily-leg
 run('toggleChartLine("Ср. чек");toggleChartLine("План");activeMonths.clear();render();');
 assert.ok(!chartData('myChart').some(d=>d.label==='Ср. чек'));
 assert.ok(!chartData('myChartDaily').some(d=>d.label==='План'),'Year view retains daily visibility');
-assert.equal(run('myChart.config.options.scales.y2.display'),false,'Unused average-check scale hides');
+assert.deepEqual(Object.keys(run('myChart.config.options.scales')),['y','x'],'One scale per mode');
 run('segmentFilters.products.add("ВКИ");applySegmentFilters();');
 assert.ok(!chartData('myChartDaily').some(d=>d.label==='План'),'Filters retain line visibility');
 run('resetSegmentFilters();activeMonths=new Set([10]);toggleChartLine("Ср. чек");toggleChartLine("План");render();');
@@ -254,7 +255,7 @@ assert.deepEqual(chartData('myChartDaily'),originalDaily);
 console.log('Chart lines: all legend toggles, reversible datasets, period/filter/mode persistence, hidden axes and unchanged totals passed');
 assert.equal(run('myChart.data.datasets.find(d=>d.label==="С агентом").borderColor'),'#00838f');
 assert.equal(run('myChartDaily.data.datasets.find(d=>d.label==="С агентом").borderColor'),'#00838f');
-assert.notEqual(run('myChart.data.datasets.find(d=>d.label==="С агентом").borderColor'),run('myChart.data.datasets.find(d=>d.label==="Ср. конверсия").borderColor'));
+assert.notEqual(run('AGENT_LINE_COLOR'),'#7c3aed');
 // Acquisition costs use the same whole-direction numerators and denominators as the big Pulse.
 const costsInput=ctx.input;
 ctx.costFinance={version:1,currency:'RUB',grain:'month',read_at:'2026-11-26T15:46:01Z',from:'2026-09',to:'2026-11',months:{
@@ -279,6 +280,7 @@ assert.ok(run('parseFinancePayload("bad").error'));
 assert.ok(run('parseFinancePayload(JSON.stringify({...costFinance,currency:"USD"})).error'));
 assert.equal((element('unit-cost-summary').innerHTML.match(/data-unit-card=/g)||[]).length,6);
 assert.doesNotMatch(html,/unit-cost-controls|setCostMode|toggleCostLines|Линии стоимости/);
+run('setChartMode("cost");');
 const initialCostLines=chartData('myChart').filter(d=>d.unitCost);
 assert.deepEqual(initialCostLines.map(d=>d.unitCost),['cpo','cpoBfl']);
 for(const [key,label] of JSON.parse(run('JSON.stringify(UNIT_METRICS)'))){
@@ -286,19 +288,23 @@ for(const [key,label] of JSON.parse(run('JSON.stringify(UNIT_METRICS)'))){
  const wasVisible=initialCostLines.some(d=>d.unitCost===key);
  run(`toggleChartLine(${JSON.stringify(label)});`);
  assert.equal(chartData('myChart').some(d=>d.unitCost===key),!wasVisible);
- assert.ok(chartData('myChart').filter(d=>d.unitCost).every(d=>d.yAxisID==='yCost'&&d.spanGaps===false));
+ assert.ok(chartData('myChart').filter(d=>d.unitCost).every(d=>d.yAxisID==='y'&&d.spanGaps===false));
  run(`toggleChartLine(${JSON.stringify(label)});`);
 }
 assert.deepEqual(chartData('myChart').filter(d=>d.unitCost),initialCostLines);
 for(const line of initialCostLines)run(`toggleChartLine(${JSON.stringify(line.label)});`);
 assert.ok(!chartData('myChart').some(d=>d.unitCost));
-assert.equal(run('myChart.config.options.scales.yCost.display'),false);
+assert.equal(run('myChart.config.options.scales.y.display'),false);
 for(const line of initialCostLines)run(`toggleChartLine(${JSON.stringify(line.label)});`);
 assert.ok(!chartData('myChartDaily').some(d=>d.unitCost),'No daily allocation of monthly costs');
 run('segmentFilters.managers.add("1");applySegmentFilters();');
 assert.ok(!chartData('myChart').some(d=>d.unitCost));
 assert.equal(run('unitCombine(selectedCostMonths()).cpo'),null);
-ctx.input=costsInput;run('allRows=adaptPulseRows(input);resetSegmentFilters();');
+ctx.input=costsInput;run('allRows=adaptPulseRows(input);resetSegmentFilters();setChartMode("volume");');
+const savedModes=[];ctx.localStorage.setItem=(key,value)=>savedModes.push([key,value]);
+run('setChartMode("average");setChartMode("unknown");');
+assert.equal(run('chartMode'),'average');assert.deepEqual(savedModes.at(-1),['opora_dyn_mode_v1','average']);
+run('setChartMode("volume");');
 console.log('Acquisition costs: six metrics, weighted totals, technical BFL meetings, missing/partial/future data, refunds and independent lines passed');
 console.log('Filters: product OR / dimension AND, canonical BFL, own meeting fields, unavailable conversion/payroll, agent selection, stacked totals and clickable agent line passed');
 if(process.env.PULSE_FEED){

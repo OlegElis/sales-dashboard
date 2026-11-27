@@ -588,6 +588,9 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-h
 .cockpit-dialog{margin:auto;width:min(1200px,94vw);max-height:90vh;border:1px solid var(--border2);border-radius:14px;padding:18px;background:var(--surface);color:var(--text);box-shadow:0 15px 60px #0003;}.cockpit-dialog::backdrop{background:#1a1a1866;}.dialog-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:16px;}.cockpit-dialog .chart-block{border:0;padding:0;margin:0;}.cockpit-dialog .unit-detail-body{font-size:12px;line-height:1.6;}.cockpit-dialog .unit-detail-body p{margin-bottom:10px;}.cockpit-dialog .unit-detail-body table{width:100%;border-collapse:collapse;}.cockpit-dialog .unit-detail-body td,.cockpit-dialog .unit-detail-body th{padding:7px;border-bottom:1px solid var(--border);text-align:right;}
 @media(max-width:1100px){.cockpit-lower{grid-template-columns:repeat(2,minmax(0,1fr));}}
 @media(max-width:680px){.cockpit-lower{grid-template-columns:1fr;}.cockpit-dialog{max-width:98vw;width:98vw;padding:12px;}}
+
+.dynamics-chart-frame{position:relative;width:100%;height:420px;min-height:360px;}
+#dyn-dialog .mbtn{font-size:12px;}#dyn-dialog .chart-legend{margin:12px 0;min-height:26px;}
 </style>
 </head>
 <body class="cockpit">
@@ -903,14 +906,17 @@ function sourceSignature(meta){return JSON.stringify([meta[16],meta[17],String(m
       <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
         <div class="block-title" style="margin-bottom:0;">Динамика по месяцам</div>
         <div style="display:flex;gap:3px;" class="no-print">
-          <button class="mbtn active" id="agent-line-toggle" onclick="toggleAgentLine()" aria-pressed="true">Линия агентов</button>
-          <div class="mbtn active" id="dynmode-volume" onclick="setChartMode('volume')">Объёмы</div>
-          <div class="mbtn" id="dynmode-conv" onclick="setChartMode('conversion')">Конверсия</div>
+          <button type="button" class="mbtn active" id="dynmode-volume" onclick="setChartMode('volume')">Сделки</button>
+          <button type="button" class="mbtn" id="dynmode-sum" onclick="setChartMode('sum')">Сумма</button>
+          <button type="button" class="mbtn" id="dynmode-average" onclick="setChartMode('average')">Средний чек</button>
+          <button type="button" class="mbtn" id="dynmode-conversion" onclick="setChartMode('conversion')">Конверсия</button>
+          <button type="button" class="mbtn" id="dynmode-cost" onclick="setChartMode('cost')">Стоимость</button>
+
         </div>
       </div>
       <div class="no-print" id="dyn-year-btns" style="display:flex;gap:3px;flex-wrap:wrap;margin-bottom:4px;"></div>
       <div class="chart-legend" id="dyn-legend"></div>
-      <div style="position:relative;width:100%;height:380px;">
+      <div class="dynamics-chart-frame">
         <canvas id="dynChart"></canvas>
       </div>
     </div></dialog>
@@ -948,7 +954,7 @@ const AGENT_LINE_COLOR='#00838f';
 let agentLine=false;
 const hiddenChartLines=new Set();
 function chartLineVisible(label){return label==='С агентом'?agentLine:!hiddenChartLines.has(label);}
-function visibleChartLines(datasets){return datasets.filter(d=>d.type!=='line'||chartLineVisible(d.label));}
+function visibleChartLines(datasets){return datasets.filter(d=>chartLineVisible(d.label));}
 function toggleChartLine(label){
   if(label==='С агентом'){toggleAgentLine();return;}
   hiddenChartLines.has(label)?hiddenChartLines.delete(label):hiddenChartLines.add(label);
@@ -1001,7 +1007,7 @@ function renderSegmentFilters(){
   host.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-reset-segments'))Object.values(segmentFilters).forEach(s=>s.clear());else if(b.dataset.clearFilter)segmentFilters[b.dataset.clearFilter].clear();else if(b.dataset.agentScope){segmentFilters.agents=new Set(b.dataset.agentScope==='with'?filterOptions('agents').map(v=>v[0]).filter(Boolean):['']);}else return;applySegmentFilters();};
   document.getElementById('segment-note').textContent=[salesOnlyFilter()?'Встречи без отбора по услуге, товару и агенту; конверсия не рассчитывается.':'',payrollSegmented()?'ЗП не рассчитывается для части продаж. План остаётся общим по отделу.':'',!extendedFeed()?'В текущем источнике ещё нет товаров, агентов и типа CRM.':''].filter(Boolean).join(' ');
   renderSelectedFilterChips();
-  const toggle=document.getElementById('agent-line-toggle');toggle.disabled=!extendedFeed();toggle.classList.toggle('active',agentLine);toggle.setAttribute('aria-pressed',String(agentLine));
+
 }
 function renderSelectedFilterChips(){
   const selected=Object.entries(segmentFilters).flatMap(([key,values])=>{const labels=new Map(filterOptions(key));return [...values].map(value=>({key,value,label:labels.get(value)||value||'Не указан'}));});
@@ -1027,7 +1033,7 @@ function countGroup(groups,agents,key,row){
 }
 function groupBars(groups,keys,limit=keys.length){return Object.entries(SERVICE_COLORS).map(([group,color])=>({type:'bar',label:group,data:keys.map((key,i)=>i<limit?(groups[key]?.[group]||0):null),backgroundColor:color,borderWidth:0,yAxisID:'y',stack:'sales',order:2}));}
 function agentDataset(agents,keys,limit=keys.length){return agentLine&&extendedFeed()?[{type:'line',label:'С агентом',data:keys.map((key,i)=>i<limit?(agents[key]||0):null),borderColor:AGENT_LINE_COLOR,backgroundColor:'transparent',pointBackgroundColor:AGENT_LINE_COLOR,pointRadius:3,tension:.2,yAxisID:'y',stack:'agents',order:0}]:[];}
-function salesLegend(){return Object.entries(SERVICE_COLORS).map(([g,c])=>`<span><span class="leg-sq" style="background:${c}"></span>${g}</span>`).join('')+(extendedFeed()?lineLegend('С агентом','С агентом',AGENT_LINE_COLOR,'Входит в общее число сделок, по прямой связи с агентом CRM'):'');}
+function salesLegend(){return Object.entries(SERVICE_COLORS).map(([g,c])=>lineLegend(g,g,c).replace('leg-ln','leg-sq')).join('')+(extendedFeed()?lineLegend('С агентом','С агентом',AGENT_LINE_COLOR,'Входит в общее число сделок, по прямой связи с агентом CRM'):'');}
 function agentTooltip(item,totals){return 'С агентом: '+item.raw+' из '+totals[item.dataIndex]+' · '+convText(conversionValue(item.raw,totals[item.dataIndex]));}
 function agentBadge(row){
   if(!isPaidRow(row)||!row._filtersReady)return '';
@@ -2058,12 +2064,14 @@ function render({preserveMops=false}={}){
 
 let myChartDaily=null;
 
-let chartMode='volume'; // 'volume' | 'conversion'
+const CHART_MODES=['volume','sum','average','conversion','cost'];
+let chartMode='volume';
+try{const saved=localStorage.getItem('opora_dyn_mode_v1');if(CHART_MODES.includes(saved))chartMode=saved;}catch{}
+let chartLast12=true;
 let chartYears=new Set(); // пусто = Все; иначе набор выбранных годов (мультивыбор)
 function setChartMode(mode){
-  chartMode=mode;
-  document.getElementById('dynmode-volume').classList.toggle('active',mode==='volume');
-  document.getElementById('dynmode-conv').classList.toggle('active',mode==='conversion');
+  if(!CHART_MODES.includes(mode))return;
+  chartMode=mode;try{localStorage.setItem('opora_dyn_mode_v1',mode);}catch{}
   renderChart();
 }
 // разрешён ли месяц (ключ "ГГГГ-ММ") при текущем выборе годов графика
@@ -2072,25 +2080,27 @@ function buildChartYearBtns(){
   const wrap=document.getElementById('dyn-year-btns');
   if(!wrap)return;
   wrap.innerHTML='';
+  const recent=document.createElement('button');recent.type='button';recent.className='mbtn'+(chartLast12?' active':'');recent.textContent='12 мес.';recent.onclick=()=>{chartLast12=true;chartYears.clear();buildChartYearBtns();renderChart();};wrap.appendChild(recent);
   // «Все» - сбрасывает выбор
   const allBtn=document.createElement('div');
-  allBtn.className='mbtn'+(chartYears.size===0?' active':'');
-  allBtn.style.cssText='font-size:10px;padding:2px 8px;';
+  allBtn.className='mbtn'+(chartYears.size===0&&!chartLast12?' active':'');
+  allBtn.style.cssText='font-size:12px;padding:4px 10px;';
   allBtn.textContent='Все';
-  allBtn.onclick=()=>{chartYears.clear();buildChartYearBtns();renderChart();};
+  allBtn.onclick=()=>{chartLast12=false;chartYears.clear();buildChartYearBtns();renderChart();};
   wrap.appendChild(allBtn);
   // года - переключаются независимо (можно выбрать несколько)
   getAvailableYears().forEach(y=>{
     const b=document.createElement('div');
     b.className='mbtn'+(chartYears.has(y)?' active':'');
-    b.style.cssText='font-size:10px;padding:2px 8px;';
+    b.style.cssText='font-size:12px;padding:4px 10px;';
     b.textContent=String(y);
-    b.onclick=()=>{ if(chartYears.has(y))chartYears.delete(y); else chartYears.add(y); buildChartYearBtns(); renderChart(); };
+    b.onclick=()=>{ chartLast12=false;if(chartYears.has(y))chartYears.delete(y); else chartYears.add(y); buildChartYearBtns(); renderChart(); };
     wrap.appendChild(b);
   });
 }
 
 function renderChart(){
+  CHART_MODES.forEach(mode=>document.getElementById('dynmode-'+mode).classList.toggle('active',chartMode===mode));
   renderUnitCosts();
   renderMiniDeals();
   if(chartMode==='conversion')renderDynConversion();
@@ -2098,10 +2108,59 @@ function renderChart(){
   renderDailyChart();
 }
 
+// Presentation layer: units, visibility and month window; existing totals stay intact.
+const EXTRA_AVG_COLORS={'БФЛ':'#185fa5','Внесудебное банкротство':'#4e6f33','Прочие услуги':'#8a6338'};
+['Сумма - всего','Средний чек - Внесудебное банкротство','Средний чек - Прочие услуги'].forEach(label=>hiddenChartLines.add(label));
+function monthlyViewConfig(config,keys,extra={}){
+  const mode=chartMode,colors=SERVICE_COLORS;
+  const line=(label,data,color)=>({type:'line',label,data,borderColor:color,backgroundColor:'transparent',pointBackgroundColor:color,pointRadius:3,borderWidth:2,tension:.2,yAxisID:'y',spanGaps:false});
+  let datasets=[],legend=[];
+  if(mode==='volume'){
+    datasets=config.data.datasets.filter(d=>d.type==='bar'||d.label==='С агентом');
+    legend=Object.entries(colors).map(([label,color])=>({label,color,bar:true}));if(extendedFeed())legend.push({label:'С агентом',color:AGENT_LINE_COLOR});
+  }else if(mode==='sum'){
+    datasets=Object.entries(colors).map(([group,color])=>({type:'bar',label:group,data:keys.map(k=>(extra.groupSums?.[k]?.[group]||0)/1000000),backgroundColor:color,stack:'sales',yAxisID:'y'}));
+    const total=config.data.datasets.find(d=>d.label==='Сумма');if(total)datasets.push({...total,label:'Сумма - всего'});
+    legend=[...Object.entries(colors).map(([label,color])=>({label,color,bar:true})),{label:'Сумма - всего',color:'#3B6D11'}];
+  }else if(mode==='average'){
+    const total=config.data.datasets.find(d=>d.label==='Ср. чек');if(total)datasets.push(total);
+    Object.entries(EXTRA_AVG_COLORS).forEach(([group,color])=>datasets.push(line('Средний чек - '+group,keys.map(k=>extra.groups?.[k]?.[group]?Math.round(extra.groupSums[k][group]/extra.groups[k][group]/1000):null),color)));
+    legend=[{label:'Ср. чек',color:'#BA7517'},...Object.entries(EXTRA_AVG_COLORS).map(([g,color])=>({label:'Средний чек - '+g,color}))];
+  }else if(mode==='conversion'){
+    const pct=(k,dirs)=>{const v=extra.conversion?.[k];if(!v||salesOnlyFilter())return null;const c=dirs.reduce((n,d)=>n+v[d].c,0),p=dirs.reduce((n,d)=>n+v[d].p,0);return c>0?Math.round(p/c*100):null;};
+    datasets=[line('OFBFL',keys.map(k=>pct(k,[1])),'#185FA5'),line('AG/R/OP',keys.map(k=>pct(k,[2,3,4])),'#BA7517'),line('Ср. конверсия',keys.map(k=>pct(k,[1,2,3,4])),'#7c3aed')];
+    legend=datasets.map(d=>({label:d.label,color:d.borderColor}));
+  }else{
+    datasets=(extra.costs||[]);legend=UNIT_METRICS.map(([,label,color])=>({label,color}));
+  }
+  const now=new Date(),start=new Date(now.getFullYear(),now.getMonth()-11,1),first=start.getFullYear()+'-'+String(start.getMonth()+1).padStart(2,'0');
+  const indexes=keys.map((k,i)=>i).filter(i=>!chartLast12||(keys[i]>=first&&keys[i]<=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')));
+  datasets=visibleChartLines(datasets).map(d=>({...d,yAxisID:'y',data:indexes.map(i=>d.data[i])}));
+  document.getElementById('dyn-legend').innerHTML=legend.map(d=>lineLegend(d.label,d.label,d.color).replace('leg-ln',d.bar?'leg-sq':'leg-ln')).join('')+(mode==='conversion'?[['План OFBFL',PLAN.conv1,'#185FA5'],['План AG/R/OP',PLAN.conv24,'#BA7517']].map(([label,n,color])=>lineLegend(label,label+' '+n+'%',color,'План из настроек выбранного периода')).join(''):'');
+  const units={volume:'Сделки, шт.',sum:'Сумма, млн ₽',average:'Средний чек, тыс. ₽',conversion:'Конверсия, %',cost:'Стоимость, ₽'};
+  const click=config.options.onClick;
+  const tooltipLabel=config.options.plugins?.tooltip?.callbacks?.label;
+  const options={...config.options,onClick:click?(event,items)=>click(event,items.map(item=>({...item,index:indexes[item.index]}))):undefined,
+    scales:{y:{display:datasets.length>0,stacked:mode==='volume'||mode==='sum',beginAtZero:true,
+      title:{display:true,text:units[mode],font:{size:12},color:'#595852'},
+      ticks:{font:{size:11},color:'#595852',callback:v=>mode==='conversion'?v+'%':mode==='cost'?fmt(v):v},grid:{color:'rgba(0,0,0,.06)'}},
+      x:{stacked:mode==='volume'||mode==='sum',ticks:{font:{size:11},color:'#595852',maxRotation:0,minRotation:0,autoSkip:true,maxTicksLimit:16},grid:{display:false}}},
+    plugins:{...config.options.plugins,tooltip:{callbacks:{label:item=>{
+      if(mode==='conversion')return item.dataset.label+': '+(item.raw==null?'-':item.raw+'%');
+      if(mode==='sum')return item.dataset.label+': '+Number(item.raw).toLocaleString('ru-RU',{maximumFractionDigits:2})+' млн ₽';
+      if(mode==='average')return item.dataset.label+': '+item.raw+' тыс. ₽';
+      return tooltipLabel?.({...item,dataIndex:indexes[item.dataIndex]});
+    }}}}};
+  const plans={id:'conversionPlans',afterDraw(chart){if(mode!=='conversion'||!chart.scales.y)return;const {ctx,chartArea,scales}=chart;ctx.save();ctx.font='11px Inter, sans-serif';ctx.textAlign='right';
+    [['План OFBFL',PLAN.conv1,'#185FA5'],['План AG/R/OP',PLAN.conv24,'#9a650a']].forEach(([label,value,color])=>{if(!chartLineVisible(label))return;const y=scales.y.getPixelForValue(value);if(y<chartArea.top||y>chartArea.bottom)return;ctx.strokeStyle=color;ctx.fillStyle=color;ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(chartArea.left,y);ctx.lineTo(chartArea.right,y);ctx.stroke();ctx.fillText(label+' '+value+'%',chartArea.right-4,y-4);});ctx.restore();}};
+  if(mode==='conversion')options.scales.y.suggestedMax=Math.max(PLAN.conv1,PLAN.conv24);
+  return {...config,plugins:[...(config.plugins||[]),plans],data:{labels:indexes.map(i=>config.data.labels[i]),datasets},options};
+}
+
 function renderDynVolume(){
   // Глобальные фильтры применяются ко всей истории, а годы графика выбираются
   // отдельно от периода таблицы. Изоляция по клику на ФИО также применяется.
-  const md={},ms={},groups={},agents={};
+  const md={},ms={},groups={},agents={},groupSums={};
   filteredStatRows().forEach(r=>{
     if(!isPaidRow(r))return;
     if(isTechMop(r[COL.responsible]))return;
@@ -2112,6 +2171,8 @@ function renderDynVolume(){
     md[key]=(md[key]||0)+1;
     ms[key]=(ms[key]||0)+parseSum(r[COL.sum]);
     countGroup(groups,agents,key,r);
+    const group=Object.hasOwn(SERVICE_COLORS,r._group)?r._group:'Прочие услуги';
+    if(!groupSums[key])groupSums[key]={};groupSums[key][group]=(groupSums[key][group]||0)+parseSum(r[COL.sum]);
   });
   // Средняя конверсия по месяцам: сделки #1-4 (по оплате) / встречи #1-4 (по созданию)
   const cMeet={},cDeal={};
@@ -2138,7 +2199,7 @@ function renderDynVolume(){
     lineLegend('Ср. конверсия','Ср. конверсия (%)','#7c3aed')+
     costs.map(d=>lineLegend(d.label,d.label+' · ₽',d.borderColor,'Правая шкала стоимости')).join('');
   if(myChart)myChart.destroy();
-  myChart=new Chart(document.getElementById('dynChart'),{
+  myChart=new Chart(document.getElementById('dynChart'),monthlyViewConfig({
     data:{labels,datasets:visibleChartLines([
       ...groupBars(groups,keys),...agentDataset(agents,keys),
       {type:'line',label:'Ср. чек',data:avgData,borderColor:'#BA7517',backgroundColor:'transparent',pointBackgroundColor:'#BA7517',tension:.3,yAxisID:'y2',borderDash:[4,3]},
@@ -2156,7 +2217,7 @@ function renderDynVolume(){
         yCost:{display:costs.some(d=>chartLineVisible(d.label)&&d.data.some(v=>v!==null)),position:'right',beginAtZero:true,grid:{display:false},ticks:{font:{size:10},color:'#475569',callback:v=>Math.round(v/1000)+' тыс.'},title:{display:true,text:'Стоимость, ₽',font:{size:9}}},
         x:{stacked:true,ticks:{font:{size:11},color:'#62635c',autoSkip:false,maxRotation:45},grid:{display:false}}
       }}
-  });
+  },keys,{groupSums,groups,costs}));
 }
 
 function renderDynConversion(){
@@ -2184,7 +2245,7 @@ function renderDynConversion(){
   document.getElementById('dyn-legend').innerHTML=
     [1,2,3,4].map(d=>lineLegend(directionLabel('#'+d),'Конв. '+directionLabel('#'+d),colors[d])).join('');
   if(myChart)myChart.destroy();
-  myChart=new Chart(document.getElementById('dynChart'),{
+  myChart=new Chart(document.getElementById('dynChart'),monthlyViewConfig({
     data:{labels,datasets:visibleChartLines(datasets)},
     options:{responsive:true,maintainAspectRatio:false,
       plugins:{legend:{display:false},tooltip:{callbacks:{label:it=>it.dataset.label+': '+(it.raw==null?'-':it.raw+'%')}}},
@@ -2192,7 +2253,7 @@ function renderDynConversion(){
         y:{beginAtZero:true,ticks:{font:{size:11},color:'#62635c',callback:v=>v+'%'},grid:{color:'rgba(0,0,0,0.05)'}},
         x:{ticks:{font:{size:11},color:'#62635c',autoSkip:false,maxRotation:45},grid:{display:false}}
       }}
-  });
+  },keys,{conversion:data}));
 }
 
 function renderForecastTile({value,sum,plan,forecast,single}){
