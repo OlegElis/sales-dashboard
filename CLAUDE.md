@@ -28,7 +28,7 @@ All CSS, HTML, and JavaScript live in one file in this order:
 1. **`<style>`** — CSS variables, layout (`.page-grid` 2×2 CSS Grid), component styles. Uses CSS custom properties (`--bg`, `--green`, `--amber`, `--red`, `--blue`, etc.) for theming.
 2. **Login screen HTML + inline `<script>`** — password check (`AveMaria`) against `sessionStorage`. Runs immediately on load, hides the screen if already authenticated.
 3. **Config `<script>`** — Google Sheets constants (`SHEET_ID`, `SHEET_NAME`), plan defaults (`PLAN`, `PLAN_TOTAL`), settings persistence via `localStorage` (`SETTINGS_KEY = 'opora_settings_v3'`), salary calculation helpers.
-4. **Main HTML** — view tabs, filters, stats strip, manager rating table, charts, portfolio kanban.
+4. **Main HTML** - statistics toolbar with segment filters, calendar, stats strip, manager rating table and charts.
 5. **Main `<script>`** — all application logic (data loading, rendering, modals, charts).
 6. **Modal HTML** — day modal, ZP (salary) modal, settings panel injected at the bottom of `<body>`.
 
@@ -46,7 +46,7 @@ and version. No client names or contract numbers enter this source.
 The adapter preserves internal COL slots: datePaid only for sales, dateCreated
 only for conducted meetings. Employee and source belong to each event; meeting
 rows do not inherit them from the linked deal. #1=OFB, #2=AGB, #3=R, #4=OP.
-Portfolio groups by CRM stage ID. Last-contact age is removed.
+Portfolio rows remain accepted for feed compatibility, but their separate section is removed.
 
 Period and manager filters remain client-side. Manager choices include employees
 with meetings only, so these meetings stay in denominators. Salary eligibility
@@ -75,10 +75,10 @@ Missing denominators display a dash. Salary coefficients and calcZP are unchange
 
 ### Views
 
-- **Статистика** — default view, shows `#page-grid` (2-column CSS grid)
-- **Портфель сделок** — kanban board by CRM stage, shows `#portfolio-section`
-
-Switch via `switchView('stats' | 'portfolio')`.
+Only **Статистика** remains, with `#page-grid` (2-column CSS grid).
+All eight segment filters sit in the top toolbar beside its label and actions.
+The portfolio section and view switching were removed at Oleg's request.
+The existing calendar remains in its prior position.
 
 ### Charts
 

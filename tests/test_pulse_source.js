@@ -1,5 +1,8 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const html=fs.readFileSync('dashboard.html','utf8');
+assert.equal((html.match(/id="segment-filters"/g)||[]).length,1);
+assert.match(html,/<div class="view-tabs no-print">\s*<span[^>]*>Статистика<\/span>\s*<div class="segment-filters" id="segment-filters"[^>]*><\/div>\s*<div class="view-actions">/);
+assert.doesNotMatch(html,/vtab-portfolio|id="portfolio-section"|function renderPortfolio|function switchView/);
 class Element {
   constructor(){this.style={};this.dataset={};this.children=[];this.value='';this.textContent='';this.innerHTML='';this.classList={add(){},remove(){},toggle(){},contains(){return false;}};}
   appendChild(el){this.children.push(el);return el;}
@@ -16,7 +19,7 @@ vm.createContext(ctx);
 const scripts=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
 for(const script of scripts)new vm.Script(script);
 vm.runInContext(scripts.find(s=>s.includes('const SHEET_ID')),ctx);
-vm.runInContext(scripts.find(s=>s.includes('function renderKanban')).replace(/\ninit\(\);\s*$/,''),ctx);
+vm.runInContext(scripts.find(s=>s.includes('function renderDynVolume')).replace(/\ninit\(\);\s*$/,''),ctx);
 const run=code=>vm.runInContext(code,ctx);
 const headers=['kind','id','deal_id','date','amount','manager_id','manager','source','source_name','service_group','service','stage_id','stage','branch','technical','crm_url','snapshot_at','contract_date','state','schema_version','expected_rows'];
 const stamp='27.11.2026 07:35:06 (UTC+3)';
@@ -43,10 +46,11 @@ assert.equal(element('m-meet1').textContent,1);assert.equal(element('m-meet2').t
 assert.equal(run('selectedMops.has("Только Встречи")'),true);
 assert.match(element('rtbody').children.find(r=>r.innerHTML.includes('Только Встречи')).innerHTML,/>-<\/td>\s*$/);
 run('buildIdCard(allRows.find(isPaidRow));');
-run('renderPortfolio();');assert.match(element('p-summary').innerHTML,/1<\/b> карточек/);
+assert.equal(run('allRows.filter(r=>r._kind==="portfolio").length'),1);
 assert.ok(!/daysSince|нет касания|Касание:|COL\.lastContact/.test(html));
 assert.equal(run('allRows.filter(isPaidRow).reduce((s,r)=>s+parseSum(r[COL.sum]),0)'),200000);
 run('openDayModal(3);');assert.match(element('day-modal-sub').textContent,/Сделок: 1/);
+run('printReport();'); // Printing still works without switching to the removed portfolio view.
 assert.match(element('day-meetings-wrap').innerHTML,/type\/1044\/details\/12/);
 run('activeYear=2025;activeMonths=new Set([10]);render();');assert.equal(element('m-meet1').textContent,'нет данных');
 const expectedYears=Array.from({length:new Date().getFullYear()-2020},(_,i)=>2021+i);
@@ -178,7 +182,7 @@ if(process.env.PULSE_FEED){
  assert.match(element('branch-table').innerHTML,/<td>Онлайн<\/td><td>8<\/td><td>5<\/td>/);
  const totals={};for(const r of feed.rows){if(!['deal','meeting','portfolio'].includes(r[0]))continue;totals[r[0]]=(totals[r[0]]||0)+1;}
  assert.equal(run('allRows.length'),Object.values(totals).reduce((a,b)=>a+b,0));
- run('renderPortfolio();');assert.match(element('p-summary').innerHTML,new RegExp(totals.portfolio+'<\\/b>'));
+ assert.equal(run('allRows.filter(r=>r._kind==="portfolio").length'),totals.portfolio);
  if(process.env.PULSE_CSV){
    ctx.csv=fs.readFileSync(process.env.PULSE_CSV,'utf8');
    run('allRows=adaptPulseRows(parseCSV(csv));render();');

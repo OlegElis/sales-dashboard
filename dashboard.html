@@ -153,7 +153,7 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-h
 .branch-table tfoot{font-weight:600;}
 .conversion-pair{display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:9px;color:var(--t3);}
 .conversion-pair+.conversion-pair{margin-top:2px;}
-.segment-filters{display:flex;flex-wrap:wrap;gap:5px;padding:7px 10px;margin-bottom:10px;position:relative;z-index:20;}
+.segment-filters{display:flex;flex:1;flex-wrap:wrap;gap:5px;min-width:0;position:relative;z-index:20;}
 .segment-filters details{position:relative;font-size:11px;}
 .segment-filters summary{list-style:none;cursor:pointer;padding:6px 9px;border:1px solid var(--border2);border-radius:var(--rs);background:var(--s2);}
 .segment-filters summary::-webkit-details-marker{display:none;}
@@ -167,6 +167,7 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-h
 .segment-options small{display:block;color:var(--t2);line-height:1.4;margin:5px 0;}
 .segment-options button{font:inherit;padding:5px 7px;margin-right:4px;border:1px solid var(--border2);border-radius:5px;background:var(--surface);cursor:pointer;}
 .segment-note{font-size:11px;color:var(--t2);margin:0 5px 10px;}
+.segment-note:empty{display:none;}
 .segment-reset{background:#fdf3f2;color:#a12a22;border:1px solid #f0c7c3;border-radius:var(--rs);padding:5px 8px;font:inherit;font-size:11px;cursor:pointer;}
 .chart-legend{display:flex;gap:10px;margin-bottom:6px;font-size:10px;font-family:inherit;color:var(--t2);flex-wrap:wrap;}
 .chart-legend span{display:flex;align-items:center;gap:4px;}
@@ -330,47 +331,10 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-h
 .s-hint{font-size:10px;color:var(--t3);margin-top:6px;text-align:center;}
 
 /* VIEW TABS */
-.view-tabs{display:flex;gap:4px;margin-bottom:12px;align-items:center;}
-.vtab{font-size:12px;font-family:inherit;padding:6px 16px;border-radius:99px;border:1px solid var(--border2);background:var(--s2);color:var(--t2);cursor:pointer;font-weight:500;transition:all .15s;}
+.view-tabs{display:flex;gap:8px;margin-bottom:12px;align-items:center;}
+.view-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap;}
+.vtab{font-size:12px;font-family:inherit;padding:6px 16px;border-radius:99px;border:1px solid var(--border2);background:var(--s2);color:var(--t2);font-weight:500;white-space:nowrap;}
 .vtab.active{background:var(--text);color:#fff;border-color:transparent;}
-
-/* KANBAN */
-.kanban-wrap{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;align-items:flex-start;}
-.kanban-col{min-width:240px;flex:1;background:var(--s2);border:1px solid var(--border);border-radius:var(--r);display:flex;flex-direction:column;max-height:calc(100vh - 260px);}
-.kanban-col-hdr{padding:10px 14px 9px;border-bottom:1px solid var(--border);flex-shrink:0;}
-.kanban-col-name{font-size:11px;font-weight:600;color:var(--text);margin-bottom:3px;}
-.kanban-col-meta{font-size:10px;color:var(--t3);display:flex;gap:8px;}
-.kanban-col-meta b{color:var(--text);}
-.kanban-cards{padding:8px;display:flex;flex-direction:column;gap:6px;overflow-y:auto;}
-.k-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--rs);padding:10px 12px;transition:box-shadow .15s;}
-.k-card:hover{box-shadow:0 2px 10px rgba(0,0,0,0.08);border-color:var(--border2);}
-.k-card-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;}
-.k-card-client{font-size:11px;font-weight:500;color:var(--text);line-height:1.3;flex:1;margin-right:6px;}
-.k-card-days{flex-shrink:0;}
-.k-card-bottom{display:flex;align-items:center;justify-content:space-between;margin-top:6px;}
-.k-card-mop{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--t2);}
-.k-card-sum{font-size:11px;font-weight:500;color:var(--text);}
-.k-card-footer{display:flex;align-items:center;justify-content:space-between;margin-top:7px;padding-top:6px;border-top:.5px solid var(--border);}
-.k-card-date{font-size:10px;color:var(--t3);}
-.k-card-link{font-size:10px;color:var(--blue);text-decoration:none;padding:2px 7px;border:1px solid var(--border2);border-radius:var(--rs);white-space:nowrap;}
-.k-card-link:hover{background:var(--bbg);}
-.kanban-empty{font-size:11px;color:var(--t3);text-align:center;padding:20px 10px;font-style:italic;}
-
-/* PORTFOLIO */
-.portfolio-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;}
-.ptable{width:100%;border-collapse:collapse;font-size:12px;font-family:inherit;}
-.ptable th{padding:7px 10px;font-size:9px;letter-spacing:.07em;text-transform:uppercase;color:var(--t3);border-bottom:1px solid var(--border);font-weight:500;text-align:left;background:var(--s2);}
-.ptable th.r{text-align:right;}
-.ptable td{padding:7px 10px;border-bottom:.5px solid var(--border);color:var(--text);vertical-align:middle;}
-.ptable td.r{text-align:right;}
-.ptable tr:last-child td{border-bottom:none;}
-.ptable tbody tr:hover{background:var(--s2);}
-.days-pill{display:inline-block;font-size:10px;font-weight:600;padding:2px 8px;border-radius:99px;}
-.days-green{background:#EAF3DE;color:#3B6D11;}
-.days-yellow{background:#FAEEDA;color:#854F0B;}
-.days-red{background:#FCEBEB;color:#A32D2D;}
-.days-gray{background:var(--s2);color:var(--t3);}
-.p-group-row td{background:var(--s2);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--t3);font-weight:500;padding:5px 10px;border-bottom:1px solid var(--border);}
 
 @media(max-width:900px){
   .page-grid{grid-template-columns:1fr;grid-template-rows:auto;}
@@ -449,7 +413,7 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-h
   /* Скрываем всё интерактивное и не относящееся к отчёту */
   #login-screen,.view-tabs,.cfg,.cfg-btn,.no-print,
   .page-grid>.filters,.mop-dd,.status-pill,#supd,
-  #portfolio-section,.settings-panel,.settings-overlay,
+  .settings-panel,.settings-overlay,
   .zp-overlay,.day-overlay,.ai-block,.print-dept{display:none !important;}
 
   /* Показываем печатные элементы */
@@ -761,12 +725,10 @@ function adaptPulseRows(input){
 </div>
 
 <!-- VIEW TABS -->
-<div class="view-tabs no-print" style="justify-content:space-between;">
-  <div style="display:flex;gap:4px;">
-    <div class="vtab active" id="vtab-stats" onclick="switchView('stats')">Статистика</div>
-    <div class="vtab" id="vtab-portfolio" onclick="switchView('portfolio')">Портфель сделок</div>
-  </div>
-  <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+<div class="view-tabs no-print">
+  <span class="vtab active" id="vtab-stats">Статистика</span>
+  <div class="segment-filters" id="segment-filters" aria-label="Фильтры статистики"></div>
+  <div class="view-actions">
     <div style="display:flex;gap:0;align-items:center;">
       <input id="id-search-input" type="text" placeholder="ID или сотрудник…" autocomplete="off"
         style="font-size:12px;font-family:inherit;padding:5px 9px;border:1px solid var(--border2);border-radius:var(--rs) 0 0 var(--rs);background:var(--s2);color:var(--text);outline:none;width:150px;"
@@ -786,7 +748,6 @@ function adaptPulseRows(input){
 </div>
 
 <!-- ЕДИНЫЙ ГРИД: 2 строки × 2 колонки -->
-<div class="filters segment-filters no-print" id="segment-filters" aria-label="Фильтры статистики"></div>
 <div class="segment-note" id="segment-note"></div>
 <div class="page-grid" id="page-grid">
 
@@ -920,22 +881,6 @@ function adaptPulseRows(input){
   </div><!-- /col-charts -->
 
 </div><!-- /page-grid -->
-
-<!-- PORTFOLIO SECTION -->
-<div id="portfolio-section" style="display:none;">
-
-  <!-- Фильтры портфеля -->
-  <div class="filters" style="margin-bottom:12px;">
-    <div class="f-row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;">
-      <div class="f-label">Менеджер</div>
-      <div id="p-mop-btns" style="display:flex;gap:5px;flex-wrap:wrap;flex:1;"></div>
-      <div id="p-summary" style="font-size:12px;color:var(--t2);align-self:center;white-space:nowrap;"></div>
-    </div>
-  </div>
-
-  <div id="p-kanban-wrap" class="kanban-wrap"></div>
-
-</div><!-- /portfolio-section -->
 
 <script>
 const MOP_COLORS=[
@@ -1928,7 +1873,6 @@ function render(){
 
   buildDayBtns();
   renderChart();
-  if(activeView==='portfolio')renderPortfolio();
 }
 
 let myChartDaily=null;
@@ -2391,105 +2335,9 @@ function renderPeriodDailyChart(){
   });
 }
 
-let portfolioMop=null;
-
-
-const STAGE_SHORT={
-  'C34:NEW':'Встреча проведена',
-  'C34:PREPARATION':'ИКП сформирован',
-  'C34:PREPAYMENT_INVOIC':'Договор без оплаты',
-  'C34:UC_1KT09S':'Полная/частичная оплата',
-  'C34:UC_HSH4W4':'Передача в ОИ',
-  'C34:WON':'Передано в Делопроизводство',
-};
-const STAGE_COLOR={
-  'C34:NEW':{hdr:'#FCEBEB',bar:'#A32D2D'},
-  'C34:PREPARATION':{hdr:'#E6F1FB',bar:'#378ADD'},
-  'C34:PREPAYMENT_INVOIC':{hdr:'#EAF3DE',bar:'#3B6D11'},
-  'C34:UC_1KT09S':{hdr:'#EEEDFE',bar:'#3C3489'},
-  'C34:UC_HSH4W4':{hdr:'#F1EFE8',bar:'#6b6a65'},
-  'C34:WON':{hdr:'#E1F5EE',bar:'#085041'},
-};
-
-function renderKanban(rows){
-  const wrap=document.getElementById('p-kanban-wrap');
-  if(!wrap)return;
-  wrap.innerHTML='';
-
-  const stageOrder=[...new Set([...Object.keys(STAGE_SHORT),...rows.map(r=>r._stageId)])];
-
-  stageOrder.forEach(stage=>{
-    const stageRows=rows.filter(r=>r._stageId===stage);
-    const col=document.createElement('div');
-    col.className='kanban-col';
-    const sc=STAGE_COLOR[stage]||{hdr:'var(--s2)',bar:'var(--t3)'};
-    const stageSum=stageRows.reduce((s,r)=>s+parseSum(r[COL.sum]),0);
-
-    col.innerHTML=`
-      <div class="kanban-col-hdr" style="background:${sc.hdr};border-bottom:2px solid ${sc.bar};">
-        <div class="kanban-col-name">${STAGE_SHORT[stage]||stageRows[0]?.[COL.dealStage]||stage}</div>
-        <div class="kanban-col-meta">
-          <span><b>${stageRows.length}</b> сделок</span>
-          <span><b>${fmtM(stageSum)}</b></span>
-        </div>
-      </div>
-      <div class="kanban-cards" id="kcol-${stage.replace(/\W/g,'_')}"></div>
-    `;
-    wrap.appendChild(col);
-
-    const cardsWrap=col.querySelector('.kanban-cards');
-    if(stageRows.length===0){
-      cardsWrap.innerHTML=`<div class="kanban-empty">Нет сделок</div>`;
-      return;
-    }
-
-    stageRows.forEach(r=>{
-      const mopName=(r[COL.responsibleText]||r[COL.responsible]||'');
-      const c=getMopColor(mopName);
-      const mopShort=mopName.split(' ').slice(0,2).join(' ');
-      const client=(r[COL.clientName]||'-').trim();
-      const sum=parseSum(r[COL.sum]);
-      const link=(r[COL.dealLink]||'').trim();
-
-      const card=document.createElement('div');
-      card.className='k-card';
-      card.innerHTML=`
-        <div class="k-card-top">
-          <div class="k-card-client">${client}</div>
-        </div>
-        <div class="k-card-bottom">
-          <div class="k-card-mop">
-            <span class="av" style="background:${c.bg};color:${c.tc};width:20px;height:20px;font-size:8px;">${initials(mopName)}</span>
-            ${mopShort}
-          </div>
-          <div class="k-card-sum">${sum>0?fmt(sum)+' ₽':'-'}</div>
-        </div>
-        <div class="k-card-footer">
-          ${link?`<a class="k-card-link" href="${link}" target="_blank">Б24 ↗</a>`:'<span style="font-size:10px;color:var(--t3)">нет ссылки</span>'}
-        </div>
-      `;
-      cardsWrap.appendChild(card);
-    });
-  });
-}
-
-// VIEW SWITCHING
-let activeView='stats';
-function switchView(v){
-  document.getElementById('segment-filters').style.display=v==='stats'?'':'none';
-  document.getElementById('segment-note').style.display=v==='stats'?'':'none';
-  activeView=v;
-  document.getElementById('page-grid').style.display=v==='stats'?'':'none';
-  document.getElementById('portfolio-section').style.display=v==='portfolio'?'':'none';
-  document.getElementById('vtab-stats').classList.toggle('active',v==='stats');
-  document.getElementById('vtab-portfolio').classList.toggle('active',v==='portfolio');
-  if(v==='portfolio')renderPortfolio();
-}
-
 // PRINT REPORT (A4)
 function printReport(){
   // Отчёт строится по виду «Статистика»
-  if(activeView!=='stats')switchView('stats');
   const now=new Date();
   const pd=document.getElementById('period-desc')?.textContent?.trim()||'';
   const dateEl=document.getElementById('print-date');
@@ -2516,51 +2364,6 @@ function printReport(){
 function _resizeCharts(){try{myChart&&myChart.resize();myChartDaily&&myChartDaily.resize();}catch(e){}}
 window.addEventListener('beforeprint',_resizeCharts);
 window.addEventListener('afterprint',_resizeCharts);
-
-// PORTFOLIO
-
-function buildPortfolioMopBtns(allPortfolioRows){
-  const wrap=document.getElementById('p-mop-btns');
-  if(!wrap)return;
-  // Собираем менеджеров из всех строк портфеля (до фильтра)
-  const mops=[...new Set(allPortfolioRows.map(r=>r[COL.responsibleText]||r[COL.responsible]).filter(Boolean))].sort();
-  wrap.innerHTML='';
-
-  // Кнопка «Все»
-  const allBtn=document.createElement('div');
-  allBtn.className='mbtn'+(portfolioMop===null?' active':'');
-  allBtn.textContent='Все';
-  allBtn.onclick=()=>{portfolioMop=null;buildPortfolioMopBtns(allPortfolioRows);renderPortfolio();};
-  wrap.appendChild(allBtn);
-
-  mops.forEach(name=>{
-    const c=getMopColor(name);
-    const btn=document.createElement('div');
-    btn.className='mbtn'+(portfolioMop===name?' active':'');
-    btn.style.cssText=portfolioMop===name?`background:${c.bg};color:${c.tc};border-color:transparent;`:'';
-    // Короткое имя: Фамилия И.
-    const parts=name.trim().split(/\s+/);
-    const short=parts[0]+(parts[1]?' '+parts[1][0]+'.':'');
-    btn.textContent=short;
-    btn.onclick=()=>{
-      portfolioMop=(portfolioMop===name)?null:name;
-      buildPortfolioMopBtns(allPortfolioRows);renderPortfolio();
-    };
-    wrap.appendChild(btn);
-  });
-}
-
-
-function renderPortfolio(){
-  const allPortfolioRows=allRows.filter(r=>r._kind==='portfolio');
-  buildPortfolioMopBtns(allPortfolioRows);
-  const rows=portfolioMop?allPortfolioRows.filter(r=>(r[COL.responsibleText]||r[COL.responsible])===portfolioMop):allPortfolioRows;
-
-  const sumTotal=rows.reduce((s,r)=>s+parseSum(r[COL.sum]),0);
-  document.getElementById('p-summary').innerHTML=`<b>${rows.length}</b> карточек · ${fmtM(sumTotal)}`;
-
-  renderKanban(rows);
-}
 
 // SETTINGS UI
 function sPlanKey(){ return sPlanMonth===0?'default':sPlanYear+'-'+String(sPlanMonth).padStart(2,'0'); }
@@ -3135,14 +2938,13 @@ init();
     </style>
 
     <div class="help-h">1. Что это</div>
-    <div class="help-p">Дашборд показывает результаты отдела продаж (БФЛ - банкротство физлиц): сделки, суммы, средний чек, конверсии, прогресс к плану, рейтинг менеджеров, расчётную ЗП и портфель сделок. Данные берутся из проверенного среза b24-rawdata в листе RawData_Pulse_B24. Дата среза указана в шапке. Автоматическая отправка в этот лист пока не включена.</div>
+    <div class="help-p">Дашборд показывает результаты отдела продаж (БФЛ - банкротство физлиц): сделки, суммы, средний чек, конверсии, прогресс к плану, рейтинг менеджеров, расчётную ЗП. Данные берутся из проверенного среза b24-rawdata в листе RawData_Pulse_B24. Дата среза указана в шапке. Автоматическая отправка в этот лист пока не включена.</div>
 
     <div class="help-h">2. Разделы и фильтры</div>
     <ul class="help-list">
       <li><b>Статистика</b> - основной экран: метрики, рейтинг менеджеров, графики, прогресс к плану.</li>
-      <li><b>Портфель сделок</b> - текущие рабочие стадии CRM и передача в делопроизводство. Давность контакта не используется.</li>
       <li><b>Период</b> - год, месяц(ы), день. Можно выбрать один месяц, несколько или весь год.</li>
-      <li><b>Фильтры статистики</b> - филиалы, источники, менеджеры, агенты, группы и виды услуг, товары и тип CRM. Несколько значений одного фильтра объединяются, разные фильтры пересекаются. К текущему портфелю они не применяются.</li>
+      <li><b>Фильтры статистики</b> - филиалы, источники, менеджеры, агенты, группы и виды услуг, товары и тип CRM. Несколько значений одного фильтра объединяются, разные фильтры пересекаются.</li>
       <li><b>БФЛ</b> включает банкротство и реструктуризацию. Внесудебное банкротство и прочие услуги показаны отдельно. Классификация берётся из локального Пульса: по товарам, при их отсутствии - по типу CRM.</li>
       <li><b>Товары</b> находят допуслугу внутри договора. Договор считается один раз, сумма берётся целиком. Например, ВКИ может входить в договор БФЛ.</li>
       <li><b>Линия агентов</b> - сделки с прямой связью с агентом CRM; это часть столбцов, а не дополнительные продажи. Клик по точке открывает эти сделки. Служебные карточки «Без агента» и «Агент не найден» агентами не считаются.</li>
