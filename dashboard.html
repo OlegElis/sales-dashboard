@@ -558,6 +558,24 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-h
 .channel-track{grid-column:1/-1;height:4px;background:var(--s2);position:relative;border-radius:3px;}.channel-track i{display:block;height:100%;background:var(--blue);border-radius:3px;}.channel-track b{position:absolute;top:-2px;height:8px;width:2px;background:#383932;}
 @media(max-width:1100px){.cockpit-stats{grid-template-columns:repeat(3,minmax(0,1fr));}.cockpit .page-grid>.stats-strip{display:grid;}}
 @media(max-width:680px){.cockpit-stats{grid-template-columns:repeat(2,minmax(0,1fr));}.cockpit-stats .forecast-tile{grid-column:1/-1;}}
+
+/* Рейтинг и дневная динамика */
+.cockpit .col-table{min-width:0;grid-column:1;grid-row:2;}.cockpit .rtable-wrap{flex:none;min-height:320px;}
+.ranking-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 12px 8px;font-size:11px;color:var(--t2);}
+.cockpit .block-title{font-size:11px;letter-spacing:.06em;color:var(--t2);}.ranking-heading .block-title{margin:0;}
+.ranking-scroll{overflow:auto;max-height:500px;}.cockpit .rtable{font-size:12px;table-layout:fixed;}.cockpit .rtable th{font-size:11px;letter-spacing:0;text-transform:none;white-space:nowrap;}
+.cockpit .rtable th,.cockpit .rtable td{padding:7px 6px;}.cockpit .rtable tr{height:37px;}.cockpit .rtable tr[hidden]{display:none;}
+.cockpit .rtable th:nth-child(1){width:24px;}.cockpit .rtable th:nth-child(2){width:20%;}.cockpit .rtable th:nth-child(3){width:14%;}.cockpit .rtable th:nth-child(4){width:8%;}.cockpit .rtable th:nth-child(5){width:11%;}.cockpit .rtable th:nth-child(6){width:10%;}.cockpit .rtable th:nth-child(7){width:16%;}.cockpit .rtable th:nth-child(8){width:14%;}
+.mop-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;}.cockpit .rtable td.r{white-space:nowrap;}
+.cockpit .rtable .pill{font-size:11px;padding:3px 5px;}.cockpit .conversion-pair{display:inline-block;margin-left:3px;}.cockpit .conversion-pair>span:first-child{display:none;}.pn{color:var(--t2);background:var(--s2);}
+.manager-progress{display:inline-block;width:33px;height:4px;background:var(--s2);position:relative;margin-left:5px;vertical-align:middle;border-radius:3px;}.manager-progress i{height:4px;display:block;border-radius:3px;}.manager-progress b{position:absolute;top:-2px;width:1px;height:8px;background:var(--text);}.same-day{color:var(--amber);font-size:11px;margin-left:4px;}
+.zero-toggle button{border:0;background:none;color:var(--t2);font:inherit;font-size:11px;text-align:left;cursor:pointer;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.technical-row{color:var(--t2);background:#faf9f6;}.text-button{border:0;background:none;font:inherit;color:var(--blue);cursor:pointer;}
+.cockpit .daily-panel{grid-column:2;grid-row:2;display:flex;flex-direction:column;min-width:0;margin:0;padding:12px;min-height:320px;}
+.daily-chart-frame{position:relative;min-height:230px;flex:1;}.daily-chart-frame canvas{max-width:100%;}
+.cockpit .chart-legend{font-size:11px;gap:6px 10px;line-height:1.4;}.cockpit .chart-line-toggle{font-size:11px;}.daily-axis-note{display:block;color:var(--t2);}
+.cockpit .col-charts{grid-column:1/-1;grid-row:3;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;}.cockpit .col-charts>.chart-block{min-width:0;}
+@media(max-width:1100px){.cockpit .daily-panel{min-height:360px;}.cockpit .col-charts{grid-template-columns:1fr;}.ranking-scroll{max-height:none;}.cockpit .rtable{min-width:730px;}}
 </style>
 </head>
 <body class="cockpit">
@@ -824,24 +842,41 @@ function sourceSignature(meta){return JSON.stringify([meta[16],meta[17],String(m
 
   <!-- [2,1] Таблица менеджеров -->
   <div class="col-table">
-    <div class="rtable-wrap">
+    <div class="rtable-wrap"><div class="ranking-heading"><span class="block-title">Рейтинг менеджеров</span><span id="ranking-isolation"></span></div><div class="ranking-scroll">
       <table class="rtable" id="rtable">
         <thead>
           <tr>
             <th style="width:22px">#</th>
             <th>Менеджер</th>
-            <th class="r">Встреч</th>
-            <th class="r">Сделок</th>
+            <th class="r">Сделки · план</th>
+            <th class="r">Встречи</th>
             <th class="r">Сумма</th>
             <th class="r">Ср. чек</th>
-            <th class="r">Конверсия</th>
+            <th class="r" title="OFBFL / AGBFL, R-BFL, OP-BFL">OFBFL · AG/R/OP</th>
             <th class="r">ЗП (расч.)</th>
           </tr>
         </thead>
         <tbody id="rtbody"><tr><td colspan="7" style="text-align:center;padding:20px;color:var(--t3);">Загрузка данных...</td></tr></tbody>
       </table>
+      </div>
     </div>
   </div>
+
+    <section class="chart-block daily-panel">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:6px;">
+        <div>
+          <div class="block-title" style="margin-bottom:3px;">По дням - <span id="daily-title">текущий месяц</span></div>
+          <div class="chart-legend" id="daily-legend">
+            <span><span class="leg-sq" style="background:#B5D4F4"></span>Факт</span>
+            <span><span class="leg-sq" style="background:#EAF3DE;border:1px solid #3B6D11"></span>Прогноз</span>
+            <span><span class="leg-ln" style="background:#E24B4A"></span>План</span>
+          </div>
+        </div>
+      </div>
+      <div class="daily-chart-frame">
+        <canvas id="dailyChart"></canvas>
+      </div>
+    </section>
 
   <!-- [2,2] Прогресс + Графики -->
   <div class="col-charts">
@@ -870,21 +905,6 @@ function sourceSignature(meta){return JSON.stringify([meta[16],meta[17],String(m
       </div>
     </div>
 
-    <div class="chart-block">
-      <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:6px;">
-        <div>
-          <div class="block-title" style="margin-bottom:3px;">По дням - <span id="daily-title">текущий месяц</span></div>
-          <div class="chart-legend" id="daily-legend">
-            <span><span class="leg-sq" style="background:#B5D4F4"></span>Факт</span>
-            <span><span class="leg-sq" style="background:#EAF3DE;border:1px solid #3B6D11"></span>Прогноз</span>
-            <span><span class="leg-ln" style="background:#E24B4A"></span>План</span>
-          </div>
-        </div>
-      </div>
-      <div style="position:relative;width:100%;height:160px;">
-        <canvas id="dailyChart"></canvas>
-      </div>
-    </div>
 
   </div><!-- /col-charts -->
 
@@ -908,12 +928,17 @@ const pctColor=p=>p>=90?'var(--green)':p>=70?'var(--amber)':'var(--red)';
 const dealColor=(v,plan)=>v>=plan?'var(--green)':v>=plan*.8?'var(--amber)':'var(--red)';
 const pillCls=p=>p>=25?'pg':p>=15?'pa':'pr';
 
+function shortMopName(name){const parts=name.trim().split(/\s+/);return parts.length<2?name:parts[0]+' '+parts.slice(1).map(p=>p[0]+'.').join('');}
+function conversionClass(value,plan,threshold){return value===null?'pn':value>=plan?'pg':value>=threshold?'pa':'pr';}
+let showZeroManagers=false;
+function toggleZeroManagers(){showZeroManagers=!showZeroManagers;render({preserveMops:true});}
+
 let allRows=[],allMops=[],periodMops=[],selectedMops=new Set(),activeMop=null;
 const FILTER_TITLES={branches:'Филиалы',sources:'Источники',managers:'Менеджеры',agents:'Агенты',groups:'Группы услуг',services:'Виды услуг',products:'Товары',types:'Тип CRM'};
 const segmentFilters=Object.fromEntries(Object.keys(FILTER_TITLES).map(k=>[k,new Set()]));
 const SERVICE_COLORS={'БФЛ':'#B5D4F4','Внесудебное банкротство':'#bed7ad','Прочие услуги':'#e0d4be'};
 const AGENT_LINE_COLOR='#00838f';
-let agentLine=true;
+let agentLine=false;
 const hiddenChartLines=new Set();
 function chartLineVisible(label){return label==='С агентом'?agentLine:!hiddenChartLines.has(label);}
 function visibleChartLines(datasets){return datasets.filter(d=>d.type!=='line'||chartLineVisible(d.label));}
@@ -1851,7 +1876,7 @@ function render({preserveMops=false}={}){
     const convI=meetDir[i]>0?Math.round(dealDir[i]/meetDir[i]*100):0;
     const convEl=document.getElementById('m-conv'+i);
     if(meetingCoverage&&!salesOnlyFilter()&&meetDir[i]>0){
-      const cls=pillCls(convI);
+      const cls=conversionClass(convI,i===1?PLAN.conv1:PLAN.conv24,i===1?15:45);
       convEl.textContent=convI+'%';
       convEl.style.color=cls==='pg'?'var(--green)':cls==='pa'?'var(--amber)':'var(--red)';
     }else{
@@ -1914,23 +1939,24 @@ function render({preserveMops=false}={}){
     mopResults.forEach(({name,d,conv,zp,pills,bd},i)=>{
       const c=getMopColor(name);
       const zpColor=zp===null?'var(--t3)':zp>=150000?'var(--green)':zp>=100000?'var(--amber)':'var(--red)';
-      const convAvg=Math.round((conv.conv1+conv.conv24)/2);
       const tr=document.createElement('tr');
       tr.innerHTML=`
         <td><span class="rank">${i+1}</span></td>
-        <td style="cursor:pointer;" title="Нажмите для изоляции"><span class="av" style="background:${c.bg};color:${c.tc}">${initials(name)}</span>${name}</td>
+        <td class="mop-name" title="${htmlText(name)}. Нажмите для изоляции на графиках">${htmlText(shortMopName(name))}</td>
+        <td class="r deals-cell" title="План ${PLAN.deals} сделок"><span style="color:${dealColor(d.deals,PLAN.deals)}">${d.deals}</span><span class="manager-progress"><i style="width:${Math.min(100,d.deals/Math.max(maxDeals,PLAN.deals,1)*100)}%;background:${dealColor(d.deals,PLAN.deals)}"></i><b style="left:${PLAN.deals/Math.max(maxDeals,PLAN.deals,1)*100}%"></b></span>${d.sameDayDeals>0?`<span class="same-day">⚡${d.sameDayDeals}</span>`:''}</td>
         <td class="r" style="color:var(--t2);">${meetingCoverage?(d.meetings||0):'-'}</td>
-        <td class="r" style="color:${d.deals>=PLAN.deals?'var(--green)':'var(--red)'};font-weight:500;white-space:nowrap;">${d.deals}${d.sameDayDeals>0?` <span style="font-size:10px;color:#854F0B;font-weight:400">⚡${d.sameDayDeals}</span>`:''}</td>
         <td class="r">${fmtM(d.sum)}</td>
         <td class="r" style="color:${d.deals>0&&Math.round(d.sum/d.deals)>=PLAN.avgCheck?'var(--green)':'var(--t2)'}">${d.deals>0?fmtK(Math.round(d.sum/d.deals)):'-'}</td>
         <td class="r" style="white-space:nowrap;" title="${conv.smoothed?'Сглаженная конверсия за текущий + 2 предыдущих месяца':'Конверсия за выбранный период'}">
-          <div class="conversion-pair"><span>${directionLabel('#1')}</span><span class="pill ${pillCls(conv.conv1)}">${convText(conv.conv1)}</span></div>
-          <div class="conversion-pair"><span>${directionLabel('#2-4')}</span><span class="pill ${pillCls(conv.conv24)}">${convText(conv.conv24)}</span></div>
+          <div class="conversion-pair"><span>${directionLabel('#1')}</span><span class="pill ${conversionClass(conv.conv1,PLAN.conv1,15)}">${convText(conv.conv1)}</span></div>
+          <div class="conversion-pair"><span>${directionLabel('#2-4')}</span><span class="pill ${conversionClass(conv.conv24,PLAN.conv24,45)}">${convText(conv.conv24)}</span></div>
         </td>
         <td class="r" style="color:${zpColor};font-weight:500;">${zp===null?'-':fmt(zp)+' ₽'}</td>
       `;
       tr.style.cursor='pointer';
       tr.dataset.name=name;
+      tr.className=d.deals===0?'zero-manager':'';
+      tr.hidden=d.deals===0&&!showZeroManagers;
       tr.onclick=(e)=>{
         // клик по ФИО (2-я ячейка) = изоляция
         const td=e.target.closest('td');
@@ -1951,6 +1977,12 @@ function render({preserveMops=false}={}){
       }
       tbody.appendChild(tr);
     });
+    const zeros=mopResults.filter(r=>r.d.deals===0);
+    if(zeros.length){
+      const tr=document.createElement('tr');tr.className='zero-toggle';
+      tr.innerHTML=`<td colspan="8"><button type="button" onclick="toggleZeroManagers()" title="${htmlText(zeros.map(r=>r.name+': '+r.d.meetings+' встреч').join('; '))}">${showZeroManagers?'Скрыть':'Показать'} ещё ${zeros.length} без сделок: ${htmlText(zeros.map(r=>shortMopName(r.name)+' ('+(r.d.meetings||0)+')').join(', '))}</button></td>`;
+      tbody.appendChild(tr);
+    }
     // Итого
     const trTotal=document.createElement('tr');
     trTotal.className='total-row';
@@ -1958,13 +1990,13 @@ function render({preserveMops=false}={}){
     const avgConv24=conversionValue(mopResults.reduce((s,r)=>s+r.conv.p24,0),mopResults.reduce((s,r)=>s+r.conv.c24,0),!salesOnlyFilter()&&mopResults.every(r=>r.conv.available));
     trTotal.innerHTML=`
       <td></td><td>Итого</td>
+      <td class="r" style="white-space:nowrap;"><b>${totalDeals}</b>${totalSameDayDeals>0?` <span class="same-day">⚡${totalSameDayDeals}</span>`:''}</td>
       <td class="r">${meetingCoverage?totalMeetings:'-'}</td>
-      <td class="r" style="white-space:nowrap;"><b>${totalDeals}</b>${totalSameDayDeals>0?` <span style="font-size:10px;color:#854F0B;font-weight:400">⚡${totalSameDayDeals}</span>`:''}</td>
       <td class="r">${fmtM(totalSum)}</td>
       <td class="r">${totalDeals>0?fmtK(Math.round(totalSum/totalDeals)):'-'}</td>
       <td class="r" style="white-space:nowrap;">
-          <div class="conversion-pair"><span>${directionLabel('#1')}</span><span class="pill ${pillCls(avgConv1)}">${convText(avgConv1)}</span></div>
-          <div class="conversion-pair"><span>${directionLabel('#2-4')}</span><span class="pill ${pillCls(avgConv24)}">${convText(avgConv24)}</span></div>
+          <div class="conversion-pair"><span>${directionLabel('#1')}</span><span class="pill ${conversionClass(avgConv1,PLAN.conv1,15)}">${convText(avgConv1)}</span></div>
+          <div class="conversion-pair"><span>${directionLabel('#2-4')}</span><span class="pill ${conversionClass(avgConv24,PLAN.conv24,45)}">${convText(avgConv24)}</span></div>
         </td>
       <td class="r" style="font-weight:500;">${!isSingleMonth||payrollSegmented()||!mopResults.every(r=>r.conv.available)?'-':fmt(totalZP)+' ₽'}</td>
     `;
@@ -1980,12 +2012,12 @@ function render({preserveMops=false}={}){
         const d=techMopData[name];
         const c=getMopColor(name);
         const tr=document.createElement('tr');
-        tr.style.opacity='.55';
+        tr.className='technical-row';
         tr.innerHTML=`
           <td></td>
-          <td><span class="av" style="background:${c.bg};color:${c.tc}">${initials(name)}</span>${name}</td>
-          <td class="r" style="color:var(--t2);">${meetingCoverage?(d.meetings||0):'-'}</td>
+          <td class="mop-name" title="${htmlText(name)}">${htmlText(shortMopName(name))}</td>
           <td class="r" style="color:var(--t2);">${d.deals}</td>
+          <td class="r" style="color:var(--t2);">${meetingCoverage?(d.meetings||0):'-'}</td>
           <td class="r">${fmtM(d.sum)}</td>
           <td class="r">${d.deals>0?fmtK(Math.round(d.sum/d.deals)):'-'}</td>
           <td class="r" style="color:var(--t3);font-size:10px;">технический</td>
@@ -1996,6 +2028,7 @@ function render({preserveMops=false}={}){
     }
   }
 
+  document.getElementById('ranking-isolation').innerHTML=activeMop?'<button class="text-button" onclick="activeMop=null;render()">'+htmlText(shortMopName(activeMop))+' ×</button>':'Клик по имени - изоляция';
   buildDayBtns();
   renderChart();
 }
@@ -2092,12 +2125,12 @@ function renderDynVolume(){
     options:{responsive:true,maintainAspectRatio:false,onClick:(e,items)=>{if(!items.length)return;const item=items[0],dataset=myChart.data.datasets[item.datasetIndex];if(dataset.unitCost){openUnitDetails(keys[item.index]);return;}if(dataset.label!=='С агентом')return;const [y,m]=keys[item.index].split('-').map(Number);openPeriodModal('С агентом · '+MONTHS_RU[m-1]+' '+y,y,m,null,true);},
       plugins:{legend:{display:false},tooltip:{callbacks:{label:it=>it.dataset.unitCost?it.dataset.label+': '+unitRub(it.raw):it.dataset.label==='С агентом'?agentTooltip(it,dealsData):it.dataset.label==='Ср. конверсия'?'Ср. конверсия: '+(it.raw==null?'-':it.raw+'%'):undefined}}},
       scales:{
-        y:{stacked:true,beginAtZero:true,ticks:{font:{size:10},color:'#888'},grid:{color:'rgba(0,0,0,0.05)'}},
+        y:{stacked:true,beginAtZero:true,ticks:{font:{size:11},color:'#62635c'},grid:{color:'rgba(0,0,0,0.05)'}},
         y2:{display:chartLineVisible('Ср. чек'),position:'right',min:150,max:350,ticks:{font:{size:10},color:'#BA7517',callback:v=>v+' тыс.'},grid:{display:false}},
         y3:{display:chartLineVisible('Сумма'),position:'right',beginAtZero:true,ticks:{font:{size:10},color:'#3B6D11',callback:v=>v+' млн'},grid:{display:false}},
         y4:{position:'right',min:0,suggestedMax:100,display:false},
         yCost:{display:costs.some(d=>chartLineVisible(d.label)&&d.data.some(v=>v!==null)),position:'right',beginAtZero:true,grid:{display:false},ticks:{font:{size:10},color:'#475569',callback:v=>Math.round(v/1000)+' тыс.'},title:{display:true,text:'Стоимость, ₽',font:{size:9}}},
-        x:{stacked:true,ticks:{font:{size:10},color:'#888',autoSkip:false,maxRotation:45},grid:{display:false}}
+        x:{stacked:true,ticks:{font:{size:11},color:'#62635c',autoSkip:false,maxRotation:45},grid:{display:false}}
       }}
   });
 }
@@ -2132,8 +2165,8 @@ function renderDynConversion(){
     options:{responsive:true,maintainAspectRatio:false,
       plugins:{legend:{display:false},tooltip:{callbacks:{label:it=>it.dataset.label+': '+(it.raw==null?'-':it.raw+'%')}}},
       scales:{
-        y:{beginAtZero:true,ticks:{font:{size:10},color:'#888',callback:v=>v+'%'},grid:{color:'rgba(0,0,0,0.05)'}},
-        x:{ticks:{font:{size:10},color:'#888',autoSkip:false,maxRotation:45},grid:{display:false}}
+        y:{beginAtZero:true,ticks:{font:{size:11},color:'#62635c',callback:v=>v+'%'},grid:{color:'rgba(0,0,0,0.05)'}},
+        x:{ticks:{font:{size:11},color:'#62635c',autoSkip:false,maxRotation:45},grid:{display:false}}
       }}
   });
 }
@@ -2149,7 +2182,7 @@ function renderDailyChart(){
     lineLegend('Накоплено','Накоплено','#185FA5')+
     lineLegend('Прогноз','Прогноз','#3B6D11')+
     lineLegend('План','План отдела','#E24B4A')+
-    '<span>Столбцы и агенты - за день; остальные линии справа - накопленные значения</span>';
+    '<span class="daily-axis-note">Слева за день · справа накоплено</span>';
   if(activeMonths.size!==1){
     // Год или несколько месяцев - строим график по всем дням периода
     renderPeriodDailyChart();
@@ -2237,7 +2270,7 @@ function renderDailyChart(){
       const meta=chart.getDatasetMeta(0); // dataset 0 = Факт (bar)
       if(!meta||meta.hidden)return;
       ctx.save();
-      ctx.font='600 9px Inter, sans-serif';
+      ctx.font='600 11px Inter, sans-serif';
       ctx.fillStyle='#185FA5';
       ctx.textAlign='center';
       ctx.textBaseline='bottom';
@@ -2261,7 +2294,7 @@ function renderDailyChart(){
         pointRadius:2,pointBackgroundColor:'#185FA5',tension:.3,yAxisID:'y2',fill:true},
       {type:'line',label:'Прогноз',data:forecastArr,
         borderColor:'#3B6D11',backgroundColor:'rgba(59,109,17,0.07)',
-        pointRadius:1,borderDash:[5,4],tension:.3,yAxisID:'y2',fill:false},
+        pointRadius:1,borderDash:[1,4],borderCapStyle:'round',tension:.3,yAxisID:'y2',fill:false},
       {type:'line',label:'План',data:planArr,
         borderColor:'#E24B4A',backgroundColor:'transparent',
         pointRadius:0,borderDash:[4,3],borderWidth:2,tension:0,yAxisID:'y2'}
@@ -2291,9 +2324,9 @@ function renderDailyChart(){
         }
       },
       scales:{
-        y:{stacked:true,beginAtZero:true,ticks:{font:{size:10},color:'#888',stepSize:1},grid:{color:'rgba(0,0,0,0.04)'},title:{display:true,text:'шт/день',font:{size:9},color:'#aaa'}},
-        y2:{display:['Накоплено','Прогноз','План'].some(chartLineVisible),position:'right',beginAtZero:true,ticks:{font:{size:10},color:'#185FA5'},grid:{display:false},title:{display:true,text:'накопл.',font:{size:9},color:'#aaa'}},
-        x:{stacked:true,ticks:{font:(ctx)=>({size:9,weight:weekendArr[ctx.index]?'700':'400'}),color:(ctx)=>weekendArr[ctx.index]?'#A32D2D':'#888',autoSkip:false,maxRotation:0,minRotation:0},grid:{color:'rgba(0,0,0,0.03)'}}
+        y:{stacked:true,beginAtZero:true,ticks:{font:{size:11},color:'#62635c',stepSize:1},grid:{color:'rgba(0,0,0,0.04)'},title:{display:true,text:'шт/день',font:{size:11},color:'#62635c'}},
+        y2:{display:['Накоплено','Прогноз','План'].some(chartLineVisible),position:'right',beginAtZero:true,ticks:{font:{size:11},color:'#185FA5'},grid:{display:false},title:{display:true,text:'накопл.',font:{size:11},color:'#62635c'}},
+        x:{stacked:true,ticks:{font:(ctx)=>({size:11,weight:weekendArr[ctx.index]?'700':'400'}),color:(ctx)=>weekendArr[ctx.index]?'#A32D2D':'#62635c',callback:(v,i)=>i%2===0?labels[i]:'',autoSkip:false,maxRotation:0,minRotation:0},grid:{color:'rgba(0,0,0,0.03)'}}
       },
       onHover:(e)=>{e.native.target.style.cursor=e.chart.getElementsAtEventForMode(e.native,'nearest',{intersect:true},false).length?'pointer':'default';}
     }
@@ -2403,7 +2436,7 @@ function renderPeriodDailyChart(){
         pointRadius:0,tension:.2,yAxisID:'y2',fill:true},
       {type:'line',label:'Прогноз',data:forecastArr,
         borderColor:'#3B6D11',backgroundColor:'transparent',
-        pointRadius:0,borderDash:[5,4],tension:.2,yAxisID:'y2',fill:false},
+        pointRadius:0,borderDash:[1,4],borderCapStyle:'round',tension:.2,yAxisID:'y2',fill:false},
       {type:'line',label:'План',data:planArr,
         borderColor:'#E24B4A',backgroundColor:'transparent',
         pointRadius:0,borderDash:[4,3],borderWidth:2,tension:0,yAxisID:'y2'}
@@ -2427,9 +2460,9 @@ function renderPeriodDailyChart(){
         }
       },
       scales:{
-        y:{stacked:true,beginAtZero:true,ticks:{font:{size:10},color:'#888'},grid:{color:'rgba(0,0,0,0.04)'},title:{display:true,text:'шт/день',font:{size:9},color:'#aaa'}},
-        y2:{display:['Накоплено','Прогноз','План'].some(chartLineVisible),position:'right',beginAtZero:true,ticks:{font:{size:10},color:'#185FA5'},grid:{display:false},title:{display:true,text:'накопл.',font:{size:9},color:'#aaa'}},
-        x:{stacked:true,ticks:{font:{size:9},color:'#888',autoSkip:false,maxRotation:0,minRotation:0},grid:{display:false}}
+        y:{stacked:true,beginAtZero:true,ticks:{font:{size:11},color:'#62635c'},grid:{color:'rgba(0,0,0,0.04)'},title:{display:true,text:'шт/день',font:{size:11},color:'#62635c'}},
+        y2:{display:['Накоплено','Прогноз','План'].some(chartLineVisible),position:'right',beginAtZero:true,ticks:{font:{size:11},color:'#185FA5'},grid:{display:false},title:{display:true,text:'накопл.',font:{size:11},color:'#62635c'}},
+        x:{stacked:true,ticks:{font:{size:11},color:'#62635c',autoSkip:false,maxRotation:0,minRotation:0},grid:{display:false}}
       }
     }
   });

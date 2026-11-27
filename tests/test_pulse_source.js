@@ -22,6 +22,11 @@ for(const script of scripts)new vm.Script(script);
 vm.runInContext(scripts.find(s=>s.includes('const SHEET_ID')),ctx);
 vm.runInContext(scripts.find(s=>s.includes('function renderDynVolume')).replace(/\ninit\(\);\s*$/,''),ctx);
 const run=code=>vm.runInContext(code,ctx);
+assert.equal(run('agentLine'),false,'Agents are off by default');
+assert.equal(run('conversionClass(45,65,45)'), 'pa');
+assert.equal(run('conversionClass(65,65,45)'), 'pg');
+assert.equal(run('conversionClass(44,65,45)'), 'pr');
+assert.equal(run('conversionClass(null,25,15)'), 'pn');
 assert.equal(run('activeMop'),null,'First load has no isolated manager before init reads its previous state');
 // Capture runs before a checkbox change can replace the filter's DOM nodes.
 const outsideClick=documentClicks.find(x=>x.handler.name==='closeSegmentFiltersOutside');
@@ -142,6 +147,7 @@ ctx.input=withMeta([
 ]);
 run('allRows=adaptPulseRows(input);activeYear=2026;activeMonths=new Set([10]);activeDay=null;chartYears.clear();activeMop=null;render();');
 assert.equal(run('extendedFeed()'),true);
+run('toggleAgentLine();');
 ctx.input[0][27]='';ctx.input[0][28]='Тестов <тест>';
 run('allRows=adaptPulseRows(input);openDayModal(3);');
 assert.equal(run('allRows[0][COL.clientName]'),'Тестов <тест>');
