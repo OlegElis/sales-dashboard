@@ -65,7 +65,7 @@ assert.equal(element('m-fot').textContent,'-');
 element('dyn-year-btns').children.find(b=>b.textContent==='2022').onclick();
 element('dyn-year-btns').children.find(b=>b.textContent==='2023').onclick();
 assert.deepEqual(Array.from(run('myChart.data.labels')),['Фев 22','Фев 23']);
-assert.deepEqual(Array.from(run('myChart.data.datasets[0].data')),[1,1]);
+assert.deepEqual(Array.from(run('myChart.data.labels.map((_,i)=>myChart.data.datasets.filter(d=>d.type==="bar").reduce((s,d)=>s+d.data[i],0))')),[1,1]);
 element('dyn-year-btns').children.find(b=>b.textContent==='Все').onclick();
 assert.equal(run('myChart.data.labels.length'),3);
 assert.deepEqual([1,2,3,4].map(i=>run(`directionLabel('#${i}')`)),['OFBFL','AGBFL','R-BFL','OP-BFL']);
@@ -97,8 +97,78 @@ run('selectedMops.clear();render();');
 assert.match(element('branch-table').innerHTML,/<td>Итого<\/td><td>0<\/td><td>0<\/td>/);
 run('activeYear=2025;render();');
 assert.match(element('branch-table').innerHTML,/<td>Ватутина<\/td><td>нет данных<\/td>/);
+// New columns are additive: old feeds still load, while exact product/agent fields
+// become available only after a complete extended snapshot.
+assert.equal(run('extendedFeed()'),false);
+assert.equal(run('filterOptions("products").length'),0);
+assert.match(element('segment-filters').innerHTML,/data-agent-scope="without" disabled/,'Missing agent data is not classified as no agent');
+const detailed=(id,extra={},fields={})=>[...row('deal',id,{service_group:'БФЛ',service:'Банкротство',branch:'vatutina',...extra}),
+ fields.type||'Банкротство (БФЛ)',fields.typeId||'SALE',fields.origin||'product',JSON.stringify(fields.products||['Банкротство']),fields.agentId||'',fields.agent||''];
+ctx.input=withMeta([
+ detailed(101,{amount:250000},{products:['Банкротство','ВКИ','ВКИ'],agentId:'10',agent:'Агент А'}),
+ detailed(102,{service:'Реструктуризация',amount:300000},{products:['Реструктуризация долгов гражданина']}),
+ detailed(103,{service_group:'Прочие услуги',service:'ВКИ',source:'AGB',amount:50000},{products:['ВКИ'],agentId:'20',agent:'Агент Б',type:'Разовая услуга',typeId:'OTHER'}),
+ detailed(104,{service_group:'Внесудебное банкротство',service:'Внесудебное банкротство',branch:'lineynaya',manager_id:'2',manager:'Второй Менеджер',amount:70000},{products:['Банкротство через МФЦ'],typeId:'3'}),
+ row('meeting',11,{branch:'lineynaya'}),row('meeting',12,{branch:'vatutina',manager_id:'2',manager:'Второй Менеджер',source:'AGB',deal_id:'101'}),
+ row('portfolio',101,{date:''})
+]);
+run('allRows=adaptPulseRows(input);activeYear=2026;activeMonths=new Set([10]);activeDay=null;chartYears.clear();activeMop=null;render();');
+assert.equal(run('extendedFeed()'),true);
+const bad=JSON.parse(JSON.stringify(ctx.input));bad[0][24]='not json';ctx.bad=bad;
+assert.throws(()=>run('adaptPulseRows(bad)'),/товар/);
+run('allRows=adaptPulseRows(input);');
+assert.equal(element('m-deals').textContent,4);
+const baseFot=element('m-fot').textContent;
+assert.notEqual(baseFot,'-');
+const saleIds=()=>Array.from(run('filteredStatRows().filter(isPaidRow).map(r=>r[COL.id])'));
+run('segmentFilters.products.add("ВКИ");applySegmentFilters();');
+assert.deepEqual(saleIds(),['101','103']);
+assert.equal(run('filteredStatRows().filter(isPaidRow).reduce((s,r)=>s+parseSum(r[COL.sum]),0)'),300000,'Full contract amount, no duplicated products');
+assert.equal(element('m-conv1').textContent,'-');assert.equal(element('m-fot').textContent,'-');
+assert.equal(run('filteredStatRows().filter(r=>r._kind==="meeting").length'),2,'Meetings have no products');
+run('segmentFilters.products.add("Реструктуризация долгов гражданина");segmentFilters.groups.add("БФЛ");applySegmentFilters();');
+assert.deepEqual(saleIds(),['101','102'],'Product OR, group AND; restructuring remains BFL');
+run('segmentFilters.services.add("Реструктуризация");applySegmentFilters();');
+assert.deepEqual(saleIds(),['102']);
+run('resetSegmentFilters();segmentFilters.sources.add("AGB");applySegmentFilters();');
+assert.deepEqual(saleIds(),['103']);
+assert.deepEqual(Array.from(run('filteredStatRows().filter(r=>r._kind==="meeting").map(r=>r[COL.id])')),['12'],'Meeting source is its own source');
+run('segmentFilters.managers.add("2");applySegmentFilters();');
+assert.deepEqual(saleIds(),[]);assert.equal(element('m-meet2').textContent,1);
+run('resetSegmentFilters();segmentFilters.branches.add("vatutina");segmentFilters.managers.add("1");applySegmentFilters();');
+assert.deepEqual(saleIds(),['101','102','103']);assert.equal(element('m-meet1').textContent,0);
+run('resetSegmentFilters();segmentFilters.types.add("Разовая услуга");applySegmentFilters();');
+assert.deepEqual(saleIds(),['103']);
+run('resetSegmentFilters();segmentFilters.managers.add("1");applySegmentFilters();');
+assert.equal(run('payrollSegmented()'),false,'Manager filter retains payroll rules');
+// Buttons select the entire agent directory, independent of a search in the popup.
+const scopeButton=mode=>({dataset:{agentScope:mode},hasAttribute(){return false;}});
+run('resetSegmentFilters();');
+element('segment-filters').onclick({target:{closest:()=>scopeButton('with')}});
+assert.deepEqual(saleIds(),['101','103']);
+element('segment-filters').onclick({target:{closest:()=>scopeButton('without')}});
+assert.deepEqual(saleIds(),['102','104']);
+run('resetSegmentFilters();');
+assert.equal(element('m-deals').textContent,4);assert.equal(element('m-fot').textContent,baseFot);
+assert.deepEqual(Array.from(run('myChart.data.datasets.filter(d=>d.type==="bar").map(d=>d.data[0])')),[2,1,1]);
+assert.deepEqual(Array.from(run('myChart.data.datasets.find(d=>d.label==="С агентом").data')),[2]);
+assert.equal(run('myChart.data.datasets.find(d=>d.label==="С агентом").yAxisID'),'y');
+assert.notEqual(run('myChart.data.datasets.find(d=>d.label==="С агентом").stack'),run('myChart.data.datasets.find(d=>d.type==="bar").stack'));
+run('myChart.config.options.onClick(null,[{datasetIndex:3,index:0}]);');
+assert.match(element('day-modal-sub').textContent,/Сделок: 2/);
+assert.match(element('day-deals-wrap').innerHTML,/details\/101/);assert.doesNotMatch(element('day-deals-wrap').innerHTML,/details\/102/);
+run('myChartDaily.config.options.onClick(null,[{datasetIndex:3,index:2}]);');
+assert.match(element('day-modal-sub').textContent,/Сделок: 2/);
+run('activeMonths.clear();render();myChartDaily.config.options.onClick(null,[{datasetIndex:3,index:275}]);');
+assert.match(element('day-modal-sub').textContent,/Сделок: 2/);
+run('toggleAgentLine();');assert.equal(run('myChart.data.datasets.some(d=>d.label==="С агентом")'),false);
+run('toggleAgentLine();activeMonths=new Set([10]);render();');
+assert.equal(run('allRows.filter(r=>r._kind==="portfolio").length'),1,'Filters do not reclassify portfolio');
+console.log('Filters: product OR / dimension AND, canonical BFL, own meeting fields, unavailable conversion/payroll, agent selection, stacked totals and clickable agent line passed');
 if(process.env.PULSE_FEED){
  const feed=JSON.parse(fs.readFileSync(process.env.PULSE_FEED,'utf8'));ctx.input=feed.rows.map(r=>r.map(String));
+ ctx.proposedCsv=[feed.headers,...feed.rows].map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n');
+ assert.deepEqual(JSON.parse(JSON.stringify(run('parseCSV(proposedCsv)'))),ctx.input,'Extended feed survives CSV quotes, commas and product JSON');
  run('allRows=adaptPulseRows(input);activeYear=2026;activeMonths=new Set([10]);activeDay=null;render();');
  assert.equal(element('m-deals').textContent,129);
  assert.equal(run('allRows.filter(r=>isPaidRow(r)&&r[COL.datePaid].endsWith("10.2026")).reduce((s,r)=>s+parseSum(r[COL.sum]),0)'),23388000);
@@ -135,6 +205,14 @@ if(process.env.PULSE_FEED){
      ...local.meetings.filter(r=>r.conducted).map(r=>['meeting',String(r.id),String(r.deal_id||''),ds(r.date),0,String(r.manager_id||''),r.manager||'Не указан',r.source,r.source_name,'','',r.stage,r.stage_name||'Проведена',r.branch])];
    const sort=rows=>rows.sort((a,b)=>(a[0]+':'+a[1]).localeCompare(b[0]+':'+b[1]));
    assert.deepEqual(sort(JSON.parse(JSON.stringify(actual))),sort(expected),'Canonical Pulse rows and Google-backed UI rows');
+   const fields=JSON.parse(JSON.stringify(run('allRows.filter(isPaidRow).map(r=>[r[COL.id],r._type,r._typeId,r._groupOrigin,r._products,r._agentId,r._agent])')));
+   for(const r of local.deals){
+     const products=[...new Set((r.products||[]).map(p=>String(p.label||'').replace(/\s+/g,' ').trim()).filter(Boolean))].sort();
+     const agent=String(r.agent_id||'');
+     assert.deepEqual(fields.find(v=>v[0]===String(r.id)),[String(r.id),r.type||'Без типа',String(r.type_id||''),r.group_origin||'',products,agent,agent?(local.meta.agents.labels[agent]||''):''],'Filter fields '+r.id);
+   }
+   const control=local.deals.filter(r=>r.date>='2026-01-01'&&r.date<'2026-11-01');
+   assert.deepEqual([control.length,control.reduce((n,r)=>n+r.sum,0),control.filter(r=>r.term).length],[1033,215257790,32]);
    for(const year of expectedYears){
      run(`activeYear=${year};activeMonths=new Set();activeDay=null;render();`);
      const deals=local.deals.filter(r=>r.date.startsWith(year+'-')&&!local.meta.technical_ids.includes(String(r.manager_id)));

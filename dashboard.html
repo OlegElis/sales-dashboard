@@ -153,6 +153,21 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-h
 .branch-table tfoot{font-weight:600;}
 .conversion-pair{display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:9px;color:var(--t3);}
 .conversion-pair+.conversion-pair{margin-top:2px;}
+.segment-filters{display:flex;flex-wrap:wrap;gap:5px;padding:7px 10px;margin-bottom:10px;position:relative;z-index:20;}
+.segment-filters details{position:relative;font-size:11px;}
+.segment-filters summary{list-style:none;cursor:pointer;padding:6px 9px;border:1px solid var(--border2);border-radius:var(--rs);background:var(--s2);}
+.segment-filters summary::-webkit-details-marker{display:none;}
+.segment-filters details[open] summary,.segment-filters details.selected summary{background:var(--bbg);color:var(--blue);}
+.segment-options{position:absolute;top:calc(100% + 4px);left:0;width:340px;max-width:calc(100vw - 40px);background:var(--surface);padding:10px;border:1px solid var(--border2);border-radius:var(--rs);box-shadow:0 5px 20px #0002;}
+.segment-options.wide{width:450px;}
+.segment-options label{display:flex;align-items:flex-start;gap:7px;padding:5px 0;cursor:pointer;}
+.segment-options label[hidden]{display:none;}
+.segment-options input[type=search]{box-sizing:border-box;width:100%;padding:6px;margin:7px 0;border:1px solid var(--border2);border-radius:5px;font:inherit;}
+.segment-option-list{max-height:270px;overflow:auto;}
+.segment-options small{display:block;color:var(--t2);line-height:1.4;margin:5px 0;}
+.segment-options button{font:inherit;padding:5px 7px;margin-right:4px;border:1px solid var(--border2);border-radius:5px;background:var(--surface);cursor:pointer;}
+.segment-note{font-size:11px;color:var(--t2);margin:0 5px 10px;}
+.segment-reset{background:#fdf3f2;color:#a12a22;border:1px solid #f0c7c3;border-radius:var(--rs);padding:5px 8px;font:inherit;font-size:11px;cursor:pointer;}
 .chart-legend{display:flex;gap:10px;margin-bottom:6px;font-size:10px;font-family:inherit;color:var(--t2);flex-wrap:wrap;}
 .chart-legend span{display:flex;align-items:center;gap:4px;}
 .leg-sq{width:9px;height:9px;border-radius:2px;}
@@ -689,6 +704,11 @@ function adaptPulseRows(input){
     row[COL.dealStage]=stage;
     row[COL.dealLink]=link;
     Object.assign(row,{_kind:kind,_dealId:dealId,_stageId:stageId,_managerId:managerId,_source:source,_group:group,_service:service,_branch:branch});
+    if(kind==='deal'&&v.length>=27){
+      let products;try{products=JSON.parse(v[24]);}catch(e){throw new Error('Некорректный список товаров сделки '+id);}
+      if(!Array.isArray(products)||products.some(p=>typeof p!=='string'))throw new Error('Некорректные товары сделки '+id);
+      Object.assign(row,{_type:v[21],_typeId:v[22],_groupOrigin:v[23],_products:[...new Set(products.map(p=>p.trim().replace(/\s+/g,' ')).filter(Boolean))],_agentId:v[25],_agent:v[26],_filtersReady:true});
+    }
     return row;
   });
   const meetings=new Map();
@@ -766,6 +786,8 @@ function adaptPulseRows(input){
 </div>
 
 <!-- ЕДИНЫЙ ГРИД: 2 строки × 2 колонки -->
+<div class="filters segment-filters no-print" id="segment-filters" aria-label="Фильтры статистики"></div>
+<div class="segment-note" id="segment-note"></div>
 <div class="page-grid" id="page-grid">
 
   <!-- [1,1] Фильтры периода -->
@@ -866,6 +888,7 @@ function adaptPulseRows(input){
       <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
         <div class="block-title" style="margin-bottom:0;">Динамика по месяцам</div>
         <div style="display:flex;gap:3px;" class="no-print">
+          <button class="mbtn active" id="agent-line-toggle" onclick="toggleAgentLine()" aria-pressed="true">Линия агентов</button>
           <div class="mbtn active" id="dynmode-volume" onclick="setChartMode('volume')">Объёмы</div>
           <div class="mbtn" id="dynmode-conv" onclick="setChartMode('conversion')">Конверсия</div>
         </div>
@@ -881,7 +904,7 @@ function adaptPulseRows(input){
       <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:6px;">
         <div>
           <div class="block-title" style="margin-bottom:3px;">По дням - <span id="daily-title">текущий месяц</span></div>
-          <div class="chart-legend">
+          <div class="chart-legend" id="daily-legend">
             <span><span class="leg-sq" style="background:#B5D4F4"></span>Факт</span>
             <span><span class="leg-sq" style="background:#EAF3DE;border:1px solid #3B6D11"></span>Прогноз</span>
             <span><span class="leg-ln" style="background:#E24B4A"></span>План</span>
@@ -933,6 +956,66 @@ const dealColor=(v,plan)=>v>=plan?'var(--green)':v>=plan*.8?'var(--amber)':'var(
 const pillCls=p=>p>=25?'pg':p>=15?'pa':'pr';
 
 let allRows=[],allMops=[],periodMops=[],selectedMops=new Set();
+const FILTER_TITLES={branches:'Филиалы',sources:'Источники',managers:'Менеджеры',agents:'Агенты',groups:'Группы услуг',services:'Виды услуг',products:'Товары',types:'Тип CRM'};
+const segmentFilters=Object.fromEntries(Object.keys(FILTER_TITLES).map(k=>[k,new Set()]));
+const SERVICE_COLORS={'БФЛ':'#B5D4F4','Внесудебное банкротство':'#bed7ad','Прочие услуги':'#e0d4be'};
+let agentLine=true;
+function extendedFeed(){const deals=allRows.filter(isPaidRow);return deals.length>0&&deals.every(r=>r._filtersReady);}
+function salesOnlyFilter(){return ['groups','services','products','types','agents'].some(k=>segmentFilters[k].size);}
+function payrollSegmented(){return Object.keys(segmentFilters).some(k=>k!=='managers'&&segmentFilters[k].size);}
+function matchesFilters(r){
+  const chosen=(key,value)=>!segmentFilters[key].size||segmentFilters[key].has(String(value||''));
+  if(!chosen('branches',r._branch||'unknown')||!chosen('sources',r._source)||!chosen('managers',r._managerId))return false;
+  if(!isPaidRow(r))return true;
+  return chosen('groups',r._group)&&chosen('services',r._service)&&chosen('types',r._type)&&chosen('agents',r._agentId)&&
+    (!segmentFilters.products.size||(r._products||[]).some(p=>segmentFilters.products.has(p)));
+}
+function filteredStatRows(){return allRows.filter(r=>isStatRow(r)&&matchesFilters(r));}
+function htmlText(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function filterOptions(key){
+  const values=new Map(),extended=extendedFeed();
+  if(['products','types','agents'].includes(key)&&!extended)return [];
+  if(key==='branches')return Object.entries(BRANCH_LABELS);
+  if(key==='groups')return Object.keys(SERVICE_COLORS).map(v=>[v,v==='БФЛ'?'БФЛ - банкротство + реструктуризация':v]);
+  allRows.filter(isStatRow).forEach(r=>{
+    if(key==='managers')values.set(r._managerId||'',r[COL.responsible]+(isTechMop(r[COL.responsible])?' · технический':''));
+    if(key==='sources'&&['OFB','AGB','R','OP','TGA'].includes(r._source))values.set(r._source,directionLabel(r[COL.direction])==='-'?r._source:directionLabel(r[COL.direction]));
+    if(!isPaidRow(r))return;
+    if(key==='services')values.set(r._service,r._service);
+    if(key==='types')values.set(r._type,r._type||'Без типа');
+    if(key==='products')(r._products||[]).forEach(p=>values.set(p,p));
+    if(key==='agents')values.set(r._agentId||'',r._agentId?(r._agent||'Карточка недоступна')+' · ID '+r._agentId:'Без агента');
+  });
+  return [...values].sort((a,b)=>a[1].localeCompare(b[1],'ru'));
+}
+function renderSegmentFilters(){
+  const host=document.getElementById('segment-filters');
+  const open=host.querySelector('details[open]')?.dataset.key;
+  host.innerHTML=Object.entries(FILTER_TITLES).map(([key,title])=>{
+    const options=filterOptions(key),n=segmentFilters[key].size;
+    const note=key==='products'?'Товар внутри договора. Любой из выбранных товаров; сумма договора целиком.':key==='groups'?'По товарам, при их отсутствии - по типу CRM. Депозит АУ не меняет группу.':key==='agents'?'Прямая связь с агентом в CRM. Служебные значения входят в «Без агента».':'';
+    return `<details name="pulse-filter" data-key="${key}"${key===open?' open':''}${n?' class="selected"':''}><summary>${title}${n?' ('+n+')':''} ▾</summary><div class="segment-options${['agents','products'].includes(key)?' wide':''}"><button type="button" data-clear-filter="${key}">${key==='agents'?'Все сделки':'Сбросить'}</button>${key==='agents'?'<button type="button" data-agent-scope="with"'+(options.some(v=>v[0])?'':' disabled')+'>С агентом</button><button type="button" data-agent-scope="without"'+(extendedFeed()?'':' disabled')+'>Без агента</button>':''}${note?'<small>'+note+'</small>':''}<input type="search" data-filter-search="${key}" aria-label="Поиск: ${title}" placeholder="Поиск"><div class="segment-option-list">${options.length?options.map(([id,label])=>`<label><input type="checkbox" data-segment="${key}" value="${htmlText(id)}"${segmentFilters[key].has(String(id))?' checked':''}><span>${htmlText(label)}</span></label>`).join(''):'<small>Эти данные ещё не загружены.</small>'}</div></div></details>`;
+  }).join('');
+  const n=Object.values(segmentFilters).reduce((v,set)=>v+set.size,0);
+  if(n)host.innerHTML+=`<button type="button" class="segment-reset" data-reset-segments>✕ Сбросить фильтры (${n})</button>`;
+  host.onchange=e=>{const key=e.target.dataset.segment;if(!key)return;e.target.checked?segmentFilters[key].add(e.target.value):segmentFilters[key].delete(e.target.value);applySegmentFilters();};
+  host.oninput=e=>{if(!e.target.dataset.filterSearch)return;const q=e.target.value.toLocaleLowerCase('ru').trim();e.target.parentElement.querySelectorAll('label').forEach(el=>el.hidden=!el.textContent.toLocaleLowerCase('ru').includes(q));};
+  host.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-reset-segments'))Object.values(segmentFilters).forEach(s=>s.clear());else if(b.dataset.clearFilter)segmentFilters[b.dataset.clearFilter].clear();else if(b.dataset.agentScope){segmentFilters.agents=new Set(b.dataset.agentScope==='with'?filterOptions('agents').map(v=>v[0]).filter(Boolean):['']);}else return;applySegmentFilters();};
+  document.getElementById('segment-note').textContent=[salesOnlyFilter()?'Встречи без отбора по услуге, товару и агенту; конверсия не рассчитывается.':'',payrollSegmented()?'ЗП не рассчитывается для части продаж. План остаётся общим по отделу.':'',!extendedFeed()?'В текущем источнике ещё нет товаров, агентов и типа CRM.':''].filter(Boolean).join(' ');
+  const toggle=document.getElementById('agent-line-toggle');toggle.disabled=!extendedFeed();toggle.classList.toggle('active',agentLine);toggle.setAttribute('aria-pressed',String(agentLine));
+}
+function applySegmentFilters(){activeMop=null;render();}
+function resetSegmentFilters(){Object.values(segmentFilters).forEach(s=>s.clear());applySegmentFilters();}
+function toggleAgentLine(){agentLine=!agentLine;renderSegmentFilters();renderChart();}
+function countGroup(groups,agents,key,row){
+  if(!groups[key])groups[key]=Object.fromEntries(Object.keys(SERVICE_COLORS).map(g=>[g,0]));
+  groups[key][Object.hasOwn(SERVICE_COLORS,row._group)?row._group:'Прочие услуги']++;
+  if(row._agentId)agents[key]=(agents[key]||0)+1;
+}
+function groupBars(groups,keys,limit=keys.length){return Object.entries(SERVICE_COLORS).map(([group,color])=>({type:'bar',label:group,data:keys.map((key,i)=>i<limit?(groups[key]?.[group]||0):null),backgroundColor:color,borderWidth:0,yAxisID:'y',stack:'sales',order:2}));}
+function agentDataset(agents,keys,limit=keys.length){return agentLine&&extendedFeed()?[{type:'line',label:'С агентом',data:keys.map((key,i)=>i<limit?(agents[key]||0):null),borderColor:'#9467bd',backgroundColor:'transparent',pointBackgroundColor:'#9467bd',pointRadius:3,tension:.2,yAxisID:'y',stack:'agents',order:0}]:[];}
+function salesLegend(){return Object.entries(SERVICE_COLORS).map(([g,c])=>`<span><span class="leg-sq" style="background:${c}"></span>${g}</span>`).join('')+(agentLine&&extendedFeed()?'<span title="Входит в общее число сделок, по прямой связи с агентом CRM"><span class="leg-ln" style="background:#9467bd"></span>С агентом</span>':'');}
+function agentTooltip(item,totals){return 'С агентом: '+item.raw+' из '+totals[item.dataIndex]+' · '+convText(conversionValue(item.raw,totals[item.dataIndex]));}
 // Ориентиры по году (для графика): скорр. план и прогноз итога
 let dealsAdjusted=null, dealsForecast=null;
 const _initNow=new Date();
@@ -953,6 +1036,12 @@ function parseSum(s){if(!s)return 0;return parseFloat(String(s).replace(/\s/g,''
 function daysInMonth(y,m){return new Date(y,m,0).getDate();}
 
 async function loadData(id,sheet){
+  // Explicit local preview of the prepared feed. The public site always reads Google.
+  if(['localhost','127.0.0.1'].includes(window.location?.hostname)&&new URLSearchParams(window.location.search).get('preview')==='local'){
+    const response=await fetch('out/legacy-pulse-feed.json',{cache:'no-store'});
+    if(!response.ok)throw new Error('Локальный снимок не подготовлен');
+    const feed=await response.json();return adaptPulseRows(feed.rows.map(r=>r.map(String)));
+  }
   const url=`https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(sheet)}`;
   const resp=await fetch(url,{cache:'no-store'});
   if(!resp.ok)throw new Error('HTTP '+resp.status);
@@ -1237,7 +1326,7 @@ function buildDayBtns(){
 
   // считаем сделки по дням для подкраски
   const dailyCounts={};
-  allRows.forEach(r=>{
+  filteredStatRows().forEach(r=>{
     if(!isPaidRow(r))return;
     if(!selectedMops.has(r[COL.responsible]))return;
     const dp=parseDate(r[COL.datePaid]);
@@ -1396,11 +1485,13 @@ function branchSummary(deals,meetings){
 function renderBranchSummary(deals,meetings,available){
   const rows=branchSummary(deals,meetings);
   const total=rows.reduce((v,b)=>({label:'Итого',deals:v.deals+b.deals,sum:v.sum+b.sum,meetings:v.meetings+b.meetings}),{deals:0,sum:0,meetings:0});
-  const row=b=>`<tr><td>${b.label}</td><td>${available?fmt(b.meetings):'нет данных'}</td><td>${fmt(b.deals)}</td><td title="${fmt(b.sum)} ₽">${fmtM(b.sum)}</td><td title="${b.deals?fmt(b.sum/b.deals)+' ₽':'Нет сделок'}">${b.deals?fmtK(b.sum/b.deals):'-'}</td><td>${convText(conversionValue(b.deals,b.meetings,available))}</td></tr>`;
+  const row=b=>`<tr><td>${b.label}</td><td>${available?fmt(b.meetings):'нет данных'}</td><td>${fmt(b.deals)}</td><td title="${fmt(b.sum)} ₽">${fmtM(b.sum)}</td><td title="${b.deals?fmt(b.sum/b.deals)+' ₽':'Нет сделок'}">${b.deals?fmtK(b.sum/b.deals):'-'}</td><td>${convText(conversionValue(b.deals,b.meetings,available&&!salesOnlyFilter()))}</td></tr>`;
   document.getElementById('branch-table').innerHTML=`<table class="branch-table"><thead><tr><th>Филиал</th><th>Проведено</th><th>Сделки</th><th>Сумма, ₽</th><th>Ср. чек, ₽</th><th>Конверсия</th></tr></thead><tbody>${rows.map(row).join('')}</tbody><tfoot>${row(total)}</tfoot></table>`;
 }
 
 function render(){
+  const statsRows=filteredStatRows();
+  renderSegmentFilters();
   const y=activeYear;
   const isSingleMonth=activeMonths.size===1;
   const meetingCoverage=meetingsCovered(y,activeMonths.size?activeMonths:[1,2,3,4,5,6,7,8,9,10,11,12]);
@@ -1436,7 +1527,7 @@ function render(){
   // ВАЖНО: пересчитываем selectedMops ДО filteredAll, иначе таблица и графики
   // используют разные наборы менеджеров (рассинхрон при смене периода).
   const periodMopSet=new Set();
-  allRows.forEach(r=>{
+  statsRows.forEach(r=>{
     if(!isStatRow(r)||isTechMop(r[COL.responsible]))return;
     const date=parseDate(r[isPaidRow(r)?COL.datePaid:COL.dateCreated]);
     if(!date||date.getFullYear()!==y)return;
@@ -1458,10 +1549,10 @@ function render(){
   buildMopChips();
 
   // Основные менеджеры (без тех. специалистов) - для статистики
-  const filteredAll=allRows.filter(r=>periodFilter(r)&&selectedMops.has(r[COL.responsible])&&!isTechMop(r[COL.responsible]));
+  const filteredAll=statsRows.filter(r=>periodFilter(r)&&selectedMops.has(r[COL.responsible])&&!isTechMop(r[COL.responsible]));
 
   // Тех. специалисты - только для таблицы, не для статистики
-  const filteredTech=allRows.filter(r=>periodFilter(r)&&isTechMop(r[COL.responsible]));
+  const filteredTech=statsRows.filter(r=>periodFilter(r)&&isTechMop(r[COL.responsible]));
 
   // Фильтр для статистики/графиков (с учётом activeMop)
   const filtered=activeMop
@@ -1470,7 +1561,7 @@ function render(){
 
   // Встречи - только основные менеджеры (без тех.)
   const meetingData={};
-  allRows.forEach(r=>{
+  statsRows.forEach(r=>{
     const name=r[COL.responsible];
     if(!name||!selectedMops.has(name)||isTechMop(name))return;
     const dc=parseDate(r[COL.dateCreated]);
@@ -1482,7 +1573,7 @@ function render(){
 
   // Встречи тех. специалистов - отдельно, только для их строк в таблице
   const techMeetingData={};
-  allRows.forEach(r=>{
+  statsRows.forEach(r=>{
     const name=r[COL.responsible];
     if(!name||!isTechMop(name))return;
     const dc=parseDate(r[COL.dateCreated]);
@@ -1506,7 +1597,7 @@ function render(){
     if(isSingleMonth&&daysPassed!==null&&d.getDate()>daysPassed)return false;
     return true;
   }
-  allRows.forEach(r=>{
+  statsRows.forEach(r=>{
     const name=r[COL.responsible];
     if(!name||!selectedMops.has(name)||isTechMop(name))return;
     const dir=parseInt((r[COL.direction]||'').replace('#',''));
@@ -1523,7 +1614,7 @@ function render(){
     }
   });
 
-  renderBranchSummary(filteredAll,allRows.filter(r=>r._kind==='meeting'&&selectedMops.has(r[COL.responsible])&&!isTechMop(r[COL.responsible])&&dirInPeriod(parseDate(r[COL.dateCreated]))),meetingCoverage);
+  renderBranchSummary(filteredAll,statsRows.filter(r=>r._kind==='meeting'&&selectedMops.has(r[COL.responsible])&&!isTechMop(r[COL.responsible])&&dirInPeriod(parseDate(r[COL.dateCreated]))),meetingCoverage);
 
   // Агрегат по МОПам для ТАБЛИЦЫ - всегда все менеджеры (filteredAll)
   const mopData={};
@@ -1577,16 +1668,17 @@ function render(){
     // используется и в таблице, и в расчёте ЗП. Помесячная разбивка - для расшифровки.
     let conv;
     if(isSingleMonth){
-      conv=calcConversionsWindow(allRows,name,y,m,3);
+      conv=calcConversionsWindow(statsRows,name,y,m,3);
       conv.perMonth=conv.win.map(w=>{
-        const cc=calcConversions(allRows,name,w.y,w.m);
+        const cc=calcConversions(statsRows,name,w.y,w.m);
         return{y:w.y,m:w.m,conv1:cc.conv1,c1:cc.c1,p1:cc.p1,conv24:cc.conv24,c24:cc.c24,p24:cc.p24,
           meet1:cc.meet1,deal1:cc.deal1,meet24:cc.meet24,deal24:cc.deal24};
       });
       conv.smoothed=true;
     }else{
-      conv=calcConversionsDirect(allRows,name,y,activeMonths);
+      conv=calcConversionsDirect(statsRows,name,y,activeMonths);
     }
+    if(salesOnlyFilter()){conv.available=false;conv.conv1=null;conv.conv24=null;}
     // Эффективные дни: если нанят в этом месяце - считаем с даты найма
     let effectiveDays=daysPassed;
     if(isSingleMonth){
@@ -1599,7 +1691,7 @@ function render(){
       }
     }
     const{bonus:senBonus,years:senYears,daysToNext:senDays,startDate:senStart}=isSingleMonth?getSeniorityBonus(name,effectiveDays,mdays):{bonus:0,years:0,daysToNext:null,startDate:null};
-    const{zp,pills,bd}=(!isSingleMonth||!d.deals||NO_ZP_MOPS.has(name)||!conv.available)?{zp:null,pills:[],bd:[]}:calcZP(d.deals,d.sum,conv.conv1,conv.conv24,effectiveDays,mdays,senBonus,senYears,senDays,senStart,conv);
+    const{zp,pills,bd}=(!isSingleMonth||payrollSegmented()||!d.deals||NO_ZP_MOPS.has(name)||!conv.available)?{zp:null,pills:[],bd:[]}:calcZP(d.deals,d.sum,conv.conv1,conv.conv24,effectiveDays,mdays,senBonus,senYears,senDays,senStart,conv);
     if(isSingleMonth&&zp!==null)totalZP+=zp;
     mopResults.push({name,d,conv,zp,pills,bd,rows:d.rows});
   });
@@ -1627,7 +1719,7 @@ function render(){
       if(hasOpenMonth){
         // факт по месяцам (нетех., выбранные менеджеры)
         const dbm={};
-        allRows.forEach(r=>{
+        statsRows.forEach(r=>{
           if(!isPaidRow(r))return; if(isTechMop(r[COL.responsible]))return; if(!selectedMops.has(r[COL.responsible]))return;
           const dp=parseDate(r[COL.datePaid]); if(!dp||dp.getFullYear()!==y)return;
           const mm=dp.getMonth()+1; dbm[mm]=(dbm[mm]||0)+1;
@@ -1647,7 +1739,7 @@ function render(){
         if(isCurYear){
           const ms90=tdy.getTime()-90*86400000;
           let recent90=0;
-          allRows.forEach(r=>{
+          statsRows.forEach(r=>{
             if(!isPaidRow(r))return; if(isTechMop(r[COL.responsible]))return; if(!selectedMops.has(r[COL.responsible]))return;
             const dp=parseDate(r[COL.datePaid]); if(!dp)return; const t=dp.getTime();
             if(t>ms90&&t<=tdy.getTime())recent90++;
@@ -1678,8 +1770,8 @@ function render(){
   document.getElementById('m-avg').textContent=fmtK(totalAvg);
   document.getElementById('m-avg-sub').textContent='план 225 тыс.';
   document.getElementById('m-avg-sub').className='stat-sub '+(totalAvg>=PLAN.avgCheck?'good':'bad');
-  document.getElementById('m-fot').textContent=!isSingleMonth||!mopResults.every(r=>r.conv.available)?'-':fmtM(totalZP);
-  document.getElementById('m-fot-sub').textContent=mops.length+' менеджеров'+(!mopResults.every(r=>r.conv.available)?' · нет полной истории встреч':'');
+  document.getElementById('m-fot').textContent=!isSingleMonth||payrollSegmented()||!mopResults.every(r=>r.conv.available)?'-':fmtM(totalZP);
+  document.getElementById('m-fot-sub').textContent=mops.length+' менеджеров'+(payrollSegmented()?' · отбор части продаж':!mopResults.every(r=>r.conv.available)?' · нет полной истории встреч':'');
 
   // Встречи и направления
   [1,2,3,4].forEach(i=>{
@@ -1688,7 +1780,7 @@ function render(){
     document.getElementById('m-sd'+i).textContent=sdDir[i]>0?' ⚡'+sdDir[i]:'';
     const convI=meetDir[i]>0?Math.round(dealDir[i]/meetDir[i]*100):0;
     const convEl=document.getElementById('m-conv'+i);
-    if(meetingCoverage&&meetDir[i]>0){
+    if(meetingCoverage&&!salesOnlyFilter()&&meetDir[i]>0){
       const cls=pillCls(convI);
       convEl.textContent=convI+'%';
       convEl.style.color=cls==='pg'?'var(--green)':cls==='pa'?'var(--amber)':'var(--red)';
@@ -1792,8 +1884,8 @@ function render(){
     // Итого
     const trTotal=document.createElement('tr');
     trTotal.className='total-row';
-    const avgConv1=conversionValue(mopResults.reduce((s,r)=>s+r.conv.p1,0),mopResults.reduce((s,r)=>s+r.conv.c1,0),mopResults.every(r=>r.conv.available));
-    const avgConv24=conversionValue(mopResults.reduce((s,r)=>s+r.conv.p24,0),mopResults.reduce((s,r)=>s+r.conv.c24,0),mopResults.every(r=>r.conv.available));
+    const avgConv1=conversionValue(mopResults.reduce((s,r)=>s+r.conv.p1,0),mopResults.reduce((s,r)=>s+r.conv.c1,0),!salesOnlyFilter()&&mopResults.every(r=>r.conv.available));
+    const avgConv24=conversionValue(mopResults.reduce((s,r)=>s+r.conv.p24,0),mopResults.reduce((s,r)=>s+r.conv.c24,0),!salesOnlyFilter()&&mopResults.every(r=>r.conv.available));
     trTotal.innerHTML=`
       <td></td><td>Итого</td>
       <td class="r">${meetingCoverage?totalMeetings:'-'}</td>
@@ -1804,7 +1896,7 @@ function render(){
           <div class="conversion-pair"><span>${directionLabel('#1')}</span><span class="pill ${pillCls(avgConv1)}">${convText(avgConv1)}</span></div>
           <div class="conversion-pair"><span>${directionLabel('#2-4')}</span><span class="pill ${pillCls(avgConv24)}">${convText(avgConv24)}</span></div>
         </td>
-      <td class="r" style="font-weight:500;">${!isSingleMonth||!mopResults.every(r=>r.conv.available)?'-':fmt(totalZP)+' ₽'}</td>
+      <td class="r" style="font-weight:500;">${!isSingleMonth||payrollSegmented()||!mopResults.every(r=>r.conv.available)?'-':fmt(totalZP)+' ₽'}</td>
     `;
     tbody.appendChild(trTotal);
 
@@ -1880,10 +1972,10 @@ function renderChart(){
 }
 
 function renderDynVolume(){
-  // Динамика по месяцам - всегда весь отдел (без тех.); фильтр менеджеров
-  // текущего периода НЕ применяем. Изоляция по клику на ФИО (activeMop) фильтрует.
-  const md={},ms={};
-  allRows.forEach(r=>{
+  // Глобальные фильтры применяются ко всей истории, а годы графика выбираются
+  // отдельно от периода таблицы. Изоляция по клику на ФИО также применяется.
+  const md={},ms={},groups={},agents={};
+  filteredStatRows().forEach(r=>{
     if(!isPaidRow(r))return;
     if(isTechMop(r[COL.responsible]))return;
     if(activeMop&&r[COL.responsible]!==activeMop)return;
@@ -1892,10 +1984,11 @@ function renderDynVolume(){
     const key=dp.getFullYear()+'-'+String(dp.getMonth()+1).padStart(2,'0');
     md[key]=(md[key]||0)+1;
     ms[key]=(ms[key]||0)+parseSum(r[COL.sum]);
+    countGroup(groups,agents,key,r);
   });
   // Средняя конверсия по месяцам: сделки #1-4 (по оплате) / встречи #1-4 (по созданию)
   const cMeet={},cDeal={};
-  allRows.forEach(r=>{
+  filteredStatRows().forEach(r=>{
     if(isTechMop(r[COL.responsible]))return;
     if(activeMop&&r[COL.responsible]!==activeMop)return;
     const dir=parseInt((r[COL.direction]||'').replace('#',''));
@@ -1909,28 +2002,28 @@ function renderDynVolume(){
   const dealsData=keys.map(k=>md[k]);
   const avgData=keys.map(k=>md[k]>0?Math.round(ms[k]/md[k]/1000):0);
   const sumData=keys.map(k=>+(ms[k]/1000000).toFixed(2));
-  const convData=keys.map(k=>cMeet[k]>0?Math.round((cDeal[k]||0)/cMeet[k]*100):null);
+  const convData=keys.map(k=>!salesOnlyFilter()&&cMeet[k]>0?Math.round((cDeal[k]||0)/cMeet[k]*100):null);
   document.getElementById('dyn-legend').innerHTML=
-    '<span><span class="leg-sq" style="background:#B5D4F4"></span>Сделок (шт)</span>'+
+    salesLegend()+
     '<span><span class="leg-ln" style="background:#BA7517"></span>Ср. чек (тыс. ₽)</span>'+
     '<span><span class="leg-ln" style="background:#3B6D11"></span>Сумма (млн ₽)</span>'+
     '<span><span class="leg-ln" style="background:#7c3aed"></span>Ср. конверсия (%)</span>';
   if(myChart)myChart.destroy();
   myChart=new Chart(document.getElementById('dynChart'),{
     data:{labels,datasets:[
-      {type:'bar',label:'Сделки',data:dealsData,backgroundColor:'#B5D4F4',borderColor:'#378ADD',borderWidth:1.5,yAxisID:'y'},
+      ...groupBars(groups,keys),...agentDataset(agents,keys),
       {type:'line',label:'Ср. чек',data:avgData,borderColor:'#BA7517',backgroundColor:'transparent',pointBackgroundColor:'#BA7517',tension:.3,yAxisID:'y2',borderDash:[4,3]},
       {type:'line',label:'Сумма',data:sumData,borderColor:'#3B6D11',backgroundColor:'rgba(59,109,17,0.07)',pointBackgroundColor:'#3B6D11',pointRadius:2,tension:.3,yAxisID:'y3',fill:true},
       {type:'line',label:'Ср. конверсия',data:convData,borderColor:'#7c3aed',backgroundColor:'transparent',pointBackgroundColor:'#7c3aed',pointRadius:2,tension:.3,yAxisID:'y4',spanGaps:true}
     ]},
-    options:{responsive:true,maintainAspectRatio:false,
-      plugins:{legend:{display:false},tooltip:{callbacks:{label:it=>it.dataset.label==='Ср. конверсия'?'Ср. конверсия: '+(it.raw==null?'-':it.raw+'%'):undefined}}},
+    options:{responsive:true,maintainAspectRatio:false,onClick:(e,items)=>{if(!items.length)return;const item=items[0];if(myChart.data.datasets[item.datasetIndex].label!=='С агентом')return;const [y,m]=keys[item.index].split('-').map(Number);openPeriodModal('С агентом · '+MONTHS_RU[m-1]+' '+y,y,m,null,true);},
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:it=>it.dataset.label==='С агентом'?agentTooltip(it,dealsData):it.dataset.label==='Ср. конверсия'?'Ср. конверсия: '+(it.raw==null?'-':it.raw+'%'):undefined}}},
       scales:{
-        y:{beginAtZero:true,ticks:{font:{size:10},color:'#888'},grid:{color:'rgba(0,0,0,0.05)'}},
+        y:{stacked:true,beginAtZero:true,ticks:{font:{size:10},color:'#888'},grid:{color:'rgba(0,0,0,0.05)'}},
         y2:{position:'right',min:150,max:350,ticks:{font:{size:10},color:'#BA7517',callback:v=>v+' тыс.'},grid:{display:false}},
         y3:{position:'right',beginAtZero:true,ticks:{font:{size:10},color:'#3B6D11',callback:v=>v+' млн'},grid:{display:false}},
         y4:{position:'right',min:0,suggestedMax:100,display:false},
-        x:{ticks:{font:{size:10},color:'#888',autoSkip:false,maxRotation:45},grid:{display:false}}
+        x:{stacked:true,ticks:{font:{size:10},color:'#888',autoSkip:false,maxRotation:45},grid:{display:false}}
       }}
   });
 }
@@ -1940,7 +2033,7 @@ function renderDynConversion(){
   // сделки по дате оплаты (тот же принцип, что и везде).
   const data={};
   const ensure=k=>{if(!data[k])data[k]={1:{c:0,p:0},2:{c:0,p:0},3:{c:0,p:0},4:{c:0,p:0}};return data[k];};
-  allRows.forEach(r=>{
+  filteredStatRows().forEach(r=>{
     if(isTechMop(r[COL.responsible]))return;
     if(activeMop&&r[COL.responsible]!==activeMop)return;
     const dir=parseInt((r[COL.direction]||'').replace('#',''));
@@ -1954,7 +2047,7 @@ function renderDynConversion(){
   const colors={1:'#185FA5',2:'#BA7517',3:'#3B6D11',4:'#A32D2D'};
   const datasets=[1,2,3,4].map(dir=>({
     type:'line',label:directionLabel('#'+dir),
-    data:keys.map(k=>{const v=data[k][dir];return v.c>0?Math.round(v.p/v.c*100):null;}),
+    data:keys.map(k=>{const v=data[k][dir];return !salesOnlyFilter()&&v.c>0?Math.round(v.p/v.c*100):null;}),
     borderColor:colors[dir],backgroundColor:'transparent',pointBackgroundColor:colors[dir],pointRadius:2,tension:.3,yAxisID:'y',spanGaps:true
   }));
   document.getElementById('dyn-legend').innerHTML=
@@ -1972,6 +2065,11 @@ function renderDynConversion(){
 }
 
 function renderDailyChart(){
+  document.getElementById('daily-legend').innerHTML=salesLegend()+
+    '<span><span class="leg-ln" style="background:#185FA5"></span>Накоплено</span>'+
+    '<span><span class="leg-ln" style="background:#3B6D11"></span>Прогноз</span>'+
+    '<span><span class="leg-ln" style="background:#E24B4A"></span>План отдела</span>'+
+    '<span>Столбцы и агенты - за день; остальные линии справа - накопленные значения</span>';
   if(activeMonths.size!==1){
     // Год или несколько месяцев - строим график по всем дням периода
     renderPeriodDailyChart();
@@ -1986,8 +2084,8 @@ function renderDailyChart(){
   const daysPassed=activeDay??autoDay;
 
   // Сделки и сумма по дням
-  const dailyDeals={},dailySum={};
-  allRows.forEach(r=>{
+  const dailyDeals={},dailySum={},dailyGroups={},dailyAgents={};
+  filteredStatRows().forEach(r=>{
     if(!isPaidRow(r))return;
     if(isTechMop(r[COL.responsible]))return;
     const chartMops=activeMop?new Set([activeMop]):selectedMops;
@@ -1997,6 +2095,7 @@ function renderDailyChart(){
     const day=dp.getDate();
     dailyDeals[day]=(dailyDeals[day]||0)+1;
     dailySum[day]=(dailySum[day]||0)+parseSum(r[COL.sum]);
+    countGroup(dailyGroups,dailyAgents,day,r);
   });
 
   // Накопленный факт
@@ -2091,9 +2190,10 @@ function renderDailyChart(){
       ctx.textAlign='center';
       ctx.textBaseline='bottom';
       meta.data.forEach((bar,i)=>{
-        const val=chart.data.datasets[0].data[i];
+        const val=i<daysPassed?(dailyDeals[i+1]||0):null;
         if(val===null||val===undefined||val===0)return;
-        ctx.fillText(val,bar.x,bar.y-2);
+        const top=Math.min(...chart.data.datasets.map((d,j)=>d.type==='bar'?chart.getDatasetMeta(j).data[i]?.y:Infinity).filter(Number.isFinite));
+        ctx.fillText(val,bar.x,top-2);
       });
       ctx.restore();
     }
@@ -2103,8 +2203,7 @@ function renderDailyChart(){
   myChartDaily=new Chart(document.getElementById('dailyChart'),{
     plugins:[barLabelsPlugin],
     data:{labels,datasets:[
-      {type:'bar',label:'Факт',data:factArr.map((v,i)=>i<daysPassed?(dailyDeals[i+1]||0):null),
-        backgroundColor:'#B5D4F4',borderColor:'#378ADD',borderWidth:1.5,yAxisID:'y'},
+      ...groupBars(dailyGroups,labels,daysPassed),...agentDataset(dailyAgents,labels,daysPassed),
       {type:'line',label:'Накоплено',data:factArr,
         borderColor:'#185FA5',backgroundColor:'rgba(24,95,165,0.07)',
         pointRadius:2,pointBackgroundColor:'#185FA5',tension:.3,yAxisID:'y2',fill:true},
@@ -2121,7 +2220,7 @@ function renderDailyChart(){
       onClick:(e,elements)=>{
         if(!elements.length)return;
         const day=parseInt(labels[elements[0].index]);
-        if(day)openDayModal(day);
+        if(day)openDayModal(day,myChartDaily.data.datasets[elements[0].datasetIndex].label==='С агентом');
       },
       plugins:{
         legend:{display:false},
@@ -2129,7 +2228,8 @@ function renderDailyChart(){
           callbacks:{
             title:items=>'День '+items[0].label,
             label:item=>{
-              if(item.dataset.label==='Факт')return'Сделок за день: '+(item.raw??0);
+              if(item.dataset.label==='С агентом')return agentTooltip(item,Array.isArray(dailyDeals)?dailyDeals:Array.from({length:mdays},(_,i)=>dailyDeals[i+1]||0));
+              if(Object.hasOwn(SERVICE_COLORS,item.dataset.label))return item.dataset.label+': '+(item.raw??0);
               if(item.dataset.label==='Накоплено')return'Накоплено: '+item.raw;
               if(item.dataset.label==='Прогноз')return'Прогноз (накопл.): '+item.raw;
               if(item.dataset.label==='План')return'План (накопл.): '+item.raw?.toFixed(1);
@@ -2139,9 +2239,9 @@ function renderDailyChart(){
         }
       },
       scales:{
-        y:{beginAtZero:true,ticks:{font:{size:10},color:'#888',stepSize:1},grid:{color:'rgba(0,0,0,0.04)'},title:{display:true,text:'шт/день',font:{size:9},color:'#aaa'}},
+        y:{stacked:true,beginAtZero:true,ticks:{font:{size:10},color:'#888',stepSize:1},grid:{color:'rgba(0,0,0,0.04)'},title:{display:true,text:'шт/день',font:{size:9},color:'#aaa'}},
         y2:{position:'right',beginAtZero:true,ticks:{font:{size:10},color:'#185FA5'},grid:{display:false},title:{display:true,text:'накопл.',font:{size:9},color:'#aaa'}},
-        x:{ticks:{font:(ctx)=>({size:9,weight:weekendArr[ctx.index]?'700':'400'}),color:(ctx)=>weekendArr[ctx.index]?'#A32D2D':'#888',autoSkip:false,maxRotation:0,minRotation:0},grid:{color:'rgba(0,0,0,0.03)'}}
+        x:{stacked:true,ticks:{font:(ctx)=>({size:9,weight:weekendArr[ctx.index]?'700':'400'}),color:(ctx)=>weekendArr[ctx.index]?'#A32D2D':'#888',autoSkip:false,maxRotation:0,minRotation:0},grid:{color:'rgba(0,0,0,0.03)'}}
       },
       onHover:(e)=>{e.native.target.style.cursor=e.chart.getElementsAtEventForMode(e.native,'nearest',{intersect:true},false).length?'pointer':'default';}
     }
@@ -2175,8 +2275,8 @@ function renderPeriodDailyChart(){
 
   // Сделки и сумма по позициям
   const chartMops=activeMop?new Set([activeMop]):selectedMops;
-  const dailyDeals=new Array(N).fill(0),dailySum=new Array(N).fill(0);
-  allRows.forEach(r=>{
+  const dailyDeals=new Array(N).fill(0),dailySum=new Array(N).fill(0),dailyGroups={},dailyAgents={};
+  filteredStatRows().forEach(r=>{
     if(!isPaidRow(r))return;
     if(isTechMop(r[COL.responsible]))return;
     if(!chartMops.has(r[COL.responsible]))return;
@@ -2185,6 +2285,7 @@ function renderPeriodDailyChart(){
     const pos=posIndex[(dp.getMonth()+1)+'-'+dp.getDate()];
     if(pos===undefined)return;
     dailyDeals[pos]++;dailySum[pos]+=parseSum(r[COL.sum]);
+    countGroup(dailyGroups,dailyAgents,pos,r);
   });
 
   // Накопленный факт до cutoff
@@ -2203,7 +2304,7 @@ function renderPeriodDailyChart(){
   if(isCurrentYear&&cutoff<N){
     const ms90=today.getTime()-90*86400000;
     let recentDeals=0;
-    allRows.forEach(r=>{
+    filteredStatRows().forEach(r=>{
       if(!isPaidRow(r))return;
       if(isTechMop(r[COL.responsible]))return;
       if(!chartMops.has(r[COL.responsible]))return;
@@ -2252,8 +2353,7 @@ function renderPeriodDailyChart(){
   if(myChartDaily)myChartDaily.destroy();
   myChartDaily=new Chart(document.getElementById('dailyChart'),{
     data:{labels,datasets:[
-      {type:'bar',label:'Факт',data:dailyDeals.map((v,i)=>i<cutoff?v:null),
-        backgroundColor:'#B5D4F4',borderColor:'#378ADD',borderWidth:.5,yAxisID:'y'},
+      ...groupBars(dailyGroups,seq.map((_,i)=>i),cutoff),...agentDataset(dailyAgents,seq.map((_,i)=>i),cutoff),
       {type:'line',label:'Накоплено',data:factArr,
         borderColor:'#185FA5',backgroundColor:'rgba(24,95,165,0.07)',
         pointRadius:0,tension:.2,yAxisID:'y2',fill:true},
@@ -2265,14 +2365,15 @@ function renderPeriodDailyChart(){
         pointRadius:0,borderDash:[4,3],borderWidth:2,tension:0,yAxisID:'y2'}
     ]},
     options:{
-      responsive:true,maintainAspectRatio:false,
+      responsive:true,maintainAspectRatio:false,onClick:(e,items)=>{if(!items.length)return;const item=items[0],date=seq[item.index];if(!date?.isPast)return;const agentOnly=myChartDaily.data.datasets[item.datasetIndex].label==='С агентом';openPeriodModal((agentOnly?'С агентом · ':'')+fullLabels[item.index],y,date.m,date.d,agentOnly);},
       plugins:{
         legend:{display:false},
         tooltip:{
           callbacks:{
             title:items=>fullLabels[items[0].dataIndex]||'',
             label:item=>{
-              if(item.dataset.label==='Факт')return'Сделок за день: '+(item.raw??0);
+              if(item.dataset.label==='С агентом')return agentTooltip(item,dailyDeals);
+              if(Object.hasOwn(SERVICE_COLORS,item.dataset.label))return item.dataset.label+': '+(item.raw??0);
               if(item.dataset.label==='Накоплено')return'Накоплено: '+item.raw;
               if(item.dataset.label==='Прогноз')return'Прогноз (накопл.): '+item.raw;
               if(item.dataset.label==='План')return'План (накопл.): '+item.raw?.toFixed(0);
@@ -2282,9 +2383,9 @@ function renderPeriodDailyChart(){
         }
       },
       scales:{
-        y:{beginAtZero:true,ticks:{font:{size:10},color:'#888'},grid:{color:'rgba(0,0,0,0.04)'},title:{display:true,text:'шт/день',font:{size:9},color:'#aaa'}},
+        y:{stacked:true,beginAtZero:true,ticks:{font:{size:10},color:'#888'},grid:{color:'rgba(0,0,0,0.04)'},title:{display:true,text:'шт/день',font:{size:9},color:'#aaa'}},
         y2:{position:'right',beginAtZero:true,ticks:{font:{size:10},color:'#185FA5'},grid:{display:false},title:{display:true,text:'накопл.',font:{size:9},color:'#aaa'}},
-        x:{ticks:{font:{size:9},color:'#888',autoSkip:false,maxRotation:0,minRotation:0},grid:{display:false}}
+        x:{stacked:true,ticks:{font:{size:9},color:'#888',autoSkip:false,maxRotation:0,minRotation:0},grid:{display:false}}
       }
     }
   });
@@ -2375,6 +2476,8 @@ function renderKanban(rows){
 // VIEW SWITCHING
 let activeView='stats';
 function switchView(v){
+  document.getElementById('segment-filters').style.display=v==='stats'?'':'none';
+  document.getElementById('segment-note').style.display=v==='stats'?'':'none';
   activeView=v;
   document.getElementById('page-grid').style.display=v==='stats'?'':'none';
   document.getElementById('portfolio-section').style.display=v==='portfolio'?'':'none';
@@ -2630,7 +2733,7 @@ function generateAiSummary(){
   const autoDay=isCurrentMonth?today.getDate():mdays;
   const daysPassed=activeDay??autoDay;
 
-  const filtered=allRows.filter(r=>{
+  const filtered=filteredStatRows().filter(r=>{
     if(!isPaidRow(r))return false;
     const dp=parseDate(r[COL.datePaid]);
     if(!dp||dp.getFullYear()!==y||dp.getMonth()+1!==m)return false;
@@ -2654,7 +2757,7 @@ function generateAiSummary(){
   // Конверсии (средние за период)
   const allConv1=[],allConv24=[];
   (periodMops.length?periodMops:allMops).forEach(name=>{
-    const c=calcConversions(allRows,name,y,m);
+    const c=calcConversions(filteredStatRows(),name,y,m);
     if(c.c1>0)allConv1.push(c.conv1);
     if(c.c24>0)allConv24.push(c.conv24);
   });
@@ -2701,7 +2804,7 @@ function generateAiSummary(){
   // 4. Конверсии
   const c1note=avgC1>=PLAN.conv1?'в норме':'ниже плана';
   const c24note=avgC24>=PLAN.conv24?'в норме':'ниже плана';
-  parts.push(`Конверсия ${directionLabel('#1')}: ${avgC1}% (${c1note}), ${directionLabel('#2-4')}: ${avgC24}% (${c24note}).`);
+  if(!salesOnlyFilter())parts.push(`Конверсия ${directionLabel('#1')}: ${avgC1}% (${c1note}), ${directionLabel('#2-4')}: ${avgC24}% (${c24note}).`);
 
   // 5. Рекомендация для текущего месяца
   if(isCurrentMonth&&totalDeals<PLAN_TOTAL){
@@ -2844,21 +2947,24 @@ function openZpModal(name,zp,bd,conv,d,dealRows){
 function closeZpModal(){document.getElementById('zp-overlay').classList.remove('open');}
 
 // DAY MODAL
-function openDayModal(day){
+function openDayModal(day,agentOnly=false){
   const y=activeYear,m=[...activeMonths][0]||new Date().getMonth()+1;
-  const dateStr=`${day} ${MONTHS_RU[m-1]} ${y}`;
+  return openPeriodModal((agentOnly?'С агентом · ':'')+`${day} ${MONTHS_RU[m-1]} ${y}`,y,m,day,agentOnly);
+}
+function openPeriodModal(dateStr,y,m,day=null,agentOnly=false){
+  const rows=filteredStatRows().filter(r=>!isTechMop(r[COL.responsible])&&(!activeMop||r[COL.responsible]===activeMop));
 
   // Встречи - проведены в этот день
-  const meetings=allRows.filter(r=>{
+  const meetings=(agentOnly?[]:rows).filter(r=>{
     const dc=parseDate(r[COL.dateCreated]);
-    return dc&&dc.getFullYear()===y&&dc.getMonth()+1===m&&dc.getDate()===day;
+    return dc&&dc.getFullYear()===y&&dc.getMonth()+1===m&&(day===null||dc.getDate()===day);
   });
 
   // Сделки - оплачены в этот день
-  const deals=allRows.filter(r=>{
-    if(!isPaidRow(r))return false;
+  const deals=rows.filter(r=>{
+    if(!isPaidRow(r)||(agentOnly&&!r._agentId))return false;
     const dp=parseDate(r[COL.datePaid]);
-    return dp&&dp.getFullYear()===y&&dp.getMonth()+1===m&&dp.getDate()===day;
+    return dp&&dp.getFullYear()===y&&dp.getMonth()+1===m&&(day===null||dp.getDate()===day);
   });
 
   // ID встреч и сделок для проверки "в один день"
@@ -3036,6 +3142,11 @@ init();
       <li><b>Статистика</b> - основной экран: метрики, рейтинг менеджеров, графики, прогресс к плану.</li>
       <li><b>Портфель сделок</b> - текущие рабочие стадии CRM и передача в делопроизводство. Давность контакта не используется.</li>
       <li><b>Период</b> - год, месяц(ы), день. Можно выбрать один месяц, несколько или весь год.</li>
+      <li><b>Фильтры статистики</b> - филиалы, источники, менеджеры, агенты, группы и виды услуг, товары и тип CRM. Несколько значений одного фильтра объединяются, разные фильтры пересекаются. К текущему портфелю они не применяются.</li>
+      <li><b>БФЛ</b> включает банкротство и реструктуризацию. Внесудебное банкротство и прочие услуги показаны отдельно. Классификация берётся из локального Пульса: по товарам, при их отсутствии - по типу CRM.</li>
+      <li><b>Товары</b> находят допуслугу внутри договора. Договор считается один раз, сумма берётся целиком. Например, ВКИ может входить в договор БФЛ.</li>
+      <li><b>Линия агентов</b> - сделки с прямой связью с агентом CRM; это часть столбцов, а не дополнительные продажи. Клик по точке открывает эти сделки. Служебные карточки «Без агента» и «Агент не найден» агентами не считаются.</li>
+      <li>Встречи фильтруются по собственным филиалу, источнику и консультанту. При отборе по группе, услуге, товару, типу CRM или агенту встречи не ограничиваются, конверсия недоступна. ЗП не рассчитывается при отборе части продаж, кроме выбора менеджера. План отдела остаётся общим.</li>
       <li><b>Поиск по ID / сотруднику</b> - показывает, к какому менеджеру привязана сделка и как она участвует в расчётах.</li>
       <li><b>🖨 Печать отчёта</b> - выгрузка экрана «Статистика» на один лист A4 для руководителя.</li>
       <li><b>Сейчас на сайте</b> - счётчик активных пользователей дашборда.</li>
