@@ -81,6 +81,14 @@ assert.ok(!/daysSince|нет касания|Касание:|COL\.lastContact/.te
 assert.equal(run('allRows.filter(isPaidRow).reduce((s,r)=>s+parseSum(r[COL.sum]),0)'),200000);
 run('openDayModal(3);');assert.match(element('day-modal-sub').textContent,/Сделок: 1/);
 run('printReport();'); // Printing still works without switching to the removed portfolio view.
+for(const [year,month,days] of [[2026,2,28],[2024,2,29],[2026,11,30],[2026,10,31]]){
+ run(`activeYear=${year};activeMonths=new Set([${month}]);renderDailyChart();`);
+ const daily=run('myChartDaily'),ticks=daily.config.options.scales.x.ticks;
+ assert.equal(daily.data.labels.length,days);
+ assert.equal(ticks.callback(0,0),'1','First day stays labelled');
+ assert.equal(ticks.callback(days-1,days-1),String(days),'Last day stays labelled for '+days+'-day months');
+}
+run('activeYear=2026;activeMonths=new Set([10]);render();');
 assert.match(element('day-meetings-wrap').innerHTML,/type\/1044\/details\/12/);
 run('activeYear=2025;activeMonths=new Set([10]);render();');assert.equal(element('m-meet1').textContent,'нет данных');
 const expectedYears=Array.from({length:new Date().getFullYear()-2020},(_,i)=>2021+i);
