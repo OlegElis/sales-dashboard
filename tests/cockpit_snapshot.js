@@ -7,6 +7,7 @@ class Element{
   set innerHTML(v){this._html=v;this.children=[];} get innerHTML(){return this._html||'';}
   appendChild(v){this.children.push(v);return v;} append(...v){v.forEach(x=>this.appendChild(x));}
   replaceChildren(...v){this.children=[];this.append(...v);}
+  showModal(){this.open=true;} close(){this.open=false;}
   addEventListener(){} setAttribute(k,v){this.attrs[k]=v;} getAttribute(k){return this.attrs[k]??null;} removeAttribute(k){delete this.attrs[k];}
   querySelector(){return new Element();} querySelectorAll(){return [];} getContext(){return {};}
   getBoundingClientRect(){return {width:1200,height:800,top:0,bottom:800};}

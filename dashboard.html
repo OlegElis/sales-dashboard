@@ -576,6 +576,18 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-h
 .cockpit .chart-legend{font-size:11px;gap:6px 10px;line-height:1.4;}.cockpit .chart-line-toggle{font-size:11px;}.daily-axis-note{display:block;color:var(--t2);}
 .cockpit .col-charts{grid-column:1/-1;grid-row:3;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;}.cockpit .col-charts>.chart-block{min-width:0;}
 @media(max-width:1100px){.cockpit .daily-panel{min-height:360px;}.cockpit .col-charts{grid-template-columns:1fr;}.ranking-scroll{max-height:none;}.cockpit .rtable{min-width:730px;}}
+
+/* Четыре компактных среза */
+.cockpit-lower{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:stretch;}
+.cockpit-lower>.chart-block{min-width:0;margin:0;padding:12px;}.card-heading{display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin-bottom:8px;}.card-heading .block-title{margin:0;}.card-heading button{font-size:11px;white-space:nowrap;}
+.cockpit-lower .channel-row{gap:4px 7px;font-size:11px;grid-template-columns:53px 1fr 41px 32px;margin-bottom:8px;}.cockpit-lower .channel-track{height:3px;}
+.cockpit .branch-table{font-size:11px;}.cockpit .branch-table th,.cockpit .branch-table td{padding:8px 3px;white-space:nowrap;}.cockpit .branch-table th{font-size:11px;text-transform:none;letter-spacing:0;}.cockpit .branch-table td:nth-child(2),.cockpit .branch-table th:nth-child(2),.cockpit .branch-table td:nth-child(5),.cockpit .branch-table th:nth-child(5){display:none;}
+.cockpit .branch-table td:nth-child(3){background:linear-gradient(to right,var(--bbg) var(--branch-share),transparent var(--branch-share));font-weight:600;}.compact-note{font-size:11px;color:var(--t2);margin-top:8px;}.info-mark{font-size:12px;cursor:help;}
+.cockpit .unit-cards{display:flex;flex-direction:column;gap:0;}.cockpit .unit-card{display:grid;grid-template-columns:minmax(0,1fr) auto 40px;gap:5px;align-items:baseline;text-align:left;border:0;border-bottom:1px solid var(--border);padding:6px 0;background:none;border-radius:0;}.cockpit .unit-card span{font-size:11px;min-width:0;white-space:nowrap;}.cockpit .unit-card strong{font-size:12px;white-space:nowrap;}.cockpit .unit-card .unit-change{font-size:11px;text-align:right;}.cockpit .unit-note{font-size:11px;line-height:1.35;margin-top:6px;}.unit-change:not(.good):not(.bad){color:var(--t2);}
+#mini-month-chart{display:flex;height:162px;align-items:stretch;gap:4px;padding-top:6px;}.mini-month{border:0;background:transparent;display:flex;flex:1;min-width:0;flex-direction:column;justify-content:flex-end;align-items:stretch;cursor:pointer;font:inherit;gap:4px;color:var(--t2);}.mini-column{height:103px;display:flex;align-items:flex-end;}.mini-column i{display:block;width:100%;background:#b5d4f4;border-radius:2px 2px 0 0;min-height:1px;}.mini-month.current .mini-column i{background:var(--text);}.mini-count,.mini-month-name,.mini-year{font-size:11px;line-height:1.15;}.mini-year{height:12px;}.mini-count{font-size:11px;}.mini-month:hover .mini-column i{background:var(--blue);}
+.cockpit-dialog{margin:auto;width:min(1200px,94vw);max-height:90vh;border:1px solid var(--border2);border-radius:14px;padding:18px;background:var(--surface);color:var(--text);box-shadow:0 15px 60px #0003;}.cockpit-dialog::backdrop{background:#1a1a1866;}.dialog-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:16px;}.cockpit-dialog .chart-block{border:0;padding:0;margin:0;}.cockpit-dialog .unit-detail-body{font-size:12px;line-height:1.6;}.cockpit-dialog .unit-detail-body p{margin-bottom:10px;}.cockpit-dialog .unit-detail-body table{width:100%;border-collapse:collapse;}.cockpit-dialog .unit-detail-body td,.cockpit-dialog .unit-detail-body th{padding:7px;border-bottom:1px solid var(--border);text-align:right;}
+@media(max-width:1100px){.cockpit-lower{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:680px){.cockpit-lower{grid-template-columns:1fr;}.cockpit-dialog{max-width:98vw;width:98vw;padding:12px;}}
 </style>
 </head>
 <body class="cockpit">
@@ -878,17 +890,16 @@ function sourceSignature(meta){return JSON.stringify([meta[16],meta[17],String(m
       </div>
     </section>
 
-  <!-- [2,2] Прогресс + Графики -->
-  <div class="col-charts">
-
-    <div class="chart-block" id="branch-summary">
-      <div class="block-title">По филиалам</div>
-      <div id="branch-table"></div>
-      <div style="font-size:10px;color:var(--t3);margin-top:5px;">Выбранные период и менеджеры, без технических сотрудников. Филиал сделки и место встречи учитываются отдельно.</div>
-    </div>
-
+  <div class="cockpit-lower">
     <section class="chart-block" id="channel-summary"><div class="block-title">Конверсия по каналам</div><div class="channel-row"><span data-direction-label="#1"></span><span><span id="m-meet1">-</span> → <span id="m-deal1">-</span></span><strong id="m-conv1"></strong><span id="m-sd1" class="channel-sameday"></span><div class="channel-track"><i id="channel-bar1"></i><b id="channel-plan1"></b></div></div><div class="channel-row"><span data-direction-label="#2"></span><span><span id="m-meet2">-</span> → <span id="m-deal2">-</span></span><strong id="m-conv2"></strong><span id="m-sd2" class="channel-sameday"></span><div class="channel-track"><i id="channel-bar2"></i><b id="channel-plan2"></b></div></div><div class="channel-row"><span data-direction-label="#3"></span><span><span id="m-meet3">-</span> → <span id="m-deal3">-</span></span><strong id="m-conv3"></strong><span id="m-sd3" class="channel-sameday"></span><div class="channel-track"><i id="channel-bar3"></i><b id="channel-plan3"></b></div></div><div class="channel-row"><span data-direction-label="#4"></span><span><span id="m-meet4">-</span> → <span id="m-deal4">-</span></span><strong id="m-conv4"></strong><span id="m-sd4" class="channel-sameday"></span><div class="channel-track"><i id="channel-bar4"></i><b id="channel-plan4"></b></div></div></section>
-    <div class="chart-block">
+<section class="chart-block" id="branch-summary"><div class="block-title" title="Выбранные период и менеджеры, без технических сотрудников. Филиал сделки и место встречи учитываются отдельно.">Филиалы <span class="info-mark">ⓘ</span></div><div id="branch-table"></div><div class="compact-note">Филиал сделки · место встречи</div></section>
+<section class="chart-block acquisition-panel"><div class="card-heading"><span class="block-title">Стоимость привлечения</span><button type="button" class="text-button" onclick="openUnitDetails()">Как считаем</button></div><div id="unit-cost-summary"></div></section>
+<section class="chart-block mini-month-panel"><div class="card-heading"><span class="block-title">Сделки по месяцам</span><button type="button" class="text-button" onclick="openDynamics()">Вся динамика →</button></div><div id="mini-month-chart"></div><div class="compact-note">14 месяцев · тёмный - текущий</div></section>
+  </div>
+
+</div><!-- /page-grid -->
+
+<dialog id="dyn-dialog" class="cockpit-dialog"><div class="dialog-heading"><strong>Вся динамика</strong><button type="button" class="cfg-btn" onclick="document.getElementById('dyn-dialog').close()">Закрыть</button></div><div class="chart-block">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
         <div class="block-title" style="margin-bottom:0;">Динамика по месяцам</div>
         <div style="display:flex;gap:3px;" class="no-print">
@@ -897,18 +908,14 @@ function sourceSignature(meta){return JSON.stringify([meta[16],meta[17],String(m
           <div class="mbtn" id="dynmode-conv" onclick="setChartMode('conversion')">Конверсия</div>
         </div>
       </div>
-      <div id="unit-cost-summary"></div>
       <div class="no-print" id="dyn-year-btns" style="display:flex;gap:3px;flex-wrap:wrap;margin-bottom:4px;"></div>
       <div class="chart-legend" id="dyn-legend"></div>
-      <div style="position:relative;width:100%;height:160px;">
+      <div style="position:relative;width:100%;height:380px;">
         <canvas id="dynChart"></canvas>
       </div>
-    </div>
+    </div></dialog>
+<dialog id="cost-dialog" class="cockpit-dialog"><div class="dialog-heading"><strong>Стоимость привлечения - как считаем</strong><button type="button" class="cfg-btn" onclick="document.getElementById('cost-dialog').close()">Закрыть</button></div><div id="unit-cost-method"><div class="unit-detail-body"></div></div></dialog>
 
-
-  </div><!-- /col-charts -->
-
-</div><!-- /page-grid -->
 
 <script>
 const MOP_COLORS=[
@@ -1085,17 +1092,28 @@ function unitDetails(months){
 function openUnitDetails(key){
   const detail=document.getElementById('unit-cost-method');
   detail.querySelector('.unit-detail-body').innerHTML=unitDetails(key?unitMonths([key]):selectedCostMonths());
-  detail.open=true;
+  document.getElementById('cost-dialog').showModal();
 }
 function renderUnitCosts(){
   const months=selectedCostMonths(),t=unitCombine(months),finance=pulseSnapshot?.finance||{};
   const stamp=finance.read_at?new Date(finance.read_at).toLocaleString('ru-RU',{timeZone:'Asia/Novosibirsk',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
-  const opened=document.getElementById('unit-cost-method')?.open;
-  document.getElementById('unit-cost-summary').innerHTML='<div class="unit-note">Стоимость привлечения · '+htmlText(document.getElementById('period-desc').textContent)+'</div><div class="unit-cards">'+
-    UNIT_METRICS.map(([key,label])=>'<button type="button" class="unit-card" data-unit-card="'+key+'" onclick="openUnitDetails()" title="'+htmlText(t.reason||(key.startsWith('cpmt')&&t.meetingReason)||'Показать расходы и количество')+'"><span>'+label+'</span><strong>'+unitRub(t[key])+'</strong></button>').join('')+'</div>'+
-    '<div class="unit-note">'+htmlText(t.reason||(t.partial?'Текущий месяц предварительный.':''))+(stamp?' Расходы на '+stamp+' НСК, обновляются вручную.':'')+'</div>'+
-    '<details class="unit-method" id="unit-cost-method"'+(opened?' open':'')+'><summary>Как считаем и расходы по месяцам</summary><div class="unit-detail-body">'+unitDetails(months)+'</div></details>';
+  let previous=null;
+  if(activeMonths.size===1){const m=[...activeMonths][0],date=new Date(activeYear,m-2,1);previous=unitMonths([date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')])[0];}
+  const shortLabels={cpo:'CPO - сделка',cpoBfl:'CPO БФЛ',cpmt:'CPMT - встреча',cpoFot:'CPO без рекламы',cpoFotBfl:'CPO БФЛ без рекламы',cpmtFot:'Встреча: ФОТ КО + ОМ'};
+  const delta=key=>{if(t[key]===null||!previous||!(previous[key]>0))return '<span class="unit-change">-</span>';const d=(t[key]/previous[key]-1)*100;return `<span class="unit-change ${d<=0?'good':'bad'}" title="К прошлому полному месяцу ${previous.key}; текущий месяц предварительный">${d>0?'+':''}${Math.round(d)}%</span>`;};
+  document.getElementById('unit-cost-summary').innerHTML='<div class="unit-cards">'+
+    UNIT_METRICS.map(([key,label])=>'<button type="button" class="unit-card" data-unit-card="'+key+'" onclick="openUnitDetails()" title="'+htmlText(label+'. '+(t.reason||(key.startsWith('cpmt')&&t.meetingReason)||'Показать расходы и количество'))+'"><span>'+shortLabels[key]+'</span><strong>'+unitRub(t[key])+'</strong>'+delta(key)+'</button>').join('')+'</div>'+
+    '<div class="unit-note" title="'+htmlText(t.reason||'Расходы на '+stamp+' НСК, обновляются вручную.')+'">'+htmlText(t.reason||(t.partial?'Текущий месяц предварительный':'Расходы по ОПиУ'))+'</div>';
+
 }
+function openDynamics(){document.getElementById('dyn-dialog').showModal();renderChart();requestAnimationFrame(()=>myChart?.resize());}
+function renderMiniDeals(){
+  const counts={};filteredStatRows().forEach(r=>{if(!isPaidRow(r)||isTechMop(r[COL.responsible])||(activeMop&&r[COL.responsible]!==activeMop))return;const d=parseDate(r[COL.datePaid]);if(!d)return;const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');counts[k]=(counts[k]||0)+1;});
+  const now=new Date(),months=Array.from({length:14},(_,i)=>{const d=new Date(now.getFullYear(),now.getMonth()-13+i,1);return {y:d.getFullYear(),m:d.getMonth()+1,key:d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};}),max=Math.max(1,...months.map(m=>counts[m.key]||0));
+  document.getElementById('mini-month-chart').innerHTML=months.map(({y,m,key})=>`<button type="button" class="mini-month${y===now.getFullYear()&&m===now.getMonth()+1?' current':''}" title="${MONTHS_RU[m-1]} ${y}: ${counts[key]||0} сделок" onclick="openPeriodModal('${MONTHS_RU[m-1]} ${y}',${y},${m},null)"><span class="mini-count">${counts[key]||0}</span><span class="mini-column"><i style="height:${(counts[key]||0)/max*100}%"></i></span><span class="mini-month-name">${MONTHS_RU[m-1].slice(0,1)}</span><span class="mini-year">${m===1||key===months[0].key?String(y).slice(2):''}</span></button>`).join('');
+}
+document.addEventListener('click',event=>{if(event.target?.classList?.contains('cockpit-dialog')){const box=event.target.getBoundingClientRect();if(event.clientX<box.left||event.clientX>box.right||event.clientY<box.top||event.clientY>box.bottom)event.target.close();}});
+
 function unitCostDatasets(keys){
   if(unitSegmented()||!pulseSnapshot?.finance?.months)return [];
   const months=new Map(unitMonths(keys).map(p=>[p.key,p]));
@@ -1578,7 +1596,7 @@ function branchSummary(deals,meetings){
 function renderBranchSummary(deals,meetings,available){
   const rows=branchSummary(deals,meetings);
   const total=rows.reduce((v,b)=>({label:'Итого',deals:v.deals+b.deals,sum:v.sum+b.sum,meetings:v.meetings+b.meetings}),{deals:0,sum:0,meetings:0});
-  const row=b=>`<tr><td>${b.label}</td><td>${available?fmt(b.meetings):'нет данных'}</td><td>${fmt(b.deals)}</td><td title="${fmt(b.sum)} ₽">${fmtM(b.sum)}</td><td title="${b.deals?fmt(b.sum/b.deals)+' ₽':'Нет сделок'}">${b.deals?fmtK(b.sum/b.deals):'-'}</td><td>${convText(conversionValue(b.deals,b.meetings,available&&!salesOnlyFilter()))}</td></tr>`;
+  const row=b=>`<tr style="--branch-share:${total.deals?b.deals/total.deals*100:0}%" title="${htmlText(b.label)}: ${available?fmt(b.meetings):'нет данных'} встреч; ${fmt(b.deals)} сделок; ${fmt(b.sum)} ₽; средний чек ${b.deals?fmt(b.sum/b.deals)+' ₽':'-'}"><td>${b.label}</td><td>${available?fmt(b.meetings):'нет данных'}</td><td>${fmt(b.deals)}</td><td title="${fmt(b.sum)} ₽">${fmtM(b.sum)}</td><td title="${b.deals?fmt(b.sum/b.deals)+' ₽':'Нет сделок'}">${b.deals?fmtK(b.sum/b.deals):'-'}</td><td>${convText(conversionValue(b.deals,b.meetings,available&&!salesOnlyFilter()))}</td></tr>`;
   document.getElementById('branch-table').innerHTML=`<table class="branch-table"><thead><tr><th>Филиал</th><th>Проведено</th><th>Сделки</th><th>Сумма, ₽</th><th>Ср. чек, ₽</th><th>Конверсия</th></tr></thead><tbody>${rows.map(row).join('')}</tbody><tfoot>${row(total)}</tfoot></table>`;
 }
 
@@ -1875,6 +1893,11 @@ function render({preserveMops=false}={}){
     document.getElementById('m-sd'+i).textContent=sdDir[i]>0?' ⚡'+sdDir[i]:'';
     const convI=meetDir[i]>0?Math.round(dealDir[i]/meetDir[i]*100):0;
     const convEl=document.getElementById('m-conv'+i);
+    const plan=i===1?PLAN.conv1:PLAN.conv24,available=meetingCoverage&&!salesOnlyFilter()&&meetDir[i]>0;
+    document.getElementById('channel-bar'+i).style.width=(available?Math.min(100,convI):0)+'%';
+    document.getElementById('channel-bar'+i).style.background=available&&convI>=plan?'var(--green)':available&&convI>=(i===1?15:45)?'var(--amber)':'var(--red)';
+    document.getElementById('channel-plan'+i).style.left=Math.min(100,plan)+'%';
+    document.getElementById('channel-plan'+i).title='План '+plan+'%';
     if(meetingCoverage&&!salesOnlyFilter()&&meetDir[i]>0){
       const cls=conversionClass(convI,i===1?PLAN.conv1:PLAN.conv24,i===1?15:45);
       convEl.textContent=convI+'%';
@@ -2069,6 +2092,7 @@ function buildChartYearBtns(){
 
 function renderChart(){
   renderUnitCosts();
+  renderMiniDeals();
   if(chartMode==='conversion')renderDynConversion();
   else renderDynVolume();
   renderDailyChart();

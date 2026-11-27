@@ -6,6 +6,7 @@ assert.doesNotMatch(html,/vtab-portfolio|id="portfolio-section"|function renderP
 class Element {
   constructor(){this.style={};this.dataset={};this.children=[];this.value='';this.textContent='';this.innerHTML='';this.classList={add(){},remove(){},toggle(){},contains(){return false;}};}
   appendChild(el){this.children.push(el);return el;}
+  showModal(){this.open=true;} close(){this.open=false;}
   addEventListener(){} setAttribute(){} removeAttribute(){}
   querySelector(){return new Element();} querySelectorAll(){return [];}
   getContext(){return {};} getBoundingClientRect(){return {width:1200,height:800,top:0,bottom:800};}
