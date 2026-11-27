@@ -182,6 +182,89 @@ assert.match(element('day-modal-sub').textContent,/Сделок: 2/);
 run('toggleAgentLine();');assert.equal(run('myChart.data.datasets.some(d=>d.label==="С агентом")'),false);
 run('toggleAgentLine();activeMonths=new Set([10]);render();');
 assert.equal(run('allRows.filter(r=>r._kind==="portfolio").length'),1,'Filters do not reclassify portfolio');
+// Every rendered line has a reversible legend control; toggles only affect charts.
+const chartData=name=>JSON.parse(JSON.stringify(run(`${name}.data.datasets`)));
+const originalMonthly=chartData('myChart'),originalDaily=chartData('myChartDaily');
+const originalTotals=[element('m-deals').textContent,element('m-sum').textContent,element('m-fot').textContent];
+for(const [chart,legend] of [['myChart','dyn-legend'],['myChartDaily','daily-legend']]){
+ for(const line of chartData(chart).filter(d=>d.type==='line')){
+  const label=JSON.stringify(line.label),dataBefore=chartData(chart);
+  assert.ok(element(legend).innerHTML.includes(run(`htmlText(JSON.stringify(${label}))`)),'Legend controls '+line.label);
+  run(`toggleChartLine(${label});`);
+  assert.ok(!chartData(chart).some(d=>d.label===line.label),'Hide '+line.label);
+  assert.match(element(legend).innerHTML,/aria-pressed="false"/,'Hidden line remains available in legend');
+  run(`toggleChartLine(${label});`);
+  assert.deepEqual(chartData(chart),dataBefore,'Restore '+line.label);
+ }
+}
+run('toggleChartLine("Ср. чек");toggleChartLine("План");activeMonths.clear();render();');
+assert.ok(!chartData('myChart').some(d=>d.label==='Ср. чек'));
+assert.ok(!chartData('myChartDaily').some(d=>d.label==='План'),'Year view retains daily visibility');
+assert.equal(run('myChart.config.options.scales.y2.display'),false,'Unused average-check scale hides');
+run('segmentFilters.products.add("ВКИ");applySegmentFilters();');
+assert.ok(!chartData('myChartDaily').some(d=>d.label==='План'),'Filters retain line visibility');
+run('resetSegmentFilters();activeMonths=new Set([10]);toggleChartLine("Ср. чек");toggleChartLine("План");render();');
+assert.deepEqual(chartData('myChart'),originalMonthly);
+assert.deepEqual(chartData('myChartDaily'),originalDaily);
+assert.deepEqual([element('m-deals').textContent,element('m-sum').textContent,element('m-fot').textContent],originalTotals);
+run('setChartMode("conversion");');
+const conversionLines=chartData('myChart');
+for(const line of conversionLines)run(`toggleChartLine(${JSON.stringify(line.label)});`);
+assert.equal(chartData('myChart').length,0,'All conversion lines can be hidden');
+run('setChartMode("volume");setChartMode("conversion");');
+assert.equal(chartData('myChart').length,0,'Mode switches preserve hidden conversion lines');
+for(const line of conversionLines)run(`toggleChartLine(${JSON.stringify(line.label)});`);
+assert.deepEqual(chartData('myChart'),conversionLines);
+run('setChartMode("volume");');
+for(const line of originalDaily.filter(d=>d.type==='line'))run(`toggleChartLine(${JSON.stringify(line.label)});`);
+assert.ok(chartData('myChartDaily').every(d=>d.type==='bar'),'All daily lines can be hidden, bars remain');
+assert.equal(run('myChartDaily.config.options.scales.y2.display'),false,'Empty cumulative scale hides');
+run('activeMonths.clear();render();');
+assert.ok(chartData('myChartDaily').every(d=>d.type==='bar'),'All yearly daily lines stay hidden');
+for(const line of originalDaily.filter(d=>d.type==='line'))run(`toggleChartLine(${JSON.stringify(line.label)});`);
+run('activeMonths=new Set([10]);render();');
+assert.deepEqual(chartData('myChartDaily'),originalDaily);
+console.log('Chart lines: all legend toggles, reversible datasets, period/filter/mode persistence, hidden axes and unchanged totals passed');
+assert.equal(run('myChart.data.datasets.find(d=>d.label==="С агентом").borderColor'),'#00838f');
+assert.equal(run('myChartDaily.data.datasets.find(d=>d.label==="С агентом").borderColor'),'#00838f');
+assert.notEqual(run('myChart.data.datasets.find(d=>d.label==="С агентом").borderColor'),run('myChart.data.datasets.find(d=>d.label==="Ср. конверсия").borderColor'));
+// Acquisition costs use the same whole-direction numerators and denominators as the big Pulse.
+const costsInput=ctx.input;
+ctx.costFinance={version:1,currency:'RUB',grain:'month',read_at:'2026-11-26T15:46:01Z',from:'2026-09',to:'2026-11',months:{
+ '2026-09':{cpo:10000,cpoFot:10000,meetFot:10000},'2026-10':{cpo:90000,cpoFot:60000,meetFot:30000},'2026-11':{cpo:0,cpoFot:0,meetFot:0}}};
+ctx.input=withMeta([...costsInput.filter(r=>r[0]!=='meta'),row('meeting',15,{technical:1,source:'OP',manager:'Технический',manager_id:'9'}),row('meeting',16,{source:'AVR'})]);
+ctx.input.at(-1).length=28;ctx.input.at(-1)[27]=JSON.stringify(ctx.costFinance);
+run('allRows=adaptPulseRows(input);activeYear=2026;activeMonths=new Set([10]);activeDay=null;render();');
+assert.deepEqual(Array.from(run('(()=>{const p=unitMonths(["2026-10"])[0];return [p.n,p.bfl,p.conducted,...UNIT_METRICS.map(([k])=>p[k])];})()')),[4,2,3,225,450,300,150,300,100]);
+assert.equal(run('unitCombine(unitMonths(["2026-09","2026-10"])).cpo'),250,'Ratio of total costs and total deals, not average of monthly prices');
+assert.equal(run('unitMonths(["2026-09"])[0].cpo'),null,'No sales denominator');
+assert.equal(run('unitMonths(["2025-10"])[0].cpo'),null,'Missing expense month is not zero');
+assert.equal(run('unitMonths(["2025-10"])[0].conducted'),null,'Old meeting history is unavailable');
+assert.equal(run('unitMonths(["2026-10"],{segmented:true})[0].cpo'),null);
+assert.equal(run('unitMonths(["2026-10"],{day:1})[0].n'),0);
+assert.equal(run('unitMonths(["2026-10"],{day:1})[0].costs'),null,'Partial past month has no allocated expenses');
+assert.equal(run('unitMonths(["2026-11"],{day:27})[0].costs.cpo'),0,'Current month through CRM cutoff is allowed');
+assert.equal(run('unitMonths(["2026-11"],{day:26})[0].costs'),null);
+assert.equal(run('unitMonths(["2026-12"])[0].costs'),null,'Future expenses are not actual costs');
+assert.equal(run('unitPrices({n:2,bfl:1,conducted:1,costs:{cpo:0,cpoFot:0,meetFot:0}}).cpo'),0);
+assert.equal(run('unitPrices({n:2,bfl:1,conducted:1,costs:{cpo:-1000,cpoFot:0,meetFot:0}}).cpo'),-5,'Expense refunds retain their sign');
+assert.ok(run('parseFinancePayload("bad").error'));
+assert.ok(run('parseFinancePayload(JSON.stringify({...costFinance,currency:"USD"})).error'));
+assert.equal((element('unit-cost-summary').innerHTML.match(/data-unit-card=/g)||[]).length,6);
+for(const mode of ['cpo','fot','meetings']){
+ run(`setCostMode(${JSON.stringify(mode)});`);
+ const datasets=chartData('myChart').filter(d=>d.unitCost);
+ assert.equal(datasets.length,2);
+ assert.ok(datasets.every(d=>d.yAxisID==='yCost'&&d.spanGaps===false));
+ for(const line of datasets){run(`toggleChartLine(${JSON.stringify(line.label)});`);assert.ok(!chartData('myChart').some(d=>d.label===line.label));run(`toggleChartLine(${JSON.stringify(line.label)});`);}
+ assert.ok(!chartData('myChartDaily').some(d=>d.unitCost),'No daily allocation of monthly costs');
+}
+run('toggleCostLines();');assert.ok(!chartData('myChart').some(d=>d.unitCost));
+run('toggleCostLines();setCostMode("cpo");segmentFilters.managers.add("1");applySegmentFilters();');
+assert.ok(!chartData('myChart').some(d=>d.unitCost));
+assert.equal(run('unitCombine(selectedCostMonths()).cpo'),null);
+ctx.input=costsInput;run('allRows=adaptPulseRows(input);resetSegmentFilters();');
+console.log('Acquisition costs: six metrics, weighted totals, technical BFL meetings, missing/partial/future data, refunds and independent lines passed');
 console.log('Filters: product OR / dimension AND, canonical BFL, own meeting fields, unavailable conversion/payroll, agent selection, stacked totals and clickable agent line passed');
 if(process.env.PULSE_FEED){
  const feed=JSON.parse(fs.readFileSync(process.env.PULSE_FEED,'utf8'));ctx.input=feed.rows.map(r=>r.map(String));
@@ -194,6 +277,25 @@ if(process.env.PULSE_FEED){
  assert.match(element('branch-table').innerHTML,/<td>Ватутина<\/td><td>188<\/td><td>52<\/td>/);
  assert.match(element('branch-table').innerHTML,/<td>Линейная<\/td><td>205<\/td><td>72<\/td>/);
  assert.match(element('branch-table').innerHTML,/<td>Онлайн<\/td><td>8<\/td><td>5<\/td>/);
+ if(process.env.PULSE_CORE){
+   const big=require(process.env.PULSE_CORE),finance=JSON.parse(feed.rows.find(r=>r[0]==='meta')[27]);
+   const canonical={meta:{today:feed.rows.find(r=>r[0]==='meta')[3],meetings_from:feed.rows.find(r=>r[0]==='meta')[17]},
+     deals:feed.rows.filter(r=>r[0]==='deal').map(r=>({date:r[3],sum:r[4],group:r[9]})),
+     meetings:feed.rows.filter(r=>r[0]==='meeting').map(r=>({date:r[3],source:r[7],conducted:true})),
+     finance:{...finance,months:Object.fromEntries(Object.entries(finance.months).map(([k,v])=>[k,{...v,cpf:0,marketing:0,revenue:0}]))}};
+   const keys=Object.keys(feed.report.months).filter(k=>k<=canonical.meta.today.slice(0,7));
+   for(const key of keys){
+     const [year,month]=key.split('-').map(Number),end=key===canonical.meta.today.slice(0,7)?canonical.meta.today:key+'-'+String(new Date(year,month,0).getDate()).padStart(2,'0');
+     const expected=big.unitEconomics(canonical,{from:key+'-01',to:end}).total;
+     const actual=run(`unitMonths([${JSON.stringify(key)}],{segmented:false})[0]`);
+     for(const metric of ['n','bfl','conducted','cpo','cpoBfl','cpmt','cpoFot','cpoFotBfl','cpmtFot'])assert.equal(actual[metric],expected[metric],'Big Pulse parity '+key+' '+metric);
+   }
+   const ytd=big.unitEconomics(canonical,{from:'2026-01-01',to:canonical.meta.today}).total;
+   const ours=run('unitCombine(unitMonths(Array.from({length:Number(pulseSnapshot.date.slice(5,7))},(_,i)=>"2026-"+String(i+1).padStart(2,"0")),{segmented:false}))');
+   for(const key of ['cpo','cpoBfl','cpmt','cpoFot','cpoFotBfl','cpmtFot'])assert.equal(ours[key],ytd[key],'Big Pulse YTD '+key);
+   console.log('All six acquisition costs match big Pulse for '+keys.length+' months and year to date');
+   console.log('October costs:',JSON.stringify(run('unitMonths(["2026-10"],{segmented:false})[0]')));
+ }
  const totals={};for(const r of feed.rows){if(!['deal','meeting','portfolio'].includes(r[0]))continue;totals[r[0]]=(totals[r[0]]||0)+1;}
  assert.equal(run('allRows.length'),Object.values(totals).reduce((a,b)=>a+b,0));
  assert.equal(run('allRows.filter(r=>r._kind==="portfolio").length'),totals.portfolio);
