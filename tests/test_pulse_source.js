@@ -14,13 +14,15 @@ const elements=new Map();const element=id=>{if(!elements.has(id))elements.set(id
 const domReady=[],documentClicks=[];
 const document={getElementById:element,createElement:()=>new Element(),querySelectorAll:()=>[],querySelector:()=>new Element(),addEventListener(event,handler,capture){if(event==='DOMContentLoaded')domReady.push(handler);if(event==='click')documentClicks.push({handler,capture});},body:new Element()};
 const Chart=function(el,config){this.config=config;this.data=config.data;this.destroy=()=>{};this.update=()=>{};this.resize=()=>{};};
-const ctx={document,window:{addEventListener(){},devicePixelRatio:1},Chart,localStorage:{getItem(){return null;},setItem(){}},setTimeout(){},requestAnimationFrame(){},console};
+const intervals=[];
+const ctx={document,window:{addEventListener(){},devicePixelRatio:1},Chart,localStorage:{getItem(){return null;},setItem(){}},setTimeout(){},setInterval(fn,ms){intervals.push({fn,ms});},requestAnimationFrame(){},console};
 vm.createContext(ctx);
 const scripts=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
 for(const script of scripts)new vm.Script(script);
 vm.runInContext(scripts.find(s=>s.includes('const SHEET_ID')),ctx);
 vm.runInContext(scripts.find(s=>s.includes('function renderDynVolume')).replace(/\ninit\(\);\s*$/,''),ctx);
 const run=code=>vm.runInContext(code,ctx);
+assert.equal(run('activeMop'),null,'First load has no isolated manager before init reads its previous state');
 // Capture runs before a checkbox change can replace the filter's DOM nodes.
 const outsideClick=documentClicks.find(x=>x.handler.name==='closeSegmentFiltersOutside');
 assert.ok(outsideClick,'Filter menus register outside-click dismissal');
@@ -140,6 +142,16 @@ ctx.input=withMeta([
 ]);
 run('allRows=adaptPulseRows(input);activeYear=2026;activeMonths=new Set([10]);activeDay=null;chartYears.clear();activeMop=null;render();');
 assert.equal(run('extendedFeed()'),true);
+ctx.input[0][27]='';ctx.input[0][28]='Тестов <тест>';
+run('allRows=adaptPulseRows(input);openDayModal(3);');
+assert.equal(run('allRows[0][COL.clientName]'),'Тестов <тест>');
+assert.match(element('day-deals-wrap').innerHTML,/Тестов &lt;тест&gt;/);
+assert.match(element('day-deals-wrap').innerHTML,/С агентом/);
+assert.match(element('day-deals-wrap').innerHTML,/Без агента/);
+assert.match(run('agentBadge(allRows[0])'),/Агент А/);
+assert.equal(run('agentBadge(allRows.find(r=>r._kind==="meeting"))'),'');
+assert.equal(run('allRows[1][COL.clientName]'),'Сделка 102');
+assert.match(run('buildIdCard(allRows[0])'),/Тестов &lt;тест&gt;/);
 const bad=JSON.parse(JSON.stringify(ctx.input));bad[0][24]='not json';ctx.bad=bad;
 assert.throws(()=>run('adaptPulseRows(bad)'),/товар/);
 run('allRows=adaptPulseRows(input);');
@@ -360,3 +372,32 @@ if(process.env.PULSE_FEED){
  console.log('Live snapshot:',JSON.stringify({counts:totals,october:{deals:129,sum:23388000,meetings:401,byDirection:[305,42,31,23]}}));
 }
 console.log('Pulse source: separate events, missing deal, no double count, own source/manager, technical staff, month coverage, UI totals, links, portfolio and partial-feed rejection passed');
+
+(async()=>{
+  assert.ok(intervals.some(v=>v.ms===300000),'Public source is checked every five minutes');
+  const makeCsv=rows=>[headers,...rows].map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');
+  const initial=withMeta([row('deal',1),row('deal',2,{manager:'Второй Сотрудник',manager_id:'2'})]);
+  ctx.input=initial;
+  run('allRows=adaptPulseRows(input);allMops=["Тестовый Сотрудник","Второй Сотрудник"];periodMops=[...allMops];selectedMops=new Set(["Тестовый Сотрудник"]);activeMop="Тестовый Сотрудник";activeYear=2026;activeMonths=new Set([10]);chartYears=new Set([2025,2026]);');
+  document.querySelector=()=>null;
+  let calls=0;
+  ctx.fetch=async()=>{calls++;return {ok:true,text:async()=>makeCsv([initial.at(-1)])};};
+  await run('checkForSourceUpdate()');
+  assert.equal(calls,1,'Unchanged metadata does not download all records');
+  const fresh=initial.map(r=>{r=[...r];r[16]='27.11.2026 18:00:00 (UTC+3)';return r;});
+  ctx.fetch=async url=>{calls++;return {ok:true,text:async()=>makeCsv(url.includes('&tq=')?[fresh.at(-1)]:fresh)};};
+  await run('checkForSourceUpdate()');
+  assert.equal(calls,3,'Changed metadata fetches one complete snapshot');
+  assert.equal(run('pulseSnapshot.stamp'),'27.11.2026 18:00:00 (UTC+3)');
+  assert.deepEqual(Array.from(run('selectedMops')),['Тестовый Сотрудник']);
+  assert.equal(run('activeMop'),'Тестовый Сотрудник');
+  assert.deepEqual(Array.from(run('activeMonths')),[10]);
+  assert.deepEqual(Array.from(run('chartYears')),[2025,2026]);
+  const count=run('allRows.length');
+  ctx.fetch=async()=>{throw Error('offline');};
+  await run('checkForSourceUpdate()');
+  assert.equal(run('allRows.length'),count,'A failed check preserves the previous data');
+  assert.match(element('stxt').textContent,/прежний срез/);
+  document.querySelector=()=>new Element();
+  console.log('Automatic source check: metadata only, refreshed snapshot, preserved selections and safe offline state passed');
+})().catch(error=>{console.error(error);process.exitCode=1;});

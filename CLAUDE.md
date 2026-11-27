@@ -41,7 +41,7 @@ Future pushes require a new explicit request.
 The new typed feed is documented in DATA_SOURCE.md. `deal` rows carry accepted
 sales, `meeting` rows carry conducted smart-process meetings, and `portfolio`
 rows carry current sales stages independently. `meta` validates snapshot count
-and version. No client names or contract numbers enter this source.
+and version. Only primary-contact surnames are separately approved in AC; no first names, patronymics, phones or contract numbers.
 
 The adapter preserves internal COL slots: datePaid only for sales, dateCreated
 only for conducted meetings. Employee and source belong to each event; meeting
@@ -69,7 +69,7 @@ source and employee. Conversion may exceed 100%. Single-month manager ranking
 and salary use the existing current + two previous months window. Multi-month
 selections use the selected period. Totals are ratios of sums.
 
-Meetings are available from January 2026. Older periods show no data; salary is
+Meetings are available from April 2025. Older periods show no data; salary is
 not calculated when any month of its three-month denominator is unavailable.
 Missing denominators display a dash. Salary coefficients and calcZP are unchanged.
 
@@ -94,8 +94,8 @@ Uses **Chart.js 4.4.1** (CDN). Two charts:
 
 ## Current status
 
-See HANDOFF.md. The approved new sheet is a verified snapshot; automatic upload
-is not enabled yet. Local preview skips Firebase presence/settings writes.
+See HANDOFF.md. Automatic upload follows each verified local refresh.
+Local preview skips Firebase presence/settings writes.
 Oleg accepted this copy and approved release on 27.11.2026. Verify all remote
 files and the actual Pages response after pushing; automatic uploads are separate.
 
