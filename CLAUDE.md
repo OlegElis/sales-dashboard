@@ -76,15 +76,23 @@ Missing denominators display a dash. Salary coefficients and calcZP are unchange
 ### Views
 
 Only **Статистика** remains, with `#page-grid` (2-column CSS grid).
-All eight segment filters sit in the top toolbar beside its label and actions.
+The local cockpit branch places all eight segment filters in one header panel.
+Selected values are removable chips. Year and multi-month selection use dropdowns.
+Five tiles, manager ranking with the daily chart, and four compact lower cards
+fit the November snapshot at 1440x900 and 1920x1080. At <=1100px the layout stacks.
 The portfolio section and view switching were removed at Oleg's request.
-The existing calendar remains in its prior position.
+The day strip retains its original cutoff behavior. See COCKPIT.md for acceptance.
 
 ### Charts
 
 Uses **Chart.js 4.4.1** (CDN). Two charts:
-- `dynChart` — bar+line combo, monthly dynamics (deals count, avg check, total sum)
-- `dailyChart` — bar+line combo, daily cumulative fact vs forecast vs plan. Clicking a bar opens the day modal.
+- `dynChart`: monthly dynamics in a dialog. Deals / sum / average / conversion /
+  cost each have one Y scale with explicit units. `monthlyViewConfig` selects
+  presentation from unchanged aggregates. Mode persists in `opora_dyn_mode_v1`;
+  default deals, last 12 calendar months. Years allow multi-selection.
+- `dailyChart`: daily counts and cumulative fact / forecast / plan. Clicking a
+  bar opens the day modal. Agents are initially hidden, available in the legend.
+The 14-month miniature uses HTML bars and opens the existing month list.
 
 ### Modals
 
@@ -103,6 +111,7 @@ Validation:
 
 ```bash
 node tests/test_pulse_source.js
+node tests/cockpit_snapshot.js
 git diff --check
 ```
 
