@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const html=fs.readFileSync('dashboard.html','utf8');
 assert.equal((html.match(/id="segment-filters"/g)||[]).length,1);
-assert.match(html,/<div class="view-tabs no-print">\s*<span[^>]*>Статистика<\/span>\s*<div class="segment-filters" id="segment-filters"[^>]*><\/div>\s*<div class="view-actions">/);
+assert.ok(/<details class="cockpit-menu" id="filter-panel">[\s\S]*?<div class="segment-filters" id="segment-filters"/.test(html), "All filters share the header panel");
 assert.doesNotMatch(html,/vtab-portfolio|id="portfolio-section"|function renderPortfolio|function switchView/);
 class Element {
   constructor(){this.style={};this.dataset={};this.children=[];this.value='';this.textContent='';this.innerHTML='';this.classList={add(){},remove(){},toggle(){},contains(){return false;}};}

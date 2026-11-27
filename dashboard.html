@@ -490,9 +490,53 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-h
   /* Заголовок секции «Прогресс к плану» и т.п. читаемы */
   .block-title{color:#444 !important;}
 }
+
+/* Compact statistics: same controls and calculations, new arrangement. */
+.cockpit{--t3:#66655f;--t2:#595852;padding:14px 18px;font-size:12px;font-variant-numeric:tabular-nums;}
+.cockpit-header{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:0 0 10px;padding:0 0 10px;border-bottom:1px solid var(--border2);position:relative;z-index:50;}
+.cockpit-brand{display:flex;align-items:center;gap:10px;min-width:0;}
+.cockpit-brand svg{flex:none;}
+.cockpit .hdr-title{font-size:18px;line-height:1.25;white-space:nowrap;}
+.cockpit .hdr-title span{font-weight:400;}
+.cockpit-subtitle,.cockpit-source{font-size:11px;color:var(--t2);line-height:1.45;}
+.cockpit-source{display:flex;align-items:center;gap:5px;flex-wrap:wrap;}
+.cockpit-source #stxt{display:none;}.cockpit-source:has(.error) #stxt{display:inline;color:var(--red);}
+.cockpit-controls{display:flex;align-items:center;justify-content:flex-end;gap:5px;min-width:0;}
+.cockpit-controls button,.cockpit-menu summary{min-height:32px;font-size:12px;}
+.cockpit-menu{position:relative;}
+.cockpit-menu>summary{cursor:pointer;list-style:none;white-space:nowrap;border:1px solid var(--border2);border-radius:8px;padding:7px 10px;background:var(--surface);}
+.cockpit-menu>summary::-webkit-details-marker{display:none;}
+.cockpit-menu>summary::after{content:'⌄';margin-left:7px;color:var(--t2);}
+.cockpit-menu[open]>summary{background:var(--bbg);border-color:#a4bed8;}
+.period-menu,.filter-panel-body{position:absolute;top:calc(100% + 7px);right:0;background:white;border:1px solid var(--border2);border-radius:10px;box-shadow:0 10px 30px #0002;padding:12px;z-index:60;}
+.period-menu{width:265px;}.period-menu .month-btns{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;}.period-menu small{display:block;margin-top:9px;font-size:11px;color:var(--t2);}.period-menu #all-months{width:100%;margin-bottom:7px;}
+.filter-panel-body{width:650px;max-width:calc(100vw - 36px);}
+.cockpit .segment-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;}
+.cockpit .segment-filters summary{font-size:12px;}
+.cockpit .segment-options{z-index:65;max-width:calc(100vw - 60px);}
+.cockpit .segment-filters details:nth-child(4n) .segment-options{left:auto;right:0;}
+.cockpit-search{display:flex;align-items:center;}
+.cockpit-search input{width:135px;min-width:0;height:32px;padding:6px 9px;border:1px solid var(--border2);border-radius:8px 0 0 8px;font:inherit;background:white;}
+.cockpit-search button{border-radius:0 8px 8px 0;border-left:0;}
+.cockpit-controls .status-pill{padding:6px 8px;}
+.selected-filter-chips{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px;}.selected-filter-chips:empty{display:none;}
+.selected-filter-chips button{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:var(--bbg);color:#174e85;border:1px solid #bed3e7;border-radius:6px;padding:5px 8px;font:inherit;cursor:pointer;}
+.cockpit .segment-note{margin:0 0 8px;}
+.cockpit-days{margin:0 0 10px;padding:0;border:0;align-items:center;gap:10px;min-height:36px;}
+.cockpit-days .day-btns{flex:1;min-width:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;}
+.cockpit-days .day-btns>div{min-width:0;}
+.cockpit-days .dbtn{width:100%;min-width:0;height:36px;justify-content:center;padding:3px 1px;}
+.cockpit-days .dbtn-num{font-size:12px;}.cockpit-days .dbtn-dow{font-size:11px;opacity:1;}.cockpit-days .dbtn-today-mark{display:none;}
+.cockpit-days .dbtn.today{box-shadow:inset 0 0 0 1px #185fa5;}
+.cockpit-days #whole-month{font-size:11px;padding:7px 11px;white-space:nowrap;flex:none;}
+.cockpit-days:has(.day-btns:empty){min-height:0;margin:0;}.cockpit-days:has(.day-btns:empty) #whole-month{display:none;}
+.cockpit button:disabled{opacity:.5;cursor:default;}
+@media(max-width:1100px){.cockpit-header{flex-wrap:wrap;}.cockpit-controls{justify-content:flex-start;flex-wrap:wrap;}.cockpit .page-grid{display:flex;flex-direction:column;}.cockpit .hdr-title{font-size:17px;white-space:normal;}.cockpit-days{overflow:auto;padding:2px 2px 4px;}.cockpit-days .day-btns{min-width:920px;}}
+@media(max-width:680px){.cockpit{padding:12px;}.filter-panel-body{position:fixed;top:120px;left:12px;right:12px;width:auto;max-width:none;}.cockpit .segment-filters{grid-template-columns:repeat(2,minmax(0,1fr));}.cockpit .segment-options{position:fixed;left:16px!important;right:16px!important;top:220px;width:auto;max-width:none;}.cockpit-controls{gap:5px;}.cockpit-search input{width:135px;}}
+
 </style>
 </head>
-<body>
+<body class="cockpit">
 
 <!-- LOGIN SCREEN -->
 <div id="login-screen">
@@ -714,57 +758,27 @@ function adaptPulseRows(input){
 function sourceSignature(meta){return JSON.stringify([meta[16],meta[17],String(meta[20]),meta[27]||'']);}
 </script>
 
-<div class="hdr">
-  <div class="hdr-breadcrumb">
-    <span>УПР.Финансы</span>
-    <span class="hdr-breadcrumb-sep">|</span>
-    <span>БФЛ - Банкротство физических лиц</span>
-  </div>
-  <div class="hdr-bottom">
-    <div style="display:flex;align-items:center;gap:12px;">
-      <svg width="64" height="28" viewBox="0 0 64 28" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Логотип пульс">
-        <polyline points="0,14 10,14 14,4 18,24 22,8 26,18 30,14 36,14 40,3 44,25 48,10 52,18 56,14 64,14" stroke="#A32D2D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-      </svg>
-      <div>
-        <div class="hdr-title">Пульс отдела продаж <span>(ГК ОПОРА)</span></div>
-        <div style="font-size:11px;color:var(--t3);margin-top:3px;letter-spacing:.01em;">
-          Руководитель: <span style="color:var(--t2);font-weight:500;">Кривчикова Мария Ивановна</span>
-        </div>
-      </div>
-    </div>
-    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
-      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
-        <div class="status-pill"><div class="dot loading" id="sdot"></div><span id="stxt">Загрузка...</span></div>
-        <div class="status-pill no-print" id="online-pill" style="display:none;"><div class="dot" style="background:var(--green)"></div><span>Сейчас на сайте: <b id="online-count">0</b></span></div>
-      </div>
-      <div style="font-size:10px;color:var(--t3);" id="supd"></div>
+<header class="hdr cockpit-header">
+  <div class="cockpit-brand">
+    <svg width="48" height="28" viewBox="0 0 64 28" fill="none" aria-label="Логотип пульс"><polyline points="0,14 10,14 14,4 18,24 22,8 26,18 30,14 36,14 40,3 44,25 48,10 52,18 56,14 64,14" stroke="#A32D2D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <div><h1 class="hdr-title">Пульс отдела продаж <span>· ГК ОПОРА · БФЛ</span></h1>
+      <div class="cockpit-subtitle">Руководитель: Кривчикова Мария Ивановна</div>
+      <div class="cockpit-source"><span id="sdot" class="dot loading"></span><span id="stxt">Загрузка...</span><span id="supd"></span></div>
     </div>
   </div>
-  <!-- Print-only: подзаголовок отчёта (период + дата формирования) -->
-  <div class="print-only print-meta" id="print-meta">
-    <span class="print-date" id="print-date"></span>
-    <span class="print-period" id="print-period"></span>
-    <span class="print-generated" id="print-generated"></span>
-  </div>
-</div>
-
-<!-- VIEW TABS -->
-<div class="view-tabs no-print">
-  <span class="vtab active" id="vtab-stats">Статистика</span>
-  <div class="segment-filters" id="segment-filters" aria-label="Фильтры статистики"></div>
-  <div class="view-actions">
-    <div style="display:flex;gap:0;align-items:center;">
-      <input id="id-search-input" type="text" placeholder="ID или сотрудник…" autocomplete="off"
-        style="font-size:12px;font-family:inherit;padding:5px 9px;border:1px solid var(--border2);border-radius:var(--rs) 0 0 var(--rs);background:var(--s2);color:var(--text);outline:none;width:150px;"
-        onkeydown="if(event.key==='Enter')searchById()">
-      <button class="cfg-btn" style="border-radius:0 var(--rs) var(--rs) 0;border-left:none;" onclick="searchById()" title="Найти сделку по ID или сотруднику">🔍</button>
-    </div>
-    <button class="cfg-btn" onclick="openHelp()" title="Справка: как всё считается">❔ Справка</button>
-    <button class="cfg-btn" onclick="printReport()" title="Печать отчёта (A4)">🖨 Печать отчёта</button>
-    <button class="cfg-btn" onclick="openSettings()" title="Настройки">⚙ Настройки</button>
-  </div>
-</div>
-
+  <nav class="cockpit-controls no-print" aria-label="Период и управление">
+    <details class="cockpit-menu" id="year-picker"><summary id="year-label" aria-label="Год">2026</summary><div class="period-menu"><div id="year-btns" class="month-btns"></div></div></details>
+    <details class="cockpit-menu" id="month-picker"><summary id="period-desc" aria-label="Месяцы">Период</summary><div class="period-menu"><button type="button" class="mbtn" id="all-months" onclick="selectWholeYear()">Весь год</button><div id="month-btns" class="month-btns"></div><small>Можно выбрать несколько месяцев</small></div></details>
+    <details class="cockpit-menu" id="filter-panel"><summary id="filters-label">Фильтры (0)</summary><div class="filter-panel-body"><div class="segment-filters" id="segment-filters" aria-label="Фильтры статистики"></div></div></details>
+    <div class="cockpit-search"><input id="id-search-input" type="search" placeholder="ID / сотрудник" aria-label="ID или сотрудник" autocomplete="off" onkeydown="if(event.key==='Enter')searchById()"><button type="button" class="cfg-btn" onclick="searchById()" title="Найти сделку по ID или сотруднику" aria-label="Поиск">⌕</button></div>
+    <button type="button" class="cfg-btn" onclick="openHelp()" title="Справка: как всё считается" aria-label="Справка">?</button>
+    <button type="button" class="cfg-btn" onclick="printReport()" title="Печать отчёта (A4)" aria-label="Печать">⎙</button>
+    <button type="button" class="cfg-btn" onclick="openSettings()" title="Настройки" aria-label="Настройки">⚙</button>
+    <div class="status-pill" id="online-pill" style="display:none" title="Сейчас на сайте"><span class="dot"></span><b id="online-count">0</b></div>
+  </nav>
+  <div class="print-only print-meta" id="print-meta"><span id="print-date" class="print-date"></span><span id="print-period" class="print-period"></span><span id="print-generated" class="print-generated"></span></div>
+</header>
+<div id="selected-filter-chips" class="selected-filter-chips no-print"></div>
 <div class="cfg" id="cfg">
   <strong>Вставь ID Google Таблицы:</strong>
   <input type="text" id="sid-input" placeholder="1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms">
@@ -773,23 +787,8 @@ function sourceSignature(meta){return JSON.stringify([meta[16],meta[17],String(m
 
 <!-- ЕДИНЫЙ ГРИД: 2 строки × 2 колонки -->
 <div class="segment-note" id="segment-note"></div>
+<div class="days-row cockpit-days no-print"><div class="day-btns" id="day-btns"></div><button type="button" class="mbtn" id="whole-month" onclick="selectWholeMonth()" title="С начала месяца по доступную дату">Весь месяц</button></div>
 <div class="page-grid" id="page-grid">
-
-  <!-- [1,1] Фильтры периода -->
-  <div class="filters" style="margin-bottom:0;">
-    <div class="f-row">
-      <div class="f-label">Период</div>
-      <div class="period-wrap">
-        <div class="month-btns" id="year-btns"></div>
-        <div class="month-btns" id="month-btns"></div>
-      </div>
-      <div id="period-desc" style="margin-left:auto;font-size:13px;font-weight:500;color:var(--text);letter-spacing:-.01em;white-space:nowrap;align-self:center;"></div>
-    </div>
-    <div class="days-row">
-      <div class="days-label">День</div>
-      <div class="day-btns" id="day-btns"></div>
-    </div>
-  </div>
 
   <!-- [1,2] Статистика -->
   <div class="stats-strip" style="height:100%;">
@@ -985,8 +984,16 @@ function renderSegmentFilters(){
   host.oninput=e=>{if(!e.target.dataset.filterSearch)return;const q=e.target.value.toLocaleLowerCase('ru').trim();e.target.parentElement.querySelectorAll('label').forEach(el=>el.hidden=!el.textContent.toLocaleLowerCase('ru').includes(q));};
   host.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-reset-segments'))Object.values(segmentFilters).forEach(s=>s.clear());else if(b.dataset.clearFilter)segmentFilters[b.dataset.clearFilter].clear();else if(b.dataset.agentScope){segmentFilters.agents=new Set(b.dataset.agentScope==='with'?filterOptions('agents').map(v=>v[0]).filter(Boolean):['']);}else return;applySegmentFilters();};
   document.getElementById('segment-note').textContent=[salesOnlyFilter()?'Встречи без отбора по услуге, товару и агенту; конверсия не рассчитывается.':'',payrollSegmented()?'ЗП не рассчитывается для части продаж. План остаётся общим по отделу.':'',!extendedFeed()?'В текущем источнике ещё нет товаров, агентов и типа CRM.':''].filter(Boolean).join(' ');
+  renderSelectedFilterChips();
   const toggle=document.getElementById('agent-line-toggle');toggle.disabled=!extendedFeed();toggle.classList.toggle('active',agentLine);toggle.setAttribute('aria-pressed',String(agentLine));
 }
+function renderSelectedFilterChips(){
+  const selected=Object.entries(segmentFilters).flatMap(([key,values])=>{const labels=new Map(filterOptions(key));return [...values].map(value=>({key,value,label:labels.get(value)||value||'Не указан'}));});
+  document.getElementById('filters-label').textContent='Фильтры ('+selected.length+')';
+  document.getElementById('selected-filter-chips').innerHTML=selected.map(v=>`<button type="button" data-chip-key="${v.key}" data-chip-value="${htmlText(v.value)}" title="${htmlText(FILTER_TITLES[v.key]+': '+v.label)}">${htmlText(v.label)} <span aria-hidden="true">×</span></button>`).join('');
+  document.getElementById('selected-filter-chips').onclick=e=>{const b=e.target.closest('[data-chip-key]');if(!b)return;segmentFilters[b.dataset.chipKey].delete(b.dataset.chipValue);applySegmentFilters();};
+}
+document.addEventListener('click',event=>{document.querySelectorAll('.cockpit-menu[open]').forEach(menu=>{if(!menu.contains(event.target))menu.open=false;});},true);
 function closeSegmentFiltersOutside(event){
   document.querySelectorAll('#segment-filters details[open]').forEach(menu=>{
     if(!menu.contains(event.target))menu.open=false;
@@ -1326,6 +1333,7 @@ function getAvailableYears(){
 }
 
 function buildYearBtns(){
+  document.getElementById('year-label').textContent=activeYear;
   const wrap=document.getElementById('year-btns');
   wrap.innerHTML='';
   getAvailableYears().forEach(y=>{
@@ -1334,6 +1342,7 @@ function buildYearBtns(){
     btn.textContent=y;
     btn.onclick=()=>{
       activeYear=y;
+      document.getElementById('year-picker').open=false;
       activeMonths=new Set();
       activeDay=null;
       buildYearBtns();buildMonthBtns();buildDayBtns();updatePeriodDesc();render();
@@ -1363,6 +1372,8 @@ function updatePeriodDesc(){
   el.textContent=text;
 }
 
+function selectWholeYear(){activeMonths=new Set();activeDay=null;buildMonthBtns();buildDayBtns();render();document.getElementById('month-picker').open=false;}
+function selectWholeMonth(){activeDay=null;buildDayBtns();render();}
 function buildMonthBtns(){
   const wrap=document.getElementById('month-btns');
   wrap.innerHTML='';
@@ -1381,12 +1392,14 @@ function buildMonthBtns(){
     };
     wrap.appendChild(btn);
   }
+  document.getElementById('all-months').classList.toggle('active',activeMonths.size===0);
   updatePeriodDesc();
 }
 
 function buildDayBtns(){
   const wrap=document.getElementById('day-btns');
   wrap.innerHTML='';
+  document.getElementById('whole-month').disabled=activeMonths.size!==1;
   if(activeMonths.size!==1)return;
   const today=new Date();
   const y=activeYear,m=[...activeMonths][0];
