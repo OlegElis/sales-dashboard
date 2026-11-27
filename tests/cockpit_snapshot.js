@@ -37,7 +37,7 @@ run(`const originalBranch=renderBranchSummary;renderBranchSummary=(deals,meeting
   if(originalMonthlyView)monthlyViewConfig=(config)=>config;
   allRows=adaptPulseRows(input);allMops=[...new Set(allRows.filter(isStatRow).map(r=>r[COL.responsible]))];`);
 const cleanChart=chart=>({labels:chart.data.labels,series:chart.data.datasets.map(d=>({label:d.label,data:d.data}))});
-const result={sourceHash:crypto.createHash('sha256').update(JSON.stringify(feed.rows)).digest('hex'),asOf:'2026-11-27T21:00:00+07:00',periods:{}};
+const result={sourceHash:crypto.createHash('sha256').update(JSON.stringify(feed.rows.map(r=>r.slice(0,29)))).digest('hex'),asOf:'2026-11-27T21:00:00+07:00',periods:{}};
 for(const [key,months] of [['november',[11]],['year',[]]]){
   run(`capture={};activeYear=2026;activeMonths=new Set(${JSON.stringify(months)});activeDay=null;activeMop=null;chartYears.clear();hiddenChartLines.clear();agentLine=true;chartMode='volume';render();`);
   const volume=cleanChart(run('myChart')),daily=cleanChart(run('myChartDaily'));

@@ -394,6 +394,65 @@ if(process.env.PULSE_FEED){
 }
 console.log('Pulse source: separate events, missing deal, no double count, own source/manager, technical staff, month coverage, UI totals, links, portfolio and partial-feed rejection passed');
 
+// Product plans, embedded products, independent time scales and client names.
+ctx.input=withMeta([
+ detailed(101,{amount:250000},{products:['Банкротство','ВКИ','ВКИ']}),
+ detailed(102,{date:'2026-11-05',amount:300000},{products:['Реструктуризация долгов гражданина','Адвокатский запрет (ОБ)']}),
+ detailed(103,{service_group:'Прочие услуги',service:'ВКИ',amount:50000},{products:['ВКИ']}),
+ detailed(104,{service_group:'Внесудебное банкротство',service:'Внесудебное банкротство',amount:70000},{products:['Банкротство через МФЦ']}),
+ row('meeting',11),row('meeting',12,{date:'2026-11-05'})
+]);
+ctx.input[0][29]='Тестов Иван Иванович';ctx.input[4][29]='Клиентов Пётр <Проверка>';
+const packet={version:1,owner:'Тестовый Сотрудник',days:[['2026-10-03',2,400000],['2026-11-05',1,500000]]};
+ctx.input[0][30]=JSON.stringify(packet);ctx.input.at(-1)[30]=JSON.stringify({version:1,as_of:'2026-11-27',basis:'paid_due',scope:'three',currency:'RUB',parts:1,count:3,minor:900000});
+run('allRows=adaptPulseRows(input);periodMops=[];selectedMops.clear();Object.values(segmentFilters).forEach(s=>s.clear());activeMop=null;activeYear=2026;activeMonths=new Set([10]);activeDay=null;settings.productPlans={};chartLast12=false;chartYears.clear();hiddenChartLines.clear();dynGrain="month";dailyGrain="day";render();');
+assert.equal(run('collectionTotal(["Тестовый Сотрудник"]).value'),4000);
+run('openDayModal(3);');
+assert.match(element('day-deals-wrap').innerHTML,/Тестов Иван Иванович/);
+assert.match(element('day-meetings-wrap').innerHTML,/Клиентов Пётр &lt;Проверка&gt;/);
+run('segmentFilters.products.add("ВКИ");applySegmentFilters();');
+assert.equal(element('m-deals').textContent,2,'Both standalone and embedded VKI contracts count once');
+assert.equal(element('m-deals-sub').textContent,'план не задан');
+assert.match(element('product-composition').textContent,/Отдельно: 1 · в БФЛ: 1/);
+assert.equal(run('collectionTotal(["Тестовый Сотрудник"]).value'),null,'Collections have no product attribution');
+run('settings.productPlans={"2026-10":{"ВКИ":5}};render();');
+assert.equal(element('m-deals-sub').textContent,'из 5');
+assert.equal(element('pp-deals').textContent,'40%');
+assert.equal(run('PLAN_TOTAL'),100,'Product target does not replace payroll/general settings');
+assert.equal(run('myChartDaily.data.datasets.find(d=>d.label==="План").data.at(-1)'),5);
+const savedProductSettings=new Map(),originalSetItem=ctx.localStorage.setItem;
+ctx.localStorage.setItem=(key,value)=>savedProductSettings.set(key,value);
+run('sPlanYear=2026;sPlanMonth=10;loadPlanFields();');
+const planInputs=[{dataset:{product:'ВКИ'},value:'7'},{dataset:{product:'Адвокатский запрет'},value:'0'},{dataset:{product:'БФЛ'},value:''}];
+document.querySelectorAll=selector=>selector==='#product-plan-editor input'?planInputs:[];
+run('applySettings();');
+const savedPlans=JSON.parse(savedProductSettings.get(run('SETTINGS_KEY'))).productPlans;
+assert.deepEqual(savedPlans['2026-10'],{'ВКИ':7,'Адвокатский запрет':0},'Save keeps zero, removes blank targets and persists the chosen month');
+assert.equal(element('m-deals-sub').textContent,'из 7');
+assert.equal(run('PLAN_TOTAL'),100,'Saving product targets preserves the department plan');
+ctx.planKeyCase={'2026-10':{'Юр. услуги / ВКИ [тест] #1':8}};
+assert.deepEqual(JSON.parse(run('JSON.stringify(productPlansForFirebase(productPlansForFirebase(planKeyCase),true))')),ctx.planKeyCase,'Product names round-trip through Firebase-safe keys');
+ctx.localStorage.setItem=originalSetItem;document.querySelectorAll=()=>[];
+run('settings.productPlans["2026-10"]["ВКИ"]=0;render();');assert.equal(element('m-deals-sub').textContent,'из 0');
+assert.equal(run('productTarget("ВКИ",["2026-10","2026-11"]).target'),null,'Missing month is not zero');
+run('segmentFilters.products.clear();activeMonths=new Set([10,11]);render();');
+const barSum=chart=>chart.data.datasets.filter(d=>d.type==='bar').reduce((n,d)=>n+d.data.reduce((a,b)=>a+(b||0),0),0);
+assert.equal(barSum(run('myChartDaily')),4);
+run('setDailyGrain("month");');assert.equal(run('myChartDaily.data.labels.length'),2);assert.equal(barSum(run('myChartDaily')),4);
+run('setDailyGrain("year");');assert.equal(run('myChartDaily.data.labels.length'),1);assert.equal(barSum(run('myChartDaily')),4);
+run('toggleChartLine("БФЛ");setDailyGrain("month");setDynGrain("year");');
+assert.equal(run('chartLineVisible("БФЛ")'),false,'Service selection survives both scale switches');
+assert.equal(run('myChartDaily.data.datasets.some(d=>d.label==="БФЛ")'),false);
+run('hiddenChartLines.clear();setChartMode("volume");setDynGrain("year");');
+assert.deepEqual(Array.from(run('myChart.data.labels')),['2026']);assert.equal(barSum(run('myChart')),4);
+run('setChartMode("average");');assert.equal(run('myChart.data.datasets.find(d=>d.label==="Ср. чек").data[0]'),168,'Annual check is total amount / all contracts');
+run('setDynGrain("day");setChartMode("volume");');assert.equal(barSum(run('myChart')),4);
+run('setChartMode("cost");');assert.equal(run('myChart.data.datasets.length'),0);assert.match(element('dyn-legend').innerHTML,/Расходы заданы за месяц/);
+run('setDynGrain("month");setDailyGrain("day");setChartMode("volume");');
+const badCollections=JSON.parse(JSON.stringify(ctx.input));badCollections[0][30]=JSON.stringify({...packet,days:[['2026-10-03',2,1]]});ctx.badCollections=badCollections;
+assert.ok(run('adaptPulseRows(badCollections);pulseSnapshot.collections.error'),'Invalid collection parts are unavailable, never a false zero');
+console.log('Products: own monthly targets, missing/zero plans, embedded/standalone contracts; three graph scales, weighted annual check, preserved legend, full names and collections passed');
+
 (async()=>{
   assert.ok(intervals.some(v=>v.ms===300000),'Public source is checked every five minutes');
   const makeCsv=rows=>[headers,...rows].map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');

@@ -41,7 +41,9 @@ Future pushes require a new explicit request.
 The new typed feed is documented in DATA_SOURCE.md. `deal` rows carry accepted
 sales, `meeting` rows carry conducted smart-process meetings, and `portfolio`
 rows carry current sales stages independently. `meta` validates snapshot count
-and version. Only primary-contact surnames are separately approved in AC; no first names, patronymics, phones or contract numbers.
+and version. Oleg approved full client names for deals and meetings in AD;
+AC surnames remain for compatibility. No phones or contract numbers. AE contains
+independent employee/day paid-invoice aggregates. See DATA_SOURCE.md.
 
 The adapter preserves internal COL slots: datePaid only for sales, dateCreated
 only for conducted meetings. Employee and source belong to each event; meeting
