@@ -98,6 +98,8 @@ run('allRows=adaptPulseRows(input);buildYearBtns();buildChartYearBtns();');
 assert.deepEqual(element('year-btns').children.map(b=>b.textContent),expectedYears);
 assert.deepEqual(element('dyn-year-btns').children.map(b=>b.textContent),['12 мес.','Все',...expectedYears.map(String)]);
 element('year-btns').children.find(b=>b.textContent===2021).onclick();
+assert.deepEqual(Array.from(run('periodYears()')),[2021,2025]);
+element('year-btns').children.find(b=>b.textContent===2025).onclick();
 assert.equal(run('activeYear'),2021);
 assert.equal(run('activeMonths.size'),0);
 assert.equal(run('activeDay'),null);
@@ -110,6 +112,7 @@ assert.deepEqual(Array.from(run('myChart.data.labels')),['Фев 22','Фев 23'
 assert.deepEqual(Array.from(run('myChart.data.labels.map((_,i)=>myChart.data.datasets.filter(d=>d.type==="bar").reduce((s,d)=>s+d.data[i],0))')),[1,1]);
 element('dyn-year-btns').children.find(b=>b.textContent==='Все').onclick();
 assert.equal(run('myChart.data.labels.length'),3);
+run('activeYears.clear();dailyGrain="day";');
 assert.deepEqual([1,2,3,4].map(i=>run(`directionLabel('#${i}')`)),['OFBFL','AGBFL','R-BFL','OP-BFL']);
 assert.equal(run("namedDirections('Конв. #1 + Конв. #2-4')"),'Конв. OFBFL + Конв. AGBFL / R-BFL / OP-BFL');
 const lateLabel=new Element();lateLabel.dataset.directionLabel='#2-4';
@@ -127,11 +130,11 @@ ctx.input=withMeta([
 run('allRows=adaptPulseRows(input);activeYear=2026;activeMonths=new Set([10]);activeDay=null;render();');
 assert.equal(element('m-deals').textContent,3,'Unknown source sales are retained');
 const branchHtml=element('branch-table').innerHTML;
-assert.match(branchHtml,/<td>Ватутина<\/td><td>1<\/td><td>1<\/td>/);
-assert.match(branchHtml,/<td>Линейная<\/td><td>1<\/td><td>1<\/td>/);
-assert.match(branchHtml,/<td>Онлайн<\/td><td>1<\/td><td>0<\/td>/);
-assert.match(branchHtml,/<td>Не определён<\/td><td>0<\/td><td>1<\/td>/);
-assert.match(branchHtml,/<td>Итого<\/td><td>3<\/td><td>3<\/td>/);
+assert.match(branchHtml,/<td>Ватутина<\/td><td>1<\/td><td[^>]*>.*?всего 1<\/span><\/td>/);
+assert.match(branchHtml,/<td>Линейная<\/td><td>1<\/td><td[^>]*>.*?всего 1<\/span><\/td>/);
+assert.match(branchHtml,/<td>Онлайн<\/td><td>1<\/td><td[^>]*>.*?всего 0<\/span><\/td>/);
+assert.match(branchHtml,/<td>Не определён<\/td><td>0<\/td><td[^>]*>.*?всего 1<\/span><\/td>/);
+assert.match(branchHtml,/<td>Итого<\/td><td>3<\/td><td[^>]*>.*?всего 3<\/span><\/td>/);
 assert.match(branchHtml,/600 тыс\./);
 assert.match(branchHtml,/>OFBFL<\/th>.*>AG\/R\/OP<\/th>/);
 ctx.branchInput=withMeta([
@@ -149,7 +152,7 @@ run('setChartMode("conversion");');
 assert.deepEqual(Array.from(run('myChart.data.datasets.map(d=>d.label)')),['OFBFL','AG/R/OP','Ср. конверсия']);
 run('setChartMode("volume");');
 run('selectedMops.clear();render();');
-assert.match(element('branch-table').innerHTML,/<td>Итого<\/td><td>0<\/td><td>0<\/td>/);
+assert.match(element('branch-table').innerHTML,/<td>Итого<\/td><td>0<\/td><td[^>]*>.*?всего 0<\/span><\/td>/);
 run('activeYear=2025;render();');
 assert.match(element('branch-table').innerHTML,/<td>Ватутина<\/td><td>нет данных<\/td>/);
 // New columns are additive: old feeds still load, while exact product/agent fields
@@ -335,9 +338,9 @@ if(process.env.PULSE_FEED){
  assert.equal(element('m-deals').textContent,129);
  assert.equal(run('allRows.filter(r=>isPaidRow(r)&&r[COL.datePaid].endsWith("10.2026")).reduce((s,r)=>s+parseSum(r[COL.sum]),0)'),23388000);
  assert.deepEqual([1,2,3,4].map(i=>element('m-meet'+i).textContent),[305,42,31,23]);
- assert.match(element('branch-table').innerHTML,/<td>Ватутина<\/td><td>188<\/td><td>52<\/td>/);
- assert.match(element('branch-table').innerHTML,/<td>Линейная<\/td><td>205<\/td><td>72<\/td>/);
- assert.match(element('branch-table').innerHTML,/<td>Онлайн<\/td><td>8<\/td><td>5<\/td>/);
+ assert.match(element('branch-table').innerHTML,/<td>Ватутина<\/td><td>188<\/td><td[^>]*>.*?всего 52<\/span><\/td>/);
+ assert.match(element('branch-table').innerHTML,/<td>Линейная<\/td><td>205<\/td><td[^>]*>.*?всего 72<\/span><\/td>/);
+ assert.match(element('branch-table').innerHTML,/<td>Онлайн<\/td><td>8<\/td><td[^>]*>.*?всего 5<\/span><\/td>/);
  if(process.env.PULSE_CORE){
    const big=require(process.env.PULSE_CORE),finance=JSON.parse(feed.rows.find(r=>r[0]==='meta')[27]);
    const canonical={meta:{today:feed.rows.find(r=>r[0]==='meta')[3],meetings_from:feed.rows.find(r=>r[0]==='meta')[17]},
@@ -488,6 +491,79 @@ assert.equal(run('adaptPulseRows(corruptPayments).filter(isPaidRow).length'),4,'
 assert.match(run('dealPaymentCell(adaptPulseRows(corruptPayments)[0])'),/Нет данных/);
 console.log('Deal payments: partial/full/zero/missing, separate refunds, terminated review, all-time slice, unchanged sales and wider day list passed');
 
+// Channel-only agent selection uses meetings from unpaid contracts too.
+const agentMeeting=(id,state,agent='',extra={})=>{const r=row('meeting',id,extra);while(r.length<33)r.push('');r[32]=JSON.stringify({state,agent_id:agent});return r;};
+ctx.agentInput=withMeta([detailed(501,{}, {agentId:'10'}),detailed(502,{},{}),
+ agentMeeting(601,'with','10',{deal_id:'501'}),agentMeeting(602,'with','20',{deal_id:'999'}),
+ agentMeeting(603,'without'),agentMeeting(604,'unknown','',{deal_id:''})]);
+ctx.agentInput.at(-1)[32]=JSON.stringify({version:1,basis:'linked_deal_current',counts:{with:2,without:1,unknown:1}});
+run('Object.values(segmentFilters).forEach(v=>v.clear());activeYears.clear();activeYear=2026;activeMonths=new Set([10]);activeDay=null;activeMop=null;allRows=adaptPulseRows(agentInput);channelAgentMode="all";render();');
+assert.equal(element('m-meet1').textContent,4);assert.equal(element('m-conv1').textContent,'50%');
+const allMetrics=[element('m-deals').textContent,element('m-sum').textContent,element('m-fot').textContent];
+run('setChannelAgentMode("with");');
+assert.equal(element('m-meet1').textContent,2);assert.equal(element('m-deal1').textContent,1);assert.equal(element('m-conv1').textContent,'50%');
+assert.match(element('channel-note').textContent,/Не определено: 1/);
+assert.deepEqual([element('m-deals').textContent,element('m-sum').textContent,element('m-fot').textContent],allMetrics);
+run('setChannelAgentMode("without");');
+assert.equal(element('m-meet1').textContent,1);assert.equal(element('m-conv1').textContent,'100%');
+run('segmentFilters.agents.add("10");setChannelAgentMode("all");');
+assert.equal(element('m-meet1').textContent,1);assert.equal(element('m-deal1').textContent,1);
+const missingAgentPart=JSON.parse(JSON.stringify(ctx.agentInput));missingAgentPart[2][32]='';ctx.badAgents=missingAgentPart;
+run('segmentFilters.agents.clear();allRows=adaptPulseRows(badAgents);setChannelAgentMode("with");');
+assert.equal(element('m-conv1').textContent,'-');assert.equal(element('m-deals').textContent,2);
+assert.match(element('channel-note').textContent,/ещё не загружена/);
+run('allRows=adaptPulseRows(agentInput);setChannelAgentMode("all");');
+// Branch focus adds a disjoint BFL/other split, with the same contract totals.
+const groupRows=withMeta([detailed(701,{}),detailed(702,{service:'Реструктуризация'}),detailed(703,{service_group:'Внесудебное банкротство'}),detailed(704,{service_group:'Прочие услуги'})]);ctx.groupRows=groupRows;
+const groupBranch=JSON.parse(run('JSON.stringify(branchSummary(adaptPulseRows(groupRows),[])[0])'));
+assert.equal(groupBranch.deals,4);assert.equal(groupBranch.bfl,2);assert.equal(groupBranch.other,2);
+assert.equal(groupBranch.bfl+groupBranch.other,groupBranch.deals);
+// Check groups partition contracts, including restructuring and embedded products.
+ctx.checkInput=withMeta([
+ detailed(711,{amount:200000},{products:['Банкротство','ВКИ']}),
+ detailed(712,{amount:300000,service:'Реструктуризация'}),
+ detailed(713,{amount:60000,service_group:'Внесудебное банкротство'}),
+ detailed(714,{amount:40000,service_group:'Прочие услуги'}),
+ detailed(715,{amount:900000,manager:'Второй Сотрудник',manager_id:'2'})
+]);
+run('allRows=adaptPulseRows(checkInput);activeMop=null;render();');
+const checks=JSON.parse(run('JSON.stringify(managerCheckSummary(allRows.filter(isPaidRow)))'));
+assert.deepEqual(checks,{all:{count:5,sum:1500000,average:300000},bfl:{count:3,sum:1400000,average:1400000/3},other:{count:2,sum:100000,average:50000}});
+assert.equal(checks.bfl.count+checks.other.count,checks.all.count);
+assert.equal(checks.bfl.sum+checks.other.sum,checks.all.sum);
+const checkMarkup=element('rtbody').children.filter(r=>r.dataset.name==='Тестовый Сотрудник').at(-1).innerHTML;
+assert.match(checkMarkup,/data-check="all"[^>]*>150<\/span>/);
+assert.match(checkMarkup,/data-check="bfl"[^>]*>250<\/span>/);
+assert.match(checkMarkup,/data-check="other"[^>]*>50<\/span>/);
+assert.match(element('rtbody').children.filter(r=>r.className==='total-row').at(-1).innerHTML,/data-check="all"[^>]*>300<\/span>/,'Total is weighted by contracts, not an average of manager checks');
+assert.deepEqual(JSON.parse(run('JSON.stringify(managerCheckSummary([]))')),{all:{count:0,sum:0,average:null},bfl:{count:0,sum:0,average:null},other:{count:0,sum:0,average:null}});
+assert.equal((run('managerCheckCell([])').match(/>-<\/span>/g)||[]).length,3);
+run('segmentFilters.groups.add("БФЛ");render();');
+assert.match(element('rtbody').children.filter(r=>r.className==='total-row').at(-1).innerHTML,/data-check="other"[^>]*>-<\/span>/);
+run('segmentFilters.groups.clear();');
+console.log('Manager average checks: total/BFL/other, restructuring, embedded products, weighted totals, empty groups and selected filters passed');
+// Chips and the explanatory note occupy the header, not a new row under it.
+const header=html.match(/<header class="hdr cockpit-header">([\s\S]*?)<\/header>/)[1];
+for(const id of ['selected-filter-chips','segment-note']){assert.ok(header.includes('id="'+id+'"'));assert.equal((html.match(new RegExp('id="'+id+'"','g'))||[]).length,1);}
+// Several years select all their months, preserve gaps, and can return to one year.
+ctx.multiInput=withMeta([row('deal',801,{date:'2021-02-03',amount:100}),row('deal',802,{date:'2024-02-29',amount:200}),row('deal',803,{date:'2026-02-03',amount:300}),row('meeting',901,{date:'2026-02-03'})]);
+run('allRows=adaptPulseRows(multiInput);selectPeriodYears([2021,2024]);');
+assert.deepEqual(Array.from(run('periodYears()')),[2021,2024]);assert.equal(element('m-deals').textContent,2);
+assert.equal(run('dailyGrain'),'month');assert.equal(run('myChartDaily.data.labels.length'),24);
+assert.equal(run('myChartDaily.data.datasets.filter(d=>d.type==="bar").flatMap(d=>d.data).reduce((a,b)=>a+(b||0),0)'),2);
+assert.equal(run('periodMonths().length'),24);assert.equal(element('m-fot').textContent,'-');assert.equal(element('m-conv1').textContent,'-');
+run('selectAllYears();');assert.equal(element('m-deals').textContent,3);assert.equal(element('year-label').textContent,'Все годы');
+run('selectPeriodYears([2021,2024]);activeMonths=new Set([2]);render();');
+assert.equal(run('singlePeriodMonth()'),false);assert.equal(element('m-deals').textContent,2);assert.equal(run('myChartDaily.data.labels.length'),2);
+run('togglePeriodYear(2021);');assert.deepEqual(Array.from(run('periodYears()')),[2024]);assert.equal(element('m-deals').textContent,1);
+run('togglePeriodYear(2024);');assert.deepEqual(Array.from(run('periodYears()')),[2024],'The last selected year stays selected');
+run('activeYears.clear();dailyGrain="day";activeYear=2026;activeMonths=new Set([10]);allRows=adaptPulseRows(paymentInput);');
+run('openZpModal("Тестовый Сотрудник",100000,[],{conv1:50,conv24:60},{deals:4,sum:670000,meetings:5},allRows.filter(isPaidRow));');
+assert.match(element('zp-deals-tbody').innerHTML,/>100[\s\u00a0]000 ₽<\/strong> · 40%/);
+assert.match(element('zp-deals-tbody').innerHTML,/Возвраты:/);assert.match(element('zp-payment-note').textContent,/за всё время/);
+assert.match(html,/#zp-overlay \.zp-card\{[^}]*max-width:1180px/);
+console.log('Agent channel modes, unknown meetings, unchanged totals, BFL branches, header chips, multiple years and payroll payments passed');
+
 (async()=>{
   assert.ok(intervals.some(v=>v.ms===300000),'Public source is checked every five minutes');
   const makeCsv=rows=>[headers,...rows].map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');
@@ -515,4 +591,47 @@ console.log('Deal payments: partial/full/zero/missing, separate refunds, termina
   assert.match(element('stxt').textContent,/прежний срез/);
   document.querySelector=()=>new Element();
   console.log('Automatic source check: metadata only, refreshed snapshot, preserved selections and safe offline state passed');
+  // The server snapshot is authoritative, including removal of cached months.
+  run('allRows=[];receiveSharedSettings({planDefault:{total:110},planMonths:{"2026-11":{total:110}},productPlans:productPlansForFirebase({"2026-11":{"ВКИ":12}}),updatedAt:1});');
+  assert.equal(run('settings.productPlans["2026-11"]["ВКИ"]'),12);
+  run('receiveSharedSettings({planMonths:{}});');assert.equal(run('Object.keys(settings.productPlans).length'),0);
+  assert.equal(run('Object.keys(settings.planMonths).length'),0,'Deleted server settings do not revive from browser cache');
+  ctx.window.location={hostname:'olegelis.github.io',protocol:'https:'};
+  ctx.writes=[];
+  ctx.window.saveSettingsToFirebase=patch=>{ctx.writes.push(JSON.parse(JSON.stringify(patch)));return Promise.resolve();};
+  run('settingsSync.ready=true;settingsSync.connected=true;settingsSync.error="";');
+  await run('saveSettings({...settings,productPlans:{"2026-11":{"ВКИ":15}}})');
+  assert.deepEqual(ctx.writes,[{['productPlans/2026-11/'+encodeURIComponent('ВКИ')]:15}]);
+  assert.equal(run('settingsSync.saving'),false);
+  run('settingsSync.connected=false;');
+  assert.equal(await run('saveSettings({...settings,planDefault:{...settings.planDefault,total:120}})'),false);
+  assert.equal(ctx.writes.length,1,'Offline does not silently save a private plan');
+  assert.equal(element('settings-save').disabled,true);
+  run('settingsSync.connected=true;');
+  ctx.window.saveSettingsToFirebase=()=>Promise.reject(Error('denied'));
+  assert.equal(await run('saveSettings({...settings,planDefault:{...settings.planDefault,total:120}})'),false);
+  assert.match(element('settings-sync-status').textContent,/не подтвердил/);
+  // Confirmed saves write only changed leaves, retaining other employees' months.
+  ctx.window.saveSettingsToFirebase=patch=>{ctx.writes.push(JSON.parse(JSON.stringify(patch)));return Promise.resolve();};
+  run('settings={planDefault:{...PLAN_DEFAULT},planMonths:{"2026-11":{...PLAN_DEFAULT,total:110},"2026-12":{total:99}},productPlans:{},startDates:{}};sPlanYear=2026;sPlanMonth=11;loadPlanFields();');
+  element('s-total').value='115';
+  run('settings.planMonths["2026-11"].avgCheck=230000;settings.planMonths["2026-12"].total=130;');
+  await run('applySettings();');
+  assert.deepEqual(ctx.writes.at(-1),{'planMonths/2026-11/total':115},'An unchanged form field does not overwrite a newer shared value');
+  assert.match(html,/db\.ref\('settings'\)\.update/);
+  assert.doesNotMatch(html,/db\.ref\('productPlans'\)/,'Product plans use the permitted settings subtree');
+  assert.doesNotMatch(html,/Настройки сохраняются в браузере/);
+  assert.match(html,/Сделки \/ план/);assert.match(html,/день в день/);
+  const listeners={},dbWrites=[];
+  ctx.location=ctx.window.location;ctx.sessionStorage={getItem:()=>null};
+  ctx.firebase={initializeApp(){},database(){return {ref(path){return {on(event,cb){listeners[path]=cb;},update(patch){dbWrites.push({path,patch:JSON.parse(JSON.stringify(patch))});return Promise.resolve();}};}};}};
+  ctx.firebase.database.ServerValue={TIMESTAMP:{'.sv':'timestamp'}};
+  run(scripts.find(s=>s.includes('firebase.initializeApp')));
+  listeners['.info/connected']({val:()=>true});
+  listeners.settings({val:()=>({planMonths:{'2026-11':{total:110}},productPlans:{'2026-11':{[encodeURIComponent('ВКИ')]:15}}})});
+  assert.equal(run('settings.productPlans["2026-11"]["ВКИ"]'),15);
+  assert.equal(element('settings-save').textContent,'Сохранить для всех');
+  await run('saveSettings({...settings,productPlans:{"2026-11":{"ВКИ":16}}})');
+  assert.deepEqual(dbWrites,[{path:'settings',patch:{['productPlans/2026-11/'+encodeURIComponent('ВКИ')]:16,updatedAt:{'.sv':'timestamp'}}}]);
+  console.log('Shared Firebase settings: authoritative snapshot, leaf patches, confirmation/error/offline states, concurrent fields and local-only preview passed');
 })().catch(error=>{console.error(error);process.exitCode=1;});

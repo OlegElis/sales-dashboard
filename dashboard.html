@@ -322,6 +322,8 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-h
 .zp-deals-table tr:last-child td{border-bottom:none;}
 .zp-deals-table tbody tr:hover{background:var(--s2);}
 .zp-card{max-height:90vh;overflow-y:auto;}
+#zp-overlay .zp-card{width:calc(100% - 32px);max-width:1180px;}
+.zp-deals-table-wrap{overflow-x:auto;}
 
 /* SETTINGS PANEL */
 .cfg-btn{background:none;border:1px solid var(--border2);border-radius:var(--rs);padding:5px 10px;cursor:pointer;font-size:13px;color:var(--t2);transition:all .15s;font-family:inherit;}
@@ -502,6 +504,10 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-h
 .cockpit-header{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:0 0 10px;padding:0 0 10px;border-bottom:1px solid var(--border2);position:relative;z-index:50;}
 .cockpit-brand{display:flex;align-items:center;gap:10px;min-width:0;}
 .cockpit-brand svg{flex:none;}
+.header-selection{flex:1;min-width:100px;max-height:52px;overflow:hidden;}
+.header-selection .selected-filter-chips{flex-wrap:nowrap;overflow-x:auto;margin:0;}
+.header-selection .selected-filter-chips button{flex:none;padding:3px 6px;font-size:11px;}
+.cockpit .header-selection .segment-note{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:3px 0 0;font-size:10px;cursor:help;}
 .cockpit .hdr-title{font-size:18px;line-height:1.25;white-space:nowrap;}
 .cockpit .hdr-title span{font-weight:400;}
 .cockpit-subtitle,.cockpit-source{font-size:11px;color:var(--t2);line-height:1.45;}
@@ -587,6 +593,11 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-h
 .cockpit-lower{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:stretch;}
 .cockpit-lower>.chart-block{min-width:0;margin:0;padding:12px;}.card-heading{display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin-bottom:8px;}.card-heading .block-title{margin:0;}.card-heading button{font-size:11px;white-space:nowrap;}
 .cockpit-lower .channel-row{gap:4px 7px;font-size:11px;grid-template-columns:53px 1fr 41px 32px;margin-bottom:8px;}.cockpit-lower .channel-track{height:3px;}
+.channel-toggle{display:flex;padding:2px;background:var(--s2);border-radius:7px;margin:6px 0 9px;}
+.channel-toggle button{flex:1;white-space:nowrap;border:0;background:none;border-radius:5px;padding:4px;font:inherit;font-size:11px;cursor:pointer;}
+.channel-toggle button[aria-pressed="true"]{background:var(--text);color:white;}
+.channel-note{font-size:10px;color:var(--t2);line-height:1.3;}
+.branch-bfl{color:#185FA5;font-weight:700;}.branch-total{display:block;font-size:10px;color:var(--t2);font-weight:400;}
 .cockpit .branch-table{font-size:11px;}.cockpit .branch-table th,.cockpit .branch-table td{padding:8px 3px;white-space:nowrap;}.cockpit .branch-table th{font-size:11px;text-transform:none;letter-spacing:0;}.cockpit .branch-table td:nth-child(2),.cockpit .branch-table th:nth-child(2),.cockpit .branch-table td:nth-child(5),.cockpit .branch-table th:nth-child(5){display:none;}
 .cockpit .branch-table td:nth-child(3){background:linear-gradient(to right,var(--bbg) var(--branch-share),transparent var(--branch-share));font-weight:600;}.compact-note{font-size:11px;color:var(--t2);margin-top:8px;}.info-mark{font-size:12px;cursor:help;}
 .cockpit .unit-cards{display:flex;flex-direction:column;gap:0;}.cockpit .unit-card{display:grid;grid-template-columns:minmax(0,1fr) auto 40px;gap:5px;align-items:baseline;text-align:left;border:0;border-bottom:1px solid var(--border);padding:6px 0;background:none;border-radius:0;}.cockpit .unit-card span{font-size:11px;min-width:0;white-space:nowrap;}.cockpit .unit-card strong{font-size:12px;white-space:nowrap;}.cockpit .unit-card .unit-change{font-size:11px;text-align:right;}.cockpit .unit-note{font-size:11px;line-height:1.35;margin-top:6px;}.unit-change:not(.good):not(.bad){color:var(--t2);}
@@ -632,6 +643,7 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-h
 .product-composition{font-size:12px;color:var(--t2);margin-top:4px}#product-plan-dialog table{width:100%;border-collapse:collapse}#product-plan-dialog td,#product-plan-dialog th{padding:8px;border-bottom:1px solid var(--border);text-align:right}#product-plan-dialog td:first-child,#product-plan-dialog th:first-child{text-align:left}#product-plan-dialog p{font-size:12px;color:var(--t2);margin:10px 0}
 
 .manager-progress[hidden]{display:none}.collection-value{display:block;font-size:11px;color:var(--blue);line-height:13px;margin-top:0}.cockpit .rtable td{padding-top:3px;padding-bottom:3px}.cockpit .rtable th{line-height:1.25}
+.manager-checks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;line-height:1.2;font-variant-numeric:tabular-nums}.manager-checks .check-bfl{color:#185FA5}.check-heading{margin-top:4px;color:var(--t2);font-weight:400}.cockpit .rtable th:nth-child(2){width:16%}.cockpit .rtable th:nth-child(3){width:13%}.cockpit .rtable th:nth-child(6){width:18%}.cockpit .rtable th:nth-child(7){width:12%}.cockpit .rtable th:nth-child(8){width:13%}
 </style>
 </head>
 <body class="cockpit">
@@ -730,6 +742,38 @@ const START_DATES_DEFAULT={
   'Васянина Елена Борисовна':            '28.10.2019',
 };
 let settings={ planDefault:{...PLAN_DEFAULT}, planMonths:{}, productPlans:{}, startDates:{...START_DATES_DEFAULT} };
+const settingsSync={ready:false,connected:false,saving:false,error:'',updatedAt:null};
+let settingsFormBase=null;
+function settingsLocalOnly(){return !window.location||window.location.protocol==='file:'||['localhost','127.0.0.1'].includes(window.location.hostname);}
+function cacheSettings(){try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(settings));}catch{}}
+function updateSettingsStatus(){
+  const local=settingsLocalOnly();
+  const stamp=settingsSync.updatedAt?new Date(settingsSync.updatedAt).toLocaleString('ru-RU',{timeZone:'Asia/Novosibirsk',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
+  const message=local?'Локальный просмотр. Общие настройки Firebase здесь не меняются.':settingsSync.saving?'Сохраняем для всех. Ожидаем подтверждения Firebase.':settingsSync.error||(!settingsSync.connected?'Нет связи с Firebase. Показан последний кэш; сохранение недоступно.':!settingsSync.ready?'Загружаем общие настройки из Firebase.':'Общие настройки Firebase'+(stamp?' · сохранено '+stamp+' НСК':'. Изменения видны всем сотрудникам.'));
+  const hint=document.getElementById('settings-sync-status'),button=document.getElementById('settings-save');
+  if(hint){hint.textContent=message;hint.style.color=settingsSync.error?'var(--red)':'var(--t2)';}
+  if(button){button.textContent=local?'Сохранить локально':'Сохранить для всех';button.disabled=!local&&(settingsSync.saving||!settingsSync.ready||!settingsSync.connected);}
+}
+function receiveSharedSettings(value){
+  const data=value||{};
+  settings={planDefault:{...PLAN_DEFAULT,...data.planDefault},planMonths:data.planMonths||{},startDates:{...START_DATES_DEFAULT,...data.startDates},productPlans:productPlansForFirebase(data.productPlans||{},true)};
+  settingsSync.ready=true;settingsSync.error='';settingsSync.updatedAt=data.updatedAt||null;
+  cacheSettings();applyPlanToGlobals(settings.planDefault);updateSettingsStatus();
+  if(typeof allRows!=='undefined'&&allRows.length)render({preserveMops:true});
+}
+function settingsPatch(before,after){
+  const result={},same=(a,b)=>JSON.stringify(a??null)===JSON.stringify(b??null);
+  const fields=(path,a,b)=>{for(const key of new Set([...Object.keys(a||{}),...Object.keys(b||{})]))if(!same(a?.[key],b?.[key]))result[path+'/'+key]=b?.[key]??null;};
+  fields('planDefault',before.planDefault,after.planDefault);
+  fields('startDates',before.startDates,after.startDates);
+  for(const [name,a,b] of [['planMonths',before.planMonths,after.planMonths],['productPlans',productPlansForFirebase(before.productPlans),productPlansForFirebase(after.productPlans)]]){
+    for(const month of new Set([...Object.keys(a||{}),...Object.keys(b||{})])){
+      if(!Object.hasOwn(b||{},month)){result[name+'/'+month]=null;continue;}
+      fields(name+'/'+month,a?.[month],b[month]);
+    }
+  }
+  return result;
+}
 
 function getPlanForMonth(year,month){
   const key=year+'-'+String(month||0).padStart(2,'0');
@@ -756,11 +800,17 @@ function loadSettings(){
   }catch(e){}
   applyPlanToGlobals(settings.planDefault);
 }
-function saveSettings(){
-  // локальный кэш для мгновенной загрузки
-  localStorage.setItem(SETTINGS_KEY,JSON.stringify(settings));
-  // общее хранилище для всех пользователей
-  if(window.saveSettingsToFirebase)window.saveSettingsToFirebase(settings);
+function saveSettings(next=settings,onSaved=()=>{}){
+  if(settingsLocalOnly()){settings=next;cacheSettings();updateSettingsStatus();onSaved();return Promise.resolve(true);}
+  if(settingsSync.saving||!settingsSync.ready||!settingsSync.connected||!window.saveSettingsToFirebase){updateSettingsStatus();return Promise.resolve(false);}
+  const patch=settingsPatch(settings,next);
+  if(!Object.keys(patch).length){onSaved();return Promise.resolve(true);}
+  settingsSync.saving=true;settingsSync.error='';updateSettingsStatus();
+  return Promise.resolve().then(()=>window.saveSettingsToFirebase(patch)).then(()=>{
+    settingsSync.saving=false;updateSettingsStatus();onSaved();return true;
+  }).catch(()=>{
+    settingsSync.saving=false;settingsSync.error='Firebase не подтвердил сохранение. Изменения не объявлены общими; проверьте связь и повторите.';updateSettingsStatus();return false;
+  });
 }
 
 // Активный месяц в панели настроек
@@ -844,12 +894,26 @@ function parseDealPayments(rows,value){
     return {...meta,deals};
   }catch{return unavailable;}
 }
+function parseMeetingAgents(rows,value){
+  const unavailable={available:false,meetings:{}};
+  try{
+    const meta=JSON.parse(value),counts={with:0,without:0,unknown:0},meetings={};
+    if(meta.version!==1||meta.basis!=='linked_deal_current')return unavailable;
+    for(const row of rows.filter(r=>r[0]==='meeting')){
+      const p=JSON.parse(row[32]);
+      if(!Object.hasOwn(counts,p.state)||typeof p.agent_id!=='string'||(p.state==='with'?!/^[1-9]\d*$/.test(p.agent_id):p.agent_id!==''))return unavailable;
+      counts[p.state]++;meetings[row[1]]=p;
+    }
+    if(Object.keys(counts).some(k=>counts[k]!==meta.counts?.[k]))return unavailable;
+    return {...meta,available:true,meetings};
+  }catch{return unavailable;}
+}
 function adaptPulseRows(input){
   const manifests=input.filter(r=>r[0]==='meta');
   if(manifests.length!==1||manifests[0][19]!=='1')throw new Error('Неизвестный формат снимка Пульса');
   const manifest=manifests[0],records=input.filter(r=>r[0]!=='meta');
   if(records.length!==Number(manifest[20]))throw new Error('Неполная выгрузка Пульса');
-  const seen=new Set(),directions={OFB:'#1',AGB:'#2',R:'#3',OP:'#4'},tech=new Set(),payments=parseDealPayments(input,manifest[31]);
+  const seen=new Set(),directions={OFB:'#1',AGB:'#2',R:'#3',OP:'#4'},tech=new Set(),payments=parseDealPayments(input,manifest[31]),meetingAgents=parseMeetingAgents(input,manifest[32]);
   const fmt=value=>value?value.slice(8,10)+'.'+value.slice(5,7)+'.'+value.slice(0,4):'';
   const rows=records.map(v=>{
     const [kind,id,dealId,date,amount,managerId,manager,source,sourceName,group,service,stageId,stage,branch,technical,link,stamp]=v;
@@ -867,7 +931,7 @@ function adaptPulseRows(input){
     row[COL.datePaid]=kind==='deal'?fmt(date):'';
     row[COL.dealStage]=stage;
     row[COL.dealLink]=link;
-    Object.assign(row,{_kind:kind,_dealId:dealId,_stageId:stageId,_managerId:managerId,_source:source,_group:group,_service:service,_branch:branch,_state:v[18],_payment:kind==='deal'?payments.deals[id]||null:null});
+    Object.assign(row,{_kind:kind,_dealId:dealId,_stageId:stageId,_managerId:managerId,_source:source,_group:group,_service:service,_branch:branch,_state:v[18],_payment:kind==='deal'?payments.deals[id]||null:null,_meetingAgent:kind==='meeting'?meetingAgents.meetings[id]||null:null});
     if(kind==='deal'&&v.length>=27){
       let products;try{products=JSON.parse(v[24]);}catch(e){throw new Error('Некорректный список товаров сделки '+id);}
       if(!Array.isArray(products)||products.some(p=>typeof p!=='string'))throw new Error('Некорректные товары сделки '+id);
@@ -884,11 +948,11 @@ function adaptPulseRows(input){
     const paid=r[COL.datePaid],dates=meetings.get(r._dealId)||[];
     r._meetingDate=dates.includes(paid)?paid:'';
   });
-  pulseSnapshot={date:manifest[3],stamp:manifest[16],meetingsFrom:manifest[17],rows:records.length,finance:parseFinancePayload(manifest[27]),collections:parseCollections(input,manifest[30]),payments,signature:sourceSignature(manifest)};
+  pulseSnapshot={date:manifest[3],stamp:manifest[16],meetingsFrom:manifest[17],rows:records.length,finance:parseFinancePayload(manifest[27]),collections:parseCollections(input,manifest[30]),payments,meetingAgents,signature:sourceSignature(manifest)};
   pulseTechnicalNames.clear();tech.forEach(name=>pulseTechnicalNames.add(name));
   return rows;
 }
-function sourceSignature(meta){return JSON.stringify([meta[16],meta[17],String(meta[20]),meta[27]||'',meta[30]||'',meta[31]||'']);}
+function sourceSignature(meta){return JSON.stringify([meta[16],meta[17],String(meta[20]),meta[27]||'',meta[30]||'',meta[31]||'',meta[32]||'']);}
 </script>
 
 <header class="hdr cockpit-header">
@@ -899,8 +963,9 @@ function sourceSignature(meta){return JSON.stringify([meta[16],meta[17],String(m
       <div class="cockpit-source"><span id="sdot" class="dot loading"></span><span id="stxt">Загрузка...</span><span id="supd"></span></div>
     </div>
   </div>
+  <div class="header-selection no-print" id="header-selection"><div id="selected-filter-chips" class="selected-filter-chips no-print"></div><div class="segment-note" id="segment-note"></div></div>
   <nav class="cockpit-controls no-print" aria-label="Период и управление">
-    <details class="cockpit-menu" id="year-picker"><summary id="year-label" aria-label="Год">2026</summary><div class="period-menu"><div id="year-btns" class="month-btns"></div></div></details>
+    <details class="cockpit-menu" id="year-picker"><summary id="year-label" aria-label="Год">2026</summary><div class="period-menu"><button type="button" class="mbtn" id="all-years" onclick="selectAllYears()">Все годы</button><div id="year-btns" class="month-btns"></div><small>Нажмите год, чтобы добавить или убрать</small></div></details>
     <details class="cockpit-menu" id="month-picker"><summary id="period-desc" aria-label="Месяцы">Период</summary><div class="period-menu"><button type="button" class="mbtn" id="all-months" onclick="selectWholeYear()">Весь год</button><div id="month-btns" class="month-btns"></div><small>Можно выбрать несколько месяцев</small></div></details>
     <details class="cockpit-menu" id="filter-panel"><summary id="filters-label">Фильтры (0)</summary><div class="filter-panel-body"><div class="segment-filters" id="segment-filters" aria-label="Фильтры статистики"></div></div></details>
     <div class="cockpit-search"><input id="id-search-input" type="search" placeholder="ID / сотрудник" aria-label="ID или сотрудник" autocomplete="off" onkeydown="if(event.key==='Enter')searchById()"><button type="button" class="cfg-btn" onclick="searchById()" title="Найти сделку по ID или сотруднику" aria-label="Поиск">⌕</button></div>
@@ -911,7 +976,7 @@ function sourceSignature(meta){return JSON.stringify([meta[16],meta[17],String(m
   </nav>
   <div class="print-only print-meta" id="print-meta"><span id="print-date" class="print-date"></span><span id="print-period" class="print-period"></span><span id="print-generated" class="print-generated"></span></div>
 </header>
-<div id="selected-filter-chips" class="selected-filter-chips no-print"></div>
+
 <div class="cfg" id="cfg">
   <strong>Вставь ID Google Таблицы:</strong>
   <input type="text" id="sid-input" placeholder="1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms">
@@ -919,7 +984,7 @@ function sourceSignature(meta){return JSON.stringify([meta[16],meta[17],String(m
 </div>
 
 <!-- ЕДИНЫЙ ГРИД: 2 строки × 2 колонки -->
-<div class="segment-note" id="segment-note"></div>
+
 <div class="days-row cockpit-days no-print"><div class="day-btns" id="day-btns"></div><button type="button" class="mbtn" id="whole-month" onclick="selectWholeMonth()" title="С начала месяца по доступную дату">Весь месяц</button></div>
 <div class="page-grid" id="page-grid">
 
@@ -939,10 +1004,10 @@ function sourceSignature(meta){return JSON.stringify([meta[16],meta[17],String(m
           <tr>
             <th style="width:22px">#</th>
             <th>Менеджер</th>
-            <th class="r">Сделки · план</th>
+            <th class="r" title="Факт / план месяца. Ниже отдельно: сделки в день встречи.">Сделки / план</th>
             <th class="r">Встречи</th>
             <th class="r">Договоры<br>Собрано, ₽</th>
-            <th class="r">Ср. чек</th>
+            <th class="r" title="Сумма договоров / их число. БФЛ: банкротство и реструктуризация. Прочие: все договоры вне БФЛ, включая внесудебное банкротство.">Ср. чек, тыс. ₽<div class="manager-checks check-heading"><span>Общий</span><span class="check-bfl">БФЛ</span><span>Прочие</span></div></th>
             <th class="r" title="OFBFL / AGBFL, R-BFL, OP-BFL">OFBFL · AG/R/OP</th>
             <th class="r">ЗП (расч.)</th>
           </tr>
@@ -971,7 +1036,7 @@ function sourceSignature(meta){return JSON.stringify([meta[16],meta[17],String(m
     </section>
 
   <div class="cockpit-lower">
-    <section class="chart-block" id="channel-summary"><div class="block-title">Конверсия по каналам</div><div class="channel-row"><span data-direction-label="#1"></span><span><span id="m-meet1">-</span> → <span id="m-deal1">-</span></span><strong id="m-conv1"></strong><span id="m-sd1" class="channel-sameday"></span><div class="channel-track"><i id="channel-bar1"></i><b id="channel-plan1"></b></div></div><div class="channel-row"><span data-direction-label="#2"></span><span><span id="m-meet2">-</span> → <span id="m-deal2">-</span></span><strong id="m-conv2"></strong><span id="m-sd2" class="channel-sameday"></span><div class="channel-track"><i id="channel-bar2"></i><b id="channel-plan2"></b></div></div><div class="channel-row"><span data-direction-label="#3"></span><span><span id="m-meet3">-</span> → <span id="m-deal3">-</span></span><strong id="m-conv3"></strong><span id="m-sd3" class="channel-sameday"></span><div class="channel-track"><i id="channel-bar3"></i><b id="channel-plan3"></b></div></div><div class="channel-row"><span data-direction-label="#4"></span><span><span id="m-meet4">-</span> → <span id="m-deal4">-</span></span><strong id="m-conv4"></strong><span id="m-sd4" class="channel-sameday"></span><div class="channel-track"><i id="channel-bar4"></i><b id="channel-plan4"></b></div></div></section>
+    <section class="chart-block" id="channel-summary"><div class="block-title">Конверсия по каналам</div><div class="channel-toggle" role="group" aria-label="Агенты в конверсии"><button type="button" id="channel-mode-all" onclick="setChannelAgentMode('all')">Общая</button><button type="button" id="channel-mode-with" onclick="setChannelAgentMode('with')">С агентом</button><button type="button" id="channel-mode-without" onclick="setChannelAgentMode('without')">Без агента</button></div><div class="channel-row"><span data-direction-label="#1"></span><span><span id="m-meet1">-</span> → <span id="m-deal1">-</span></span><strong id="m-conv1"></strong><span id="m-sd1" class="channel-sameday"></span><div class="channel-track"><i id="channel-bar1"></i><b id="channel-plan1"></b></div></div><div class="channel-row"><span data-direction-label="#2"></span><span><span id="m-meet2">-</span> → <span id="m-deal2">-</span></span><strong id="m-conv2"></strong><span id="m-sd2" class="channel-sameday"></span><div class="channel-track"><i id="channel-bar2"></i><b id="channel-plan2"></b></div></div><div class="channel-row"><span data-direction-label="#3"></span><span><span id="m-meet3">-</span> → <span id="m-deal3">-</span></span><strong id="m-conv3"></strong><span id="m-sd3" class="channel-sameday"></span><div class="channel-track"><i id="channel-bar3"></i><b id="channel-plan3"></b></div></div><div class="channel-row"><span data-direction-label="#4"></span><span><span id="m-meet4">-</span> → <span id="m-deal4">-</span></span><strong id="m-conv4"></strong><span id="m-sd4" class="channel-sameday"></span><div class="channel-track"><i id="channel-bar4"></i><b id="channel-plan4"></b></div></div><div class="channel-note" id="channel-note"></div></section>
 <section class="chart-block" id="branch-summary"><div class="block-title" title="Выбранные период и менеджеры, без технических сотрудников. Филиал сделки и место встречи учитываются отдельно.">Филиалы <span class="info-mark">ⓘ</span></div><div id="branch-table"></div><div class="compact-note">Филиал сделки · место встречи</div></section>
 <section class="chart-block acquisition-panel"><div class="card-heading"><span class="block-title">Стоимость привлечения</span><button type="button" class="text-button" onclick="openUnitDetails()">Как считаем</button></div><div id="unit-cost-summary"></div></section>
 <section class="chart-block mini-month-panel"><div class="card-heading"><span class="block-title">Сделки по месяцам</span><button type="button" class="text-button" onclick="openDynamics()">Вся динамика →</button></div><div id="mini-month-chart"></div><div class="compact-note">14 месяцев · тёмный - текущий</div></section>
@@ -1032,6 +1097,32 @@ const segmentFilters=Object.fromEntries(Object.keys(FILTER_TITLES).map(k=>[k,new
 const SERVICE_COLORS={'БФЛ':'#B5D4F4','Внесудебное банкротство':'#bed7ad','Прочие услуги':'#e0d4be'};
 const AGENT_LINE_COLOR='#00838f';
 let agentLine=false;
+let channelAgentMode='all';
+try{const mode=localStorage.getItem('opora_channel_agents_v1');if(['all','with','without'].includes(mode))channelAgentMode=mode;}catch{}
+function setChannelAgentMode(mode){
+  if(!['all','with','without'].includes(mode))return;
+  channelAgentMode=mode;
+  try{localStorage.setItem('opora_channel_agents_v1',mode);}catch{}
+  render({preserveMops:true});
+}
+function rowAgentState(row){
+  return isPaidRow(row)?{state:row._filtersReady?(row._agentId?'with':'without'):'unknown',agent_id:row._agentId||''}:
+    row._meetingAgent||{state:'unknown',agent_id:''};
+}
+function channelSummary(rows,mode,dateAllowed){
+  const groups=Object.fromEntries([1,2,3,4].map(i=>[i,{meetings:0,deals:0,sameDay:0,unknown:0}]));
+  for(const r of rows){
+    if(isTechMop(r[COL.responsible])||!selectedMops.has(r[COL.responsible]))continue;
+    const g=groups[Number((r[COL.direction]||'').replace('#',''))];
+    if(!g||!dateAllowed(parseDate(r[isPaidRow(r)?COL.datePaid:COL.dateCreated])))continue;
+    const agent=rowAgentState(r);
+    if(!isPaidRow(r)&&agent.state==='unknown')g.unknown++;
+    if(mode!=='all'&&agent.state!==mode)continue;
+    if(segmentFilters.agents.size&&(agent.state==='unknown'||!segmentFilters.agents.has(agent.agent_id)))continue;
+    if(isPaidRow(r)){g.deals++;if(sameDaySale(r))g.sameDay++;}else g.meetings++;
+  }
+  return groups;
+}
 const hiddenChartLines=new Set();
 function chartLineVisible(label){return label==='С агентом'?agentLine:!hiddenChartLines.has(label);}
 function visibleChartLines(datasets){return datasets.filter(d=>chartLineVisible(d.label));}
@@ -1085,8 +1176,10 @@ function renderSegmentFilters(){
   host.onchange=e=>{const key=e.target.dataset.segment;if(!key)return;e.target.checked?segmentFilters[key].add(e.target.value):segmentFilters[key].delete(e.target.value);applySegmentFilters();};
   host.oninput=e=>{if(!e.target.dataset.filterSearch)return;const q=e.target.value.toLocaleLowerCase('ru').trim();e.target.parentElement.querySelectorAll('label').forEach(el=>el.hidden=!el.textContent.toLocaleLowerCase('ru').includes(q));};
   host.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-reset-segments'))Object.values(segmentFilters).forEach(s=>s.clear());else if(b.dataset.clearFilter)segmentFilters[b.dataset.clearFilter].clear();else if(b.dataset.agentScope){segmentFilters.agents=new Set(b.dataset.agentScope==='with'?filterOptions('agents').map(v=>v[0]).filter(Boolean):['']);}else return;applySegmentFilters();};
-  document.getElementById('segment-note').textContent=[salesOnlyFilter()?'Встречи без отбора по услуге, товару и агенту; конверсия не рассчитывается.':'',payrollSegmented()?'ЗП не рассчитывается для части продаж.':'',segmentFilters.products.size?'Для одного товара используется его месячный план; план по сотрудникам не задан.':'',!extendedFeed()?'В текущем источнике ещё нет товаров, агентов и типа CRM.':''].filter(Boolean).join(' ');
+  document.getElementById('segment-note').textContent=[salesOnlyFilter()?'Общие встречи без отбора по услуге, товару и агенту; конверсия рейтинга недоступна.':'',payrollSegmented()?'ЗП не рассчитывается для части продаж.':'',segmentFilters.products.size?'Для одного товара используется его месячный план; план по сотрудникам не задан.':'',!extendedFeed()?'В текущем источнике ещё нет товаров, агентов и типа CRM.':''].filter(Boolean).join(' ');
+  const note=document.getElementById('segment-note');note.title=note.textContent;
   renderSelectedFilterChips();
+  document.getElementById('header-selection').hidden=!n&&!note.textContent;
 
 }
 function renderSelectedFilterChips(){
@@ -1163,10 +1256,10 @@ function unitCombine(months){
     meetingReason:months.find(p=>p.meetingReason)?.meetingReason||'',partial:months.some(p=>p.partial)});
 }
 function selectedCostMonths(){
-  const today=pulseSnapshot?.date||'',last=activeYear===Number(today.slice(0,4))?Number(today.slice(5,7)):12;
-  const ms=activeMonths.size?[...activeMonths]:Array.from({length:last},(_,i)=>i+1);
-  return unitMonths(ms.map(m=>activeYear+'-'+String(m).padStart(2,'0')),{day:activeMonths.size===1?activeDay:null});
+  const today=pulseSnapshot?.date||'',keys=periodMonths().map(({y,m})=>y+'-'+String(m).padStart(2,'0'));
+  return unitMonths(activeMonths.size?keys:keys.filter(k=>k<=today.slice(0,7)),{day:singlePeriodMonth()?activeDay:null});
 }
+
 function unitDetails(months){
   const total=unitCombine(months),rows=[...months.map(p=>[p.key+(p.partial?' *':''),p]),['Итого',total]];
   return '<p>Расходы CPO: ЗП АО, КО, КО2, ОМ, ОП + 226_Контроль качества + все 300_*. Без рекламы: тот же набор без 300_*. ФОТ встречи: КО, КО2, ОМ.</p>'+
@@ -1184,7 +1277,7 @@ function renderUnitCosts(){
   const months=selectedCostMonths(),t=unitCombine(months),finance=pulseSnapshot?.finance||{};
   const stamp=finance.read_at?new Date(finance.read_at).toLocaleString('ru-RU',{timeZone:'Asia/Novosibirsk',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
   let previous=null;
-  if(activeMonths.size===1){const m=[...activeMonths][0],date=new Date(activeYear,m-2,1);previous=unitMonths([date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')])[0];}
+  if(singlePeriodMonth()){const m=[...activeMonths][0],date=new Date(activeYear,m-2,1);previous=unitMonths([date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')])[0];}
   const shortLabels={cpo:'CPO - сделка',cpoBfl:'CPO БФЛ',cpmt:'CPMT - встреча',cpoFot:'CPO без рекламы',cpoFotBfl:'CPO БФЛ без рекламы',cpmtFot:'Встреча: ФОТ КО + ОМ'};
   const delta=key=>{if(t[key]===null||!previous||!(previous[key]>0))return '<span class="unit-change">-</span>';const d=(t[key]/previous[key]-1)*100;return `<span class="unit-change ${d<=0?'good':'bad'}" title="К прошлому полному месяцу ${previous.key}; текущий месяц предварительный">${d>0?'+':''}${Math.round(d)}%</span>`;};
   document.getElementById('unit-cost-summary').innerHTML='<div class="unit-cards">'+
@@ -1208,7 +1301,7 @@ function collectionTotal(names){
   let minor=0,count=0;
   [...new Set(names)].forEach(name=>(data.owners[name]||[]).forEach(([day,n,sum])=>{
     const [y,m,d]=day.split('-').map(Number);
-    if(y!==activeYear||activeMonths.size&&!activeMonths.has(m)||activeMonths.size===1&&activeDay!==null&&d>activeDay)return;
+    if(!yearInPeriod(y)||activeMonths.size&&!activeMonths.has(m)||singlePeriodMonth()&&activeDay!==null&&d>activeDay)return;
     minor+=sum;count+=n;
   }));
   return {value:minor/100,count,reason:'Оплаченные счета RUB трёх воронок. По текущему ответственному счёта и дате учёта оплаты, не по плановому сроку. Возвраты отдельно, частичные платежи не подтверждены.'};
@@ -1234,7 +1327,7 @@ function productPlanNames(){
   Object.values(settings.productPlans||{}).forEach(month=>Object.keys(month).forEach(p=>names.add(p)));
   return [...names];
 }
-function productPlanMonths(){return (activeMonths.size?[...activeMonths]:Array.from({length:12},(_,i)=>i+1)).sort((a,b)=>a-b).map(m=>activeYear+'-'+String(m).padStart(2,'0'));}
+function productPlanMonths(){return periodMonths().map(({y,m})=>y+'-'+String(m).padStart(2,'0'));}
 function productTarget(name,months=productPlanMonths()){
   const values=months.map(k=>settings.productPlans?.[k]?.[name]);
   const filled=values.filter(v=>Number.isSafeInteger(v)&&v>=0);
@@ -1248,7 +1341,7 @@ function displayTotalPlan(){const p=selectedProductPlan();return p?p.target:PLAN
 function productPeriodRows(){
   const today=pulseSnapshot?.date||dateKey(new Date());
   return filteredStatRows().filter(r=>{if(!isPaidRow(r)||isTechMop(r[COL.responsible])||!selectedMops.has(r[COL.responsible])||(activeMop&&r[COL.responsible]!==activeMop))return false;
-    const d=parseDate(r[COL.datePaid]);return d&&d.getFullYear()===activeYear&&(!activeMonths.size||activeMonths.has(d.getMonth()+1))&&dateKey(d)<=today&&!(activeMonths.size===1&&activeDay!==null&&d.getDate()>activeDay);
+    const d=parseDate(r[COL.datePaid]);return d&&yearInPeriod(d.getFullYear())&&(!activeMonths.size||activeMonths.has(d.getMonth()+1))&&dateKey(d)<=today&&!(singlePeriodMonth()&&activeDay!==null&&d.getDate()>activeDay);
   });
 }
 function productComposition(rows,name){
@@ -1285,6 +1378,20 @@ function unitCostDatasets(keys){
 let dealsAdjusted=null, dealsForecast=null;
 const _initNow=new Date();
 let activeYear=_initNow.getFullYear(),activeMonths=new Set([_initNow.getMonth()+1]),activeDay=_initNow.getDate();
+let activeYears=new Set();
+function periodYears(){return activeYears.size?[...activeYears].sort((a,b)=>a-b):[activeYear];}
+function singlePeriodMonth(){return periodYears().length===1&&activeMonths.size===1;}
+function yearInPeriod(year){return periodYears().includes(year);}
+function periodMonths(){return periodYears().flatMap(y=>(activeMonths.size?[...activeMonths]:Array.from({length:12},(_,i)=>i+1)).sort((a,b)=>a-b).map(m=>({y,m})));}
+function periodMeetingsCovered(){return periodYears().every(y=>meetingsCovered(y,activeMonths.size?activeMonths:[1,2,3,4,5,6,7,8,9,10,11,12]));}
+function selectPeriodYears(years){
+  const valid=[...new Set(years)].filter(y=>getAvailableYears().includes(y));if(!valid.length)return;
+  activeYears=new Set(valid);activeYear=Math.max(...valid);activeMonths.clear();activeDay=null;
+  if(valid.length>1){dailyGrain='month';saveGrains();}
+  buildYearBtns();buildMonthBtns();buildDayBtns();updatePeriodDesc();render();
+}
+function togglePeriodYear(year){const years=new Set(periodYears());years.has(year)?years.delete(year):years.add(year);selectPeriodYears([...years]);}
+function selectAllYears(){selectPeriodYears(getAvailableYears());}
 let myChart=null;
 
 const MONTHS_RU=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
@@ -1344,6 +1451,12 @@ function parseCSV(text){
   return rows.slice(1).filter(r=>r.length>5&&r[COL.id]);
 }
 
+function calcPeriodConversions(rows,name){
+  const parts=periodYears().map(y=>calcConversionsDirect(rows,name,y,activeMonths));
+  const result={c1:0,c24:0,p1:0,p24:0,available:parts.every(p=>p.available)};
+  for(const p of parts)for(const k of ['c1','c24','p1','p24'])result[k]+=p[k];
+  return {...result,conv1:conversionValue(result.p1,result.c1,result.available),conv24:conversionValue(result.p24,result.c24,result.available)};
+}
 function calcConversionsDirect(rows,mopName,year,monthsSet){
   // Несколько месяцев / год: числитель = сделки, оплаченные в выбранных месяцах;
   // знаменатель = встречи, проведённые в выбранных месяцах.
@@ -1520,20 +1633,17 @@ function getAvailableYears(){
 }
 
 function buildYearBtns(){
-  document.getElementById('year-label').textContent=activeYear;
+  const years=periodYears(),all=years.length===getAvailableYears().length;
+  document.getElementById('year-label').textContent=all?'Все годы':years.length===1?years[0]:years.join(', ');
+  document.getElementById('all-years').classList.toggle('active',all);
   const wrap=document.getElementById('year-btns');
   wrap.innerHTML='';
   getAvailableYears().forEach(y=>{
-    const btn=document.createElement('div');
-    btn.className='ybtn'+(y===activeYear?' active':'');
+    const btn=document.createElement('button');btn.type='button';
+    btn.className='ybtn'+(years.includes(y)?' active':'');
+    btn.setAttribute('aria-pressed',String(years.includes(y)));
     btn.textContent=y;
-    btn.onclick=()=>{
-      activeYear=y;
-      document.getElementById('year-picker').open=false;
-      activeMonths=new Set();
-      activeDay=null;
-      buildYearBtns();buildMonthBtns();buildDayBtns();updatePeriodDesc();render();
-    };
+    btn.onclick=()=>togglePeriodYear(y);
     wrap.appendChild(btn);
   });
 }
@@ -1541,11 +1651,11 @@ function buildYearBtns(){
 function updatePeriodDesc(){
   const el=document.getElementById('period-desc');
   if(!el)return;
-  const y=activeYear;
+  const years=periodYears(),y=years.join(', ');
   const ms=[...activeMonths].sort((a,b)=>a-b);
   let text;
   if(ms.length===0){
-    text=y+' · весь год';
+    text=y+(years.length===1?' · весь год':' · все месяцы');
   }else if(ms.length===1){
     text=MONTHS_RU[ms[0]-1]+' '+y;
   }else{
@@ -1586,8 +1696,8 @@ function buildMonthBtns(){
 function buildDayBtns(){
   const wrap=document.getElementById('day-btns');
   wrap.innerHTML='';
-  document.getElementById('whole-month').disabled=activeMonths.size!==1;
-  if(activeMonths.size!==1)return;
+  document.getElementById('whole-month').disabled=!singlePeriodMonth();
+  if(!singlePeriodMonth())return;
   const today=new Date();
   const y=activeYear,m=[...activeMonths][0];
   const mdays=daysInMonth(y,m);
@@ -1745,29 +1855,47 @@ document.addEventListener('click',()=>{
   document.getElementById('mop-dd-arrow')?.classList.remove('open');
 });
 
+function managerCheckSummary(rows){
+  const result={all:{count:0,sum:0},bfl:{count:0,sum:0},other:{count:0,sum:0}};
+  rows.forEach(r=>{
+    const amount=parseSum(r[COL.sum]),group=r._group==='БФЛ'?'bfl':'other';
+    for(const key of ['all',group]){result[key].count++;result[key].sum+=amount;}
+  });
+  for(const value of Object.values(result))value.average=value.count?value.sum/value.count:null;
+  return result;
+}
+function managerCheckCell(rows,showPlan=false){
+  const summary=managerCheckSummary(rows);
+  return '<div class="manager-checks">'+[['all','Общий'],['bfl','БФЛ'],['other','Прочие']].map(([key,label])=>{
+    const v=summary[key],title=v.count?label+': '+fmt(v.sum)+' ₽ / '+v.count+' дог. = '+fmt(Math.round(v.average))+' ₽':label+': нет договоров';
+    const color=key==='all'&&showPlan&&v.average!==null&&Math.round(v.average)>=PLAN.avgCheck?' style="color:var(--green)"':'';
+    return `<span data-check="${key}" class="${key==='bfl'?'check-bfl':''}" title="${title}"${color}>${v.average===null?'-':fmt(Math.round(Math.round(v.average)/1000))}</span>`;
+  }).join('')+'</div>';
+}
+
 const BRANCH_LABELS={vatutina:'Ватутина',lineynaya:'Линейная',online:'Онлайн',unknown:'Не определён'};
 function branchSummary(deals,meetings){
-  const data=Object.fromEntries(Object.keys(BRANCH_LABELS).map(key=>[key,{key,label:BRANCH_LABELS[key],deals:0,sum:0,meetings:0,p1:0,c1:0,p24:0,c24:0}]));
+  const data=Object.fromEntries(Object.keys(BRANCH_LABELS).map(key=>[key,{key,label:BRANCH_LABELS[key],deals:0,bfl:0,other:0,sum:0,meetings:0,p1:0,c1:0,p24:0,c24:0}]));
   const branch=r=>data[Object.hasOwn(BRANCH_LABELS,r._branch)?r._branch:'unknown'];
   const channel=(b,r,prefix)=>{if(r[COL.direction]==='#1')b[prefix+'1']++;else if(['#2','#3','#4'].includes(r[COL.direction]))b[prefix+'24']++;};
-  deals.forEach(r=>{const b=branch(r);b.deals++;b.sum+=parseSum(r[COL.sum]);channel(b,r,'p');});
+  deals.forEach(r=>{const b=branch(r);b.deals++;b[r._group==='БФЛ'?'bfl':'other']++;b.sum+=parseSum(r[COL.sum]);channel(b,r,'p');});
   meetings.forEach(r=>{const b=branch(r);b.meetings++;channel(b,r,'c');});
   return Object.values(data).filter(b=>b.key==='vatutina'||b.key==='lineynaya'||b.deals||b.meetings);
 }
 function renderBranchSummary(deals,meetings,available){
   const rows=branchSummary(deals,meetings);
-  const total=rows.reduce((v,b)=>{for(const key of ['deals','sum','meetings','p1','c1','p24','c24'])v[key]+=b[key];return v;},{label:'Итого',deals:0,sum:0,meetings:0,p1:0,c1:0,p24:0,c24:0});
+  const total=rows.reduce((v,b)=>{for(const key of ['deals','bfl','other','sum','meetings','p1','c1','p24','c24'])v[key]+=b[key];return v;},{label:'Итого',deals:0,bfl:0,other:0,sum:0,meetings:0,p1:0,c1:0,p24:0,c24:0});
   const conversion=(b,key)=>{const enabled=available&&!salesOnlyFilter(),p=b['p'+key],c=b['c'+key];return `<td title="${enabled?'За выбранный период: '+p+' сделок / '+c+' встреч, без сглаживания':'Нет сопоставимых данных встреч'}">${convText(conversionValue(p,c,enabled))}</td>`;};
-  const row=b=>`<tr style="--branch-share:${total.deals?b.deals/total.deals*100:0}%" title="${htmlText(b.label)}: ${available?fmt(b.meetings):'нет данных'} встреч; ${fmt(b.deals)} сделок; ${fmt(b.sum)} ₽; средний чек ${b.deals?fmt(b.sum/b.deals)+' ₽':'-'}; общая конверсия ${convText(conversionValue(b.deals,b.meetings,available&&!salesOnlyFilter()))}"><td>${b.label}</td><td>${available?fmt(b.meetings):'нет данных'}</td><td>${fmt(b.deals)}</td><td title="${fmt(b.sum)} ₽">${fmtM(b.sum)}</td><td title="${b.deals?fmt(b.sum/b.deals)+' ₽':'Нет сделок'}">${b.deals?fmtK(b.sum/b.deals):'-'}</td>${conversion(b,'1')}${conversion(b,'24')}</tr>`;
-  document.getElementById('branch-table').innerHTML=`<table class="branch-table"><thead><tr><th>Филиал</th><th>Проведено</th><th>Сделки</th><th>Сумма, ₽</th><th>Ср. чек, ₽</th><th title="Конверсия OFBFL за выбранный период">OFBFL</th><th title="Конверсия AGBFL / R-BFL / OP-BFL за выбранный период">AG/R/OP</th></tr></thead><tbody>${rows.map(row).join('')}</tbody><tfoot>${row(total)}</tfoot></table>`;
+  const row=b=>`<tr style="--branch-share:${total.deals?b.deals/total.deals*100:0}%" title="${htmlText(b.label)}: ${available?fmt(b.meetings):'нет данных'} встреч; ${fmt(b.deals)} сделок; ${fmt(b.sum)} ₽; средний чек ${b.deals?fmt(b.sum/b.deals)+' ₽':'-'}; общая конверсия ${convText(conversionValue(b.deals,b.meetings,available&&!salesOnlyFilter()))}"><td>${b.label}</td><td>${available?fmt(b.meetings):'нет данных'}</td><td title="БФЛ: банкротство и реструктуризация. Остальные: внесудебное и прочие услуги."><strong class="branch-bfl">${fmt(b.bfl)}</strong> / ${fmt(b.other)}<span class="branch-total">всего ${fmt(b.deals)}</span></td><td title="${fmt(b.sum)} ₽">${fmtM(b.sum)}</td><td title="${b.deals?fmt(b.sum/b.deals)+' ₽':'Нет сделок'}">${b.deals?fmtK(b.sum/b.deals):'-'}</td>${conversion(b,'1')}${conversion(b,'24')}</tr>`;
+  document.getElementById('branch-table').innerHTML=`<table class="branch-table"><thead><tr><th>Филиал</th><th>Проведено</th><th><span class="branch-bfl">БФЛ</span> / Ост.</th><th>Сумма, ₽</th><th>Ср. чек, ₽</th><th title="Конверсия OFBFL за выбранный период">OFBFL</th><th title="Конверсия AGBFL / R-BFL / OP-BFL за выбранный период">AG/R/OP</th></tr></thead><tbody>${rows.map(row).join('')}</tbody><tfoot>${row(total)}</tfoot></table>`;
 }
 
 function render({preserveMops=false}={}){
   const statsRows=filteredStatRows();
   renderSegmentFilters();
   const y=activeYear;
-  const isSingleMonth=activeMonths.size===1;
-  const meetingCoverage=meetingsCovered(y,activeMonths.size?activeMonths:[1,2,3,4,5,6,7,8,9,10,11,12]);
+  const isSingleMonth=singlePeriodMonth();
+  const meetingCoverage=periodMeetingsCovered();
   // Применяем план для текущего периода
   applyPlanToGlobals(getPlanForMonth(y, isSingleMonth?[...activeMonths][0]:0));
   // Для периода из нескольких месяцев / всего года план по сделкам (и, как
@@ -1775,7 +1903,7 @@ function render({preserveMops=false}={}){
   // целевой чек на сделку, он не суммируется и остаётся как в плане.
   if(!isSingleMonth){
     const planMonths=activeMonths.size>0?[...activeMonths]:[1,2,3,4,5,6,7,8,9,10,11,12];
-    PLAN_TOTAL=planMonths.reduce((s,mm)=>s+getPlanForMonth(y,mm).total,0);
+    PLAN_TOTAL=periodMonths().reduce((s,period)=>s+getPlanForMonth(period.y,period.m).total,0);
   }
   const m=isSingleMonth?[...activeMonths][0]:null;
   const mdays=isSingleMonth?daysInMonth(y,m):null;
@@ -1790,7 +1918,7 @@ function render({preserveMops=false}={}){
     if(!isPaidRow(r))return false;
     const dp=parseDate(r[COL.datePaid]);
     if(!dp)return false;
-    if(dp.getFullYear()!==y)return false;
+    if(!yearInPeriod(dp.getFullYear()))return false;
     if(activeMonths.size>0&&!activeMonths.has(dp.getMonth()+1))return false;
     if(isSingleMonth&&daysPassed!==null&&dp.getDate()>daysPassed)return false;
     return true;
@@ -1803,7 +1931,7 @@ function render({preserveMops=false}={}){
   statsRows.forEach(r=>{
     if(!isStatRow(r)||isTechMop(r[COL.responsible]))return;
     const date=parseDate(r[isPaidRow(r)?COL.datePaid:COL.dateCreated]);
-    if(!date||date.getFullYear()!==y)return;
+    if(!date||!yearInPeriod(date.getFullYear()))return;
     if(activeMonths.size>0&&!activeMonths.has(date.getMonth()+1))return;
     if(isSingleMonth&&daysPassed!==null&&date.getDate()>daysPassed)return;
     if(r[COL.responsible])periodMopSet.add(r[COL.responsible]);
@@ -1838,7 +1966,7 @@ function render({preserveMops=false}={}){
     const name=r[COL.responsible];
     if(!name||!selectedMops.has(name)||isTechMop(name))return;
     const dc=parseDate(r[COL.dateCreated]);
-    if(!dc||dc.getFullYear()!==y)return;
+    if(!dc||!yearInPeriod(dc.getFullYear()))return;
     if(activeMonths.size>0&&!activeMonths.has(dc.getMonth()+1))return;
     if(isSingleMonth&&daysPassed!==null&&dc.getDate()>daysPassed)return;
     meetingData[name]=(meetingData[name]||0)+1;
@@ -1850,7 +1978,7 @@ function render({preserveMops=false}={}){
     const name=r[COL.responsible];
     if(!name||!isTechMop(name))return;
     const dc=parseDate(r[COL.dateCreated]);
-    if(!dc||dc.getFullYear()!==y)return;
+    if(!dc||!yearInPeriod(dc.getFullYear()))return;
     if(activeMonths.size>0&&!activeMonths.has(dc.getMonth()+1))return;
     if(isSingleMonth&&daysPassed!==null&&dc.getDate()>daysPassed)return;
     techMeetingData[name]=(techMeetingData[name]||0)+1;
@@ -1865,7 +1993,7 @@ function render({preserveMops=false}={}){
   const dealDir={1:0,2:0,3:0,4:0};
   const sdDir={1:0,2:0,3:0,4:0};
   function dirInPeriod(d){
-    if(!d||d.getFullYear()!==y)return false;
+    if(!d||!yearInPeriod(d.getFullYear()))return false;
     if(activeMonths.size>0&&!activeMonths.has(d.getMonth()+1))return false;
     if(isSingleMonth&&daysPassed!==null&&d.getDate()>daysPassed)return false;
     return true;
@@ -1949,7 +2077,7 @@ function render({preserveMops=false}={}){
       });
       conv.smoothed=true;
     }else{
-      conv=calcConversionsDirect(statsRows,name,y,activeMonths);
+      conv=calcPeriodConversions(statsRows,name);
     }
     if(salesOnlyFilter()){conv.available=false;conv.conv1=null;conv.conv24=null;}
     // Эффективные дни: если нанят в этом месяце - считаем с даты найма
@@ -1975,6 +2103,7 @@ function render({preserveMops=false}={}){
   const totalSameDayDeals=mopResults.reduce((s,r)=>s+(r.d.sameDayDeals||0),0);
   const totalAvg=totalDeals>0?totalSum/totalDeals:0;
 
+  const periodAmountPlan=periodYears().length===1?PLAN_TOTAL*PLAN.avgCheck:periodMonths().reduce((sum,{y,m})=>{const p=getPlanForMonth(y,m);return sum+p.total*p.avgCheck;},0);
   // Топ-метрики
   document.getElementById('m-deals').textContent=totalDeals;
   const visualPlan=displayTotalPlan();
@@ -1985,7 +2114,7 @@ function render({preserveMops=false}={}){
   {
     const sub2=document.getElementById('m-deals-sub2');
     let adjustedPlan=null, forecast=null;
-    if(!isSingleMonth){
+    if(!isSingleMonth&&periodYears().length===1){
       const tdy=new Date();
       const curM=tdy.getMonth()+1;
       const monthsList=activeMonths.size>0?[...activeMonths]:[1,2,3,4,5,6,7,8,9,10,11,12];
@@ -1996,7 +2125,7 @@ function render({preserveMops=false}={}){
         const dbm={};
         statsRows.forEach(r=>{
           if(!isPaidRow(r))return; if(isTechMop(r[COL.responsible]))return; if(!selectedMops.has(r[COL.responsible]))return;
-          const dp=parseDate(r[COL.datePaid]); if(!dp||dp.getFullYear()!==y)return;
+          const dp=parseDate(r[COL.datePaid]); if(!dp||!yearInPeriod(dp.getFullYear()))return;
           const mm=dp.getMonth()+1; dbm[mm]=(dbm[mm]||0)+1;
         });
         // 1) Скорректированный план: завершённые мес. по факту + остаток по плану
@@ -2040,47 +2169,49 @@ function render({preserveMops=false}={}){
    sd.textContent=totalSameDayDeals>0?'⚡ '+totalSameDayDeals+' в день встречи':'';
    sd.title=totalSameDayDeals>0?'Сделок, оплаченных в тот же день, когда проведена встреча (закрытие «день-в-день»)':'';}
   document.getElementById('m-sum').textContent=fmtM(totalSum);
-  document.getElementById('m-sum-sub').textContent='план '+fmtM(PLAN_TOTAL*PLAN.avgCheck);
-  document.getElementById('m-sum-sub').className='stat-sub '+(totalSum>=PLAN_TOTAL*PLAN.avgCheck?'good':'bad');
+  document.getElementById('m-sum-sub').textContent='план '+fmtM(periodAmountPlan);
+  document.getElementById('m-sum-sub').className='stat-sub '+(totalSum>=periodAmountPlan?'good':'bad');
   document.getElementById('m-avg').textContent=fmtK(totalAvg);
   document.getElementById('m-avg-sub').textContent='из '+fmtK(PLAN.avgCheck)+' ₽';
   document.getElementById('m-avg-sub').className='stat-sub '+(totalAvg>=PLAN.avgCheck?'good':'bad');
   document.getElementById('m-fot').textContent=!isSingleMonth||payrollSegmented()||!mopResults.every(r=>r.conv.available)?'-':fmtM(totalZP);
   document.getElementById('fot-share').textContent=isSingleMonth&&!payrollSegmented()&&mopResults.every(r=>r.conv.available)&&totalSum>0?(totalZP/totalSum*100).toFixed(1)+'% от суммы договоров':'';
-  document.getElementById('sum-deviation').textContent=(totalSum>=PLAN_TOTAL*PLAN.avgCheck?'+':'')+((totalSum-PLAN_TOTAL*PLAN.avgCheck)/1e6).toLocaleString('ru-RU',{maximumFractionDigits:2})+' млн ₽ к плану';
+  document.getElementById('sum-deviation').textContent=(totalSum>=periodAmountPlan?'+':'')+((totalSum-periodAmountPlan)/1e6).toLocaleString('ru-RU',{maximumFractionDigits:2})+' млн ₽ к плану';
   document.getElementById('m-fot-sub').textContent=mops.length+' менеджеров'+(payrollSegmented()?' · отбор части продаж':!mopResults.every(r=>r.conv.available)?' · нет полной истории встреч':'');
 
-  // Встречи и направления
+  // This switch only changes the channel card, not sales totals or payroll.
+  const channels=channelSummary(statsRows,channelAgentMode,dirInPeriod);
+  const agentSplit=channelAgentMode!=='all'||segmentFilters.agents.size>0;
+  const agentsReady=!agentSplit||pulseSnapshot?.meetingAgents?.available;
+  const productsSelected=['groups','services','products','types'].some(k=>segmentFilters[k].size);
+  ['all','with','without'].forEach(mode=>document.getElementById('channel-mode-'+mode).setAttribute('aria-pressed',String(mode===channelAgentMode)));
   [1,2,3,4].forEach(i=>{
-    document.getElementById('m-meet'+i).textContent=meetingCoverage?meetDir[i]:'нет данных';
-    document.getElementById('m-deal'+i).textContent=dealDir[i];
-    document.getElementById('m-sd'+i).textContent=sdDir[i]>0?' ⚡'+sdDir[i]:'';
-    const convI=meetDir[i]>0?Math.round(dealDir[i]/meetDir[i]*100):0;
-    const convEl=document.getElementById('m-conv'+i);
-    const plan=i===1?PLAN.conv1:PLAN.conv24,available=meetingCoverage&&!salesOnlyFilter()&&meetDir[i]>0;
+    const c=channels[i],available=meetingCoverage&&agentsReady&&!productsSelected&&c.meetings>0;
+    const convI=conversionValue(c.deals,c.meetings,available),plan=i===1?PLAN.conv1:PLAN.conv24;
+    document.getElementById('m-meet'+i).textContent=meetingCoverage&&agentsReady?c.meetings:'нет данных';
+    document.getElementById('m-deal'+i).textContent=c.deals;
+    document.getElementById('m-sd'+i).textContent=c.sameDay>0?' ⚡'+c.sameDay:'';
+    const convEl=document.getElementById('m-conv'+i),cls=conversionClass(convI,plan,i===1?15:45);
+    convEl.textContent=convText(convI);convEl.style.color=cls==='pg'?'var(--green)':cls==='pa'?'var(--amber)':cls==='pn'?'var(--t3)':'var(--red)';
     document.getElementById('channel-bar'+i).style.width=(available?Math.min(100,convI):0)+'%';
-    document.getElementById('channel-bar'+i).style.background=available&&convI>=plan?'var(--green)':available&&convI>=(i===1?15:45)?'var(--amber)':'var(--red)';
+    document.getElementById('channel-bar'+i).style.background=convEl.style.color;
     document.getElementById('channel-plan'+i).style.left=Math.min(100,plan)+'%';
-    document.getElementById('channel-plan'+i).title='План '+plan+'%';
-    if(meetingCoverage&&!salesOnlyFilter()&&meetDir[i]>0){
-      const cls=conversionClass(convI,i===1?PLAN.conv1:PLAN.conv24,i===1?15:45);
-      convEl.textContent=convI+'%';
-      convEl.style.color=cls==='pg'?'var(--green)':cls==='pa'?'var(--amber)':'var(--red)';
-    }else{
-      convEl.textContent='-';
-      convEl.style.color='var(--t3)';
-    }
+    document.getElementById('channel-plan'+i).title='Общий план канала '+plan+'%; отдельный план по агентам не задан';
+    convEl.title=c.meetings+' встреч / '+c.deals+' сделок. Не определено по агенту: '+c.unknown+' встреч.';
   });
+  const unknown=Object.values(channels).reduce((n,c)=>n+c.unknown,0),note=document.getElementById('channel-note');
+  note.textContent=!agentsReady?'Связь встреч с агентами ещё не загружена.':agentSplit?(unknown?'Не определено: '+unknown+' встреч, вне разбивки. ':'')+'Агент по текущей карточке договора.':pulseSnapshot?.meetingAgents?.available&&unknown?'Не определено по агенту: '+unknown+' встреч.':'';
+  note.title='Встречи и продажи выбранного периода. Агент встречи берётся из связанного договора, включая договоры без оплаты. Это текущая связь CRM, не история назначений. Нет связи - не означает «Без агента». План - общий по каналу.';
 
   // Прогресс-бары
   const dP=visualPlan>0?Math.min(100,Math.round(totalDeals/visualPlan*100)):0;
-  const sP=Math.min(100,Math.round(totalSum/(PLAN_TOTAL*PLAN.avgCheck)*100));
+  const sP=Math.min(100,Math.round(totalSum/(periodAmountPlan)*100));
   const aP=Math.min(100,Math.round(totalAvg/PLAN.avgCheck*100));
   document.getElementById('bar-deals').style.width=dP+'%';
   document.getElementById('bar-sum').style.width=sP+'%';
   document.getElementById('bar-avg').style.width=aP+'%';
   document.getElementById('pn-deals').textContent=totalDeals+' / '+(visualPlan??'нет плана');
-  document.getElementById('pn-sum').textContent=fmtM(totalSum)+' / '+fmtM(PLAN_TOTAL*PLAN.avgCheck);
+  document.getElementById('pn-sum').textContent=fmtM(totalSum)+' / '+fmtM(periodAmountPlan);
   document.getElementById('pn-avg').textContent=fmtK(totalAvg)+' / 225 тыс.';
   [['pp-deals',dP],['pp-sum',sP],['pp-avg',aP]].forEach(([id,p])=>{
     document.getElementById(id).textContent=id==='pp-deals'&&!(visualPlan>0)?'-':p+'%';
@@ -2095,7 +2226,7 @@ function render({preserveMops=false}={}){
     document.getElementById('m-avg-sub').className='stat-sub';
     ['sum','avg'].forEach(k=>{document.getElementById('pp-'+k).textContent='-';document.getElementById('bar-'+k).style.width='0%';document.getElementById('pn-'+k).textContent='';});
   }
-  const managerPlan=selectedProductPlan()?null:PLAN.deals;
+  const managerPlan=selectedProductPlan()||!isSingleMonth?null:PLAN.deals;
 
   // Countdown - работает и для месяца, и для года/нескольких месяцев
   let cdElapsed,cdTotal;
@@ -2106,7 +2237,7 @@ function render({preserveMops=false}={}){
     const monthsList=activeMonths.size>0?[...activeMonths]:[1,2,3,4,5,6,7,8,9,10,11,12];
     const tdy=new Date();
     cdElapsed=0; cdTotal=0;
-    monthsList.forEach(mm=>{
+    periodMonths().forEach(({y,m:mm})=>{
       const dim=daysInMonth(y,mm);
       cdTotal+=dim;
       if(y<tdy.getFullYear())cdElapsed+=dim;
@@ -2140,10 +2271,10 @@ function render({preserveMops=false}={}){
       tr.innerHTML=`
         <td><span class="rank">${i+1}</span></td>
         <td class="mop-name" title="${htmlText(name)}. Нажмите для изоляции на графиках">${htmlText(shortMopName(name))}</td>
-        <td class="r deals-cell" title="${managerPlan===null?'План товара по сотруднику не задан':'План '+PLAN.deals+' сделок'}"><span style="color:${managerPlan===null?'var(--text)':dealColor(d.deals,PLAN.deals)}">${d.deals}</span><span class="manager-progress" ${managerPlan===null?'hidden':''}><i style="width:${Math.min(100,d.deals/Math.max(maxDeals,PLAN.deals,1)*100)}%;background:${dealColor(d.deals,PLAN.deals)}"></i><b style="left:${PLAN.deals/Math.max(maxDeals,PLAN.deals,1)*100}%"></b></span>${d.sameDayDeals>0?`<span class="same-day">⚡${d.sameDayDeals}</span>`:''}</td>
+        <td class="r deals-cell" title="${managerPlan===null?'План сотрудника для этого отбора не задан':'Факт '+d.deals+' / план '+managerPlan+'; '+Math.round(d.deals/managerPlan*100)+'%'+(d.deals>managerPlan?', сверх плана '+(d.deals-managerPlan):'')}"><span style="color:${managerPlan===null?'var(--text)':dealColor(d.deals,managerPlan)}">${d.deals}${managerPlan===null?'':' / '+managerPlan}</span>${d.sameDayDeals>0?`<span class="same-day" style="display:block;font-size:10px;line-height:1.3;" title="${d.sameDayDeals} сделок оплачены в день проведённой встречи">⚡${d.sameDayDeals} день в день</span>`:''}</td>
         <td class="r" style="color:var(--t2);">${meetingCoverage?(d.meetings||0):'-'}</td>
         <td class="r">${fmtM(d.sum)}${collectionLine([name])}</td>
-        <td class="r" style="color:${d.deals>0&&Math.round(d.sum/d.deals)>=PLAN.avgCheck?'var(--green)':'var(--t2)'}">${d.deals>0?fmtK(Math.round(d.sum/d.deals)):'-'}</td>
+        <td class="r">${managerCheckCell(d.rows,true)}</td>
         <td class="r" style="white-space:nowrap;" title="${conv.smoothed?'Сглаженная конверсия за текущий + 2 предыдущих месяца':'Конверсия за выбранный период'}">
           <div class="conversion-pair"><span>${directionLabel('#1')}</span><span class="pill ${conversionClass(conv.conv1,PLAN.conv1,15)}">${convText(conv.conv1)}</span></div>
           <div class="conversion-pair"><span>${directionLabel('#2-4')}</span><span class="pill ${conversionClass(conv.conv24,PLAN.conv24,45)}">${convText(conv.conv24)}</span></div>
@@ -2190,7 +2321,7 @@ function render({preserveMops=false}={}){
       <td class="r" style="white-space:nowrap;"><b>${totalDeals}</b>${totalSameDayDeals>0?` <span class="same-day">⚡${totalSameDayDeals}</span>`:''}</td>
       <td class="r">${meetingCoverage?totalMeetings:'-'}</td>
       <td class="r">${fmtM(totalSum)}${collectionLine(mopResults.map(r=>r.name))}</td>
-      <td class="r">${totalDeals>0?fmtK(Math.round(totalSum/totalDeals)):'-'}</td>
+      <td class="r">${managerCheckCell(filteredAll)}</td>
       <td class="r" style="white-space:nowrap;">
           <div class="conversion-pair"><span>${directionLabel('#1')}</span><span class="pill ${conversionClass(avgConv1,PLAN.conv1,15)}">${convText(avgConv1)}</span></div>
           <div class="conversion-pair"><span>${directionLabel('#2-4')}</span><span class="pill ${conversionClass(avgConv24,PLAN.conv24,45)}">${convText(avgConv24)}</span></div>
@@ -2216,7 +2347,7 @@ function render({preserveMops=false}={}){
           <td class="r" style="color:var(--t2);">${d.deals}</td>
           <td class="r" style="color:var(--t2);">${meetingCoverage?(d.meetings||0):'-'}</td>
           <td class="r">${fmtM(d.sum)}${collectionLine([name])}</td>
-          <td class="r">${d.deals>0?fmtK(Math.round(d.sum/d.deals)):'-'}</td>
+          <td class="r">${managerCheckCell(d.rows)}</td>
           <td class="r" style="color:var(--t3);font-size:10px;">технический</td>
           <td class="r" style="color:var(--t3);">-</td>
         `;
@@ -2478,7 +2609,7 @@ function renderDailyChart(){
     lineLegend('Прогноз','Прогноз','#3B6D11')+
     lineLegend('План',selectedProductPlan()?'План товара':'План отдела','#E24B4A')+
     '<span class="daily-axis-note">Слева за '+({day:'день',month:'месяц',year:'год'})[dailyGrain]+' · справа накоплено</span>';
-  if(activeMonths.size!==1){
+  if(!singlePeriodMonth()){
     // Год или несколько месяцев - строим график по всем дням периода
     renderPeriodDailyChart();
     return;
@@ -2636,14 +2767,14 @@ function renderPeriodDailyChart(){
 
   // Последовательность дней периода
   const seq=[]; // {m,d,isPast}
-  monthsList.forEach(mm=>{
+  periodMonths().forEach(({y,m:mm})=>{
     const dim=daysInMonth(y,mm);
     for(let d=1;d<=dim;d++){
       let isPast;
       if(y<today.getFullYear())isPast=true;
       else if(y>today.getFullYear())isPast=false;
       else{const curM=today.getMonth()+1;isPast=mm<curM||(mm===curM&&d<=today.getDate());}
-      seq.push({m:mm,d,isPast});
+      seq.push({y,m:mm,d,isPast});
     }
   });
   const N=seq.length;
@@ -2651,7 +2782,7 @@ function renderPeriodDailyChart(){
 
   // Индекс позиции по "месяц-день"
   const posIndex={};
-  seq.forEach((s,i)=>posIndex[s.m+'-'+s.d]=i);
+  seq.forEach((s,i)=>posIndex[s.y+'-'+s.m+'-'+s.d]=i);
 
   // Сделки и сумма по позициям
   const chartMops=activeMop?new Set([activeMop]):selectedMops;
@@ -2661,8 +2792,8 @@ function renderPeriodDailyChart(){
     if(isTechMop(r[COL.responsible]))return;
     if(!chartMops.has(r[COL.responsible]))return;
     const dp=parseDate(r[COL.datePaid]);
-    if(!dp||dp.getFullYear()!==y)return;
-    const pos=posIndex[(dp.getMonth()+1)+'-'+dp.getDate()];
+    if(!dp||!yearInPeriod(dp.getFullYear()))return;
+    const pos=posIndex[dp.getFullYear()+'-'+(dp.getMonth()+1)+'-'+dp.getDate()];
     if(pos===undefined)return;
     dailyDeals[pos]++;dailySum[pos]+=parseSum(r[COL.sum]);
     countGroup(dailyGroups,dailyAgents,pos,r);
@@ -2676,7 +2807,7 @@ function renderPeriodDailyChart(){
   }
   const rate=cutoff>0?cumFact/cutoff:0; // средний темп с начала периода
   const currentAvgCheck=cumFact>0?Math.round(cumSum/cumFact):0;
-  const isCurrentYear=(y===today.getFullYear());
+  const isCurrentYear=periodYears().length===1&&(y===today.getFullYear());
 
   // Прогноз по темпу ПОСЛЕДНИХ ~3 месяцев (90 дней) - реалистичнее, чем
   // средний с начала года (слабый старт не занижает прогноз).
@@ -2703,7 +2834,7 @@ function renderPeriodDailyChart(){
   const forecastArr=[];
   for(let i=0;i<N;i++){
     if(i<cutoff-1)forecastArr.push(null);
-    else{const ahead=i-(cutoff-1);forecastArr.push(Math.round(cumFact+projRate*ahead));}
+    else{const ahead=i-(cutoff-1);forecastArr.push(periodYears().length>1?null:Math.round(cumFact+projRate*ahead));}
   }
 
   // Плановая линия нарастающим итогом
@@ -2712,7 +2843,7 @@ function renderPeriodDailyChart(){
 
   // Метки: короткое имя месяца на 1-м числе, иначе пусто
   const labels=seq.map(s=>s.d===1?MONTHS_RU[s.m-1].slice(0,3):'');
-  const fullLabels=seq.map(s=>s.d+' '+MONTHS_RU[s.m-1].slice(0,3));
+  const fullLabels=seq.map(s=>s.d+' '+MONTHS_RU[s.m-1].slice(0,3)+(periodYears().length>1?' '+s.y:''));
 
   // Заголовок = описание периода
   document.getElementById('daily-title').textContent=
@@ -2737,7 +2868,7 @@ function renderPeriodDailyChart(){
         pointRadius:0,borderDash:[4,3],borderWidth:2,tension:0,yAxisID:'y2'}
     ])},
     options:{
-      responsive:true,maintainAspectRatio:false,onClick:(e,items)=>{if(!items.length)return;const item=items[0],date=seq[item.index];if(!date?.isPast)return;const agentOnly=myChartDaily.data.datasets[item.datasetIndex].label==='С агентом';openPeriodModal((agentOnly?'С агентом · ':'')+fullLabels[item.index],y,date.m,date.d,agentOnly);},
+      responsive:true,maintainAspectRatio:false,onClick:(e,items)=>{if(!items.length)return;const item=items[0],date=seq[item.index];if(!date?.isPast)return;const agentOnly=myChartDaily.data.datasets[item.datasetIndex].label==='С агентом';openPeriodModal((agentOnly?'С агентом · ':'')+fullLabels[item.index],date.y,date.m,date.d,agentOnly);},
       plugins:{
         legend:{display:false},
         tooltip:{
@@ -2760,7 +2891,7 @@ function renderPeriodDailyChart(){
         x:{stacked:true,ticks:{font:{size:11},color:'#62635c',autoSkip:false,maxRotation:0,minRotation:0},grid:{display:false}}
       }
     }
-  },seq.map(s=>y+'-'+String(s.m).padStart(2,'0')+'-'+String(s.d).padStart(2,'0'))));
+  },seq.map(s=>s.y+'-'+String(s.m).padStart(2,'0')+'-'+String(s.d).padStart(2,'0'))));
 }
 
 // PRINT REPORT (A4)
@@ -2773,7 +2904,7 @@ function printReport(){
   const genEl=document.getElementById('print-generated');
   // Дата, на которую собраны данные (последний учтённый день периода)
   let reportDate='';
-  if(activeMonths.size===1){
+  if(singlePeriodMonth()){
     const m=[...activeMonths][0],y=activeYear,t=new Date();
     const isCurMonth=(y===t.getFullYear()&&m===t.getMonth()+1);
     const lastDay=activeDay??(isCurMonth?t.getDate():daysInMonth(y,m));
@@ -2836,6 +2967,8 @@ function buildSettingsPlanBtns(){
 function loadPlanFields(){
   renderProductPlanEditor();
   const plan=sPlanMonth===0?settings.planDefault:getPlanForMonth(sPlanYear,sPlanMonth);
+  settingsFormBase=JSON.parse(JSON.stringify({plan,products:settings.productPlans[sPlanKey()]||{}}));
+  updateSettingsStatus();
   document.getElementById('s-deals').value=plan.deals;
   document.getElementById('s-avgcheck').value=plan.avgCheck;
   document.getElementById('s-conv1').value=plan.conv1;
@@ -2856,12 +2989,8 @@ function loadPlanFields(){
 
 function resetMonthPlan(){
   if(sPlanMonth===0)return;
-  const key=sPlanYear+'-'+String(sPlanMonth).padStart(2,'0');
-  delete settings.planMonths[key];
-  saveSettings();
-  buildSettingsPlanBtns();
-  loadPlanFields();
-  render();
+  const next=JSON.parse(JSON.stringify(settings));delete next.planMonths[sPlanKey()];
+  return saveSettings(next,()=>{buildSettingsPlanBtns();loadPlanFields();render({preserveMops:true});});
 }
 
 const SETTINGS_PWD='AveMaria1';
@@ -2901,25 +3030,25 @@ function closeSettings(){
 }
 
 function applySettings(){
-  if(sPlanMonth){const values={};for(const inp of document.querySelectorAll('#product-plan-editor input')){const v=inp.value.trim();if(!v)continue;if(!/^\d+$/.test(v)||!Number.isSafeInteger(Number(v))){alert('План товара должен быть целым неотрицательным числом.');return;}values[inp.dataset.product]=Number(v);}settings.productPlans[sPlanKey()]=values;}
-  const planVals={
-    deals: parseInt(document.getElementById('s-deals').value)||16,
-    avgCheck: parseInt(document.getElementById('s-avgcheck').value)||225000,
-    conv1: parseInt(document.getElementById('s-conv1').value)||25,
-    conv24: parseInt(document.getElementById('s-conv24').value)||65,
-    total: parseInt(document.getElementById('s-total').value)||120,
-  };
-  if(sPlanMonth===0){
-    settings.planDefault=planVals;
-  }else{
-    const key=sPlanYear+'-'+String(sPlanMonth).padStart(2,'0');
-    settings.planMonths[key]=planVals;
+  const next=JSON.parse(JSON.stringify(settings)),base=settingsFormBase||{plan:{},products:{}},month=sPlanKey();
+  const planVals={};
+  for(const [key,id,min,max] of [['deals','s-deals',1,Infinity],['avgCheck','s-avgcheck',1,Infinity],['conv1','s-conv1',0,100],['conv24','s-conv24',0,100],['total','s-total',1,Infinity]]){
+    const raw=String(document.getElementById(id).value).trim(),value=Number(raw);
+    if(!raw||!Number.isSafeInteger(value)||value<min||value>max){alert('Проверьте план: нужны целые числа в допустимом диапазоне.');return;}
+    planVals[key]=value;
   }
-  buildSettingsPlanBtns();
-  loadPlanFields();
-  saveSettings();
-  closeSettings();
-  render();
+  const target=sPlanMonth?(next.planMonths[month]??={...getPlanForMonth(sPlanYear,sPlanMonth)}):next.planDefault;
+  for(const [key,value] of Object.entries(planVals))if(value!==base.plan[key])target[key]=value;
+  if(sPlanMonth){
+    const values=next.productPlans[month]??={};
+    for(const inp of document.querySelectorAll('#product-plan-editor input')){
+      const raw=inp.value.trim(),value=raw?Number(raw):null;
+      if(raw&&(!/^\d+$/.test(raw)||!Number.isSafeInteger(value))){alert('План товара должен быть целым неотрицательным числом.');return;}
+      if(value===(base.products[inp.dataset.product]??null))continue;
+      if(value===null)delete values[inp.dataset.product];else values[inp.dataset.product]=value;
+    }
+  }
+  return saveSettings(next,()=>{buildSettingsPlanBtns();loadPlanFields();closeSettings();render({preserveMops:true});});
 }
 
 document.addEventListener('keydown',e=>{ if(e.key==='Escape')closeSettings(); });
@@ -3117,8 +3246,9 @@ function openZpModal(name,zp,bd,conv,d,dealRows){
 
   // таблица сделок
   const tbody=document.getElementById('zp-deals-tbody');
+  document.getElementById('zp-payment-note').textContent=paymentSnapshotNote();
   if(!dealRows||dealRows.length===0){
-    tbody.innerHTML=`<tr><td colspan="6" style="text-align:center;color:var(--t3);padding:10px 0;">Нет сделок</td></tr>`;
+    tbody.innerHTML=`<tr><td colspan="7" style="text-align:center;color:var(--t3);padding:10px 0;">Нет сделок</td></tr>`;
   }else{
     // сортировка по дате оплаты
     const sorted=[...dealRows].sort((a,b)=>{
@@ -3139,6 +3269,7 @@ function openZpModal(name,zp,bd,conv,d,dealRows){
         <td style="white-space:nowrap">${dateStr}</td>
         <td style="font-size:11px"><a href="${r[COL.dealLink]}" target="_blank" rel="noopener">${htmlText(client)}</a></td>
         <td class="r" style="font-weight:500;white-space:nowrap">${fmt(sum)} ₽</td>
+        ${dealPaymentCell(r)}
         <td style="text-align:center"><span class="pill ${dirCls}" style="font-size:9px">${directionLabel(dir)}</span>${agentBadge(r)}</td>
       </tr>`;
     }).join('');
@@ -3206,6 +3337,10 @@ function openZpModal(name,zp,bd,conv,d,dealRows){
 function closeZpModal(){document.getElementById('zp-overlay').classList.remove('open');}
 
 // DAY MODAL
+function paymentSnapshotNote(){
+  const date=pulseSnapshot?.payments?.as_of?.slice(0,10);
+  return pulseSnapshot?.payments?.available?'Оплаты по текущему срезу счетов '+date.slice(8)+'.'+date.slice(5,7)+'.'+date.slice(0,4)+', за всё время договора. Частичные платежи внутри неоплаченных счетов здесь не видны.':'Оплаты по счетам пока недоступны. Сумма договора не означает полную оплату.';
+}
 function dealPaymentCell(row){
   const p=row._payment;
   if(!p)return '<td class="deal-payment"><span title="Источник оплат не загружен или не прошёл проверку">Нет данных</span></td>';
@@ -3247,10 +3382,7 @@ function openPeriodModal(dateStr,y,m,day=null,agentOnly=false,allowedDates=null)
   document.getElementById('day-modal-title').textContent=dateStr;
   document.getElementById('day-modal-sub').textContent=
     `Встреч: ${meetings.length} · Сделок: ${deals.length}${deals.some(r=>meetingIds.has(r._dealId))?` · ⚡ ${deals.filter(d=>meetingIds.has(d._dealId)).length} встреча=сделка в один день`:''}`;
-  const paymentStamp=pulseSnapshot?.payments?.as_of?.slice(0,10);
-  document.getElementById('day-payment-note').textContent=pulseSnapshot?.payments?.available?
-    'Оплаты по текущему срезу счетов '+paymentStamp.slice(8)+'.'+paymentStamp.slice(5,7)+'.'+paymentStamp.slice(0,4)+', за всё время договора. Частичные платежи внутри неоплаченных счетов здесь не видны.':
-    'Оплаты по счетам пока недоступны. Сумма договора не означает полную оплату.';
+  document.getElementById('day-payment-note').textContent=paymentSnapshotNote();
 
   function renderTable(rows, isPaid){
     if(!rows.length) return `<div class="day-empty">Нет данных</div>`;
@@ -3424,7 +3556,7 @@ init();
       <li><b>БФЛ</b> включает банкротство и реструктуризацию. Внесудебное банкротство и прочие услуги показаны отдельно. Классификация берётся из локального Пульса: по товарам, при их отсутствии - по типу CRM.</li>
       <li><b>Товары</b> находят допуслугу внутри договора. Договор считается один раз, сумма берётся целиком. Например, ВКИ может входить в договор БФЛ.</li>
       <li><b>Линия агентов</b> - сделки с прямой связью с агентом CRM; это часть столбцов, а не дополнительные продажи. Клик по точке открывает эти сделки. Служебные карточки «Без агента» и «Агент не найден» агентами не считаются.</li>
-      <li>Встречи фильтруются по собственным филиалу, источнику и консультанту. При отборе по группе, услуге, товару, типу CRM или агенту встречи не ограничиваются, конверсия недоступна. ЗП не рассчитывается при отборе части продаж, кроме выбора менеджера. План по выбранному товару задаётся отдельно по месяцам; он не меняет план для расчёта ЗП.</li>
+      <li>Встречи фильтруются по собственным филиалу, источнику и консультанту. В блоке каналов есть Общая / С агентом / Без агента: связь встречи берётся из текущей карточки договора, включая договоры без оплаты; неизвестные связи отдельно. При отборе по группе, услуге, товару, типу CRM или агенту встречи не ограничиваются, конверсия недоступна. ЗП не рассчитывается при отборе части продаж, кроме выбора менеджера. План по выбранному товару задаётся отдельно по месяцам; он не меняет план для расчёта ЗП.</li>
       <li><b>Поиск по ID / сотруднику</b> - показывает, к какому менеджеру привязана сделка и как она участвует в расчётах.</li>
       <li><b>🖨 Печать отчёта</b> - выгрузка экрана «Статистика» на один лист A4 для руководителя.</li>
       <li><b>Сейчас на сайте</b> - счётчик активных пользователей дашборда.</li>
@@ -3505,6 +3637,8 @@ init();
     <div class="zp-section-title">Расчёт составляющих</div>
     <table class="zp-formula-table" id="zp-formula-table"></table>
     <div class="zp-deals-title">Сделки, вошедшие в расчёт</div>
+    <div class="day-payment-note" id="zp-payment-note"></div>
+    <div class="zp-deals-table-wrap">
     <table class="zp-deals-table">
       <thead>
         <tr>
@@ -3512,12 +3646,14 @@ init();
           <th>ID</th>
           <th>Дата</th>
           <th>Карточка CRM</th>
-          <th class="r">Сумма</th>
+          <th class="r">Договор</th>
+          <th class="r">Оплачено / остаток</th>
           <th></th>
         </tr>
       </thead>
       <tbody id="zp-deals-tbody"></tbody>
     </table>
+    </div>
     <div id="zp-conv-detail"></div>
     <button class="zp-close" onclick="closeZpModal()">Закрыть</button>
   </div>
@@ -3550,8 +3686,8 @@ init();
       <button onclick="resetMonthPlan()" style="font-size:10px;color:var(--t3);background:none;border:none;cursor:pointer;padding:2px 0;text-decoration:underline;" id="s-reset-btn">Сбросить к умолчанию</button>
     </div>
 
-    <button class="s-save" onclick="applySettings()">Сохранить</button>
-    <div class="s-hint">Настройки сохраняются в браузере</div>
+    <button class="s-save" id="settings-save" onclick="applySettings()">Сохранить для всех</button>
+    <div class="s-hint" id="settings-sync-status" role="status">Загружаем общие настройки Firebase</div>
   </div>
 </div>
 
@@ -3577,33 +3713,16 @@ init();
   try{
     firebase.initializeApp(firebaseConfig);
     db=firebase.database();
-  }catch(e){ console.warn('Firebase init failed:', e); return; }
+  }catch(e){settingsSync.error='Не удалось подключить общие настройки Firebase.';updateSettingsStatus();return;}
 
   // серверное смещение времени - чтобы корректно отсекать «протухшие» сессии
   db.ref('.info/serverTimeOffset').on('value', s=>{ timeOffset=s.val()||0; });
 
-  // --- Общие настройки (планы по месяцам, даты найма) через Firebase ---
-  window.saveSettingsToFirebase=function(s){
-    try{
-      db.ref('productPlans').set(productPlansForFirebase(s.productPlans));
-      db.ref('settings').set({
-        planMonths: s.planMonths||{},
-        startDates: s.startDates||{},
-        planDefault: s.planDefault||{}
-      });
-    }catch(e){ console.warn('settings save failed:', e); }
-  };
-  db.ref('productPlans').on('value',snap=>{settings.productPlans=productPlansForFirebase(snap.val(),true);try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(settings));}catch{}if(typeof allRows!=='undefined'&&allRows.length)render();});
-  db.ref('settings').on('value', snap=>{
-    const fb=snap.val();
-    if(!fb||typeof settings==='undefined')return;
-    if(fb.planMonths)settings.planMonths=fb.planMonths;
-    if(fb.startDates)settings.startDates={...(typeof START_DATES_DEFAULT!=='undefined'?START_DATES_DEFAULT:{}),...fb.startDates};
-    if(fb.planDefault)settings.planDefault={...(typeof PLAN_DEFAULT!=='undefined'?PLAN_DEFAULT:{}),...fb.planDefault};
-    if(typeof applyPlanToGlobals==='function')applyPlanToGlobals(settings.planDefault);
-    try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(settings));}catch(e){}
-    // перерисовать, если данные уже загружены
-    if(typeof allRows!=='undefined'&&allRows.length&&typeof render==='function')render();
+  // Business settings share the existing permitted subtree; UI filters stay personal.
+  window.saveSettingsToFirebase=patch=>db.ref('settings').update({...patch,updatedAt:firebase.database.ServerValue.TIMESTAMP});
+  db.ref('.info/connected').on('value',snap=>{settingsSync.connected=snap.val()===true;updateSettingsStatus();});
+  db.ref('settings').on('value',snap=>receiveSharedSettings(snap.val()),()=>{
+    settingsSync.ready=false;settingsSync.error='Нет доступа к общим настройкам Firebase. Сохранение отключено.';updateSettingsStatus();
   });
 
   function startPresence(){

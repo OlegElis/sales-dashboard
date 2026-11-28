@@ -27,7 +27,7 @@ All CSS, HTML, and JavaScript live in one file in this order:
 
 1. **`<style>`** — CSS variables, layout (`.page-grid` 2×2 CSS Grid), component styles. Uses CSS custom properties (`--bg`, `--green`, `--amber`, `--red`, `--blue`, etc.) for theming.
 2. **Login screen HTML + inline `<script>`** — password check (`AveMaria`) against `sessionStorage`. Runs immediately on load, hides the screen if already authenticated.
-3. **Config `<script>`** — Google Sheets constants (`SHEET_ID`, `SHEET_NAME`), plan defaults (`PLAN`, `PLAN_TOTAL`), settings persistence via `localStorage` (`SETTINGS_KEY = 'opora_settings_v3'`), salary calculation helpers.
+3. **Config `<script>`** - Google Sheets constants (`SHEET_ID`, `SHEET_NAME`), plan defaults (`PLAN`, `PLAN_TOTAL`), shared Firebase `settings` with a local cache (`SETTINGS_KEY = 'opora_settings_v3'`), salary calculation helpers.
 4. **Main HTML** - statistics toolbar with segment filters, calendar, stats strip, manager rating table and charts.
 5. **Main `<script>`** — all application logic (data loading, rendering, modals, charts).
 6. **Modal HTML** — day modal, ZP (salary) modal, settings panel injected at the bottom of `<body>`.
@@ -43,7 +43,9 @@ sales, `meeting` rows carry conducted smart-process meetings, and `portfolio`
 rows carry current sales stages independently. `meta` validates snapshot count
 and version. Oleg approved full client names for deals and meetings in AD;
 AC surnames remain for compatibility. No phones or contract numbers. AE contains
-independent employee/day paid-invoice aggregates. See DATA_SOURCE.md.
+independent employee/day paid-invoice aggregates. AF contains deal payments;
+AG links meetings to current contract agents, including unpaid contracts.
+See DATA_SOURCE.md for unknown links and payment limitations.
 
 The adapter preserves internal COL slots: datePaid only for sales, dateCreated
 only for conducted meetings. Employee and source belong to each event; meeting
@@ -79,7 +81,9 @@ Missing denominators display a dash. Salary coefficients and calcZP are unchange
 
 Only **Статистика** remains, with `#page-grid` (2-column CSS grid).
 The local cockpit branch places all eight segment filters in one header panel.
-Selected values are removable chips. Year and multi-month selection use dropdowns.
+Selected values are removable chips inside the header. Years and months allow
+multi-selection. Manager average checks show total / BFL / all other contracts;
+the salary formula retains its original total average check.
 Five tiles, manager ranking with the daily chart, and four compact lower cards
 fit the November snapshot at 1440x900 and 1920x1080. At <=1100px the layout stacks.
 The portfolio section and view switching were removed at Oleg's request.
