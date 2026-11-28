@@ -27,7 +27,7 @@ run('selectWholeYear();');assert.equal(json('heartbeatModel().items').length,12)
 run('activeYears=new Set([2025,2026]);render();');assert.equal(json('heartbeatModel().items').length,24);
 run(reset+'segmentFilters.managers.add("1774");render();');assert.equal(run('heartbeatModel().items.reduce((n,i)=>n+i.value,0)'),run('scoreboardState.totalDeals'));
 run(reset+'segmentFilters.products.add("ВКИ");render();');assert.equal(element('board-deals-plan').textContent,'нет плана');assert.equal(run('heartbeatModel().plan'),null);
-assert.match(html,/@media\(prefers-reduced-motion:reduce\)\{.pulse-path,.pulse-today\{animation:none/);
+assert.match(html,/@media\(prefers-reduced-motion:reduce\)\{.heartbeat-intro .pulse-path,.pulse-today\{animation:none/);
 assert.equal((html.match(/id="day-btns"/g)||[]).length,1);assert.equal((html.match(/id="header-selection"/g)||[]).length,1);
 assert.doesNotMatch(html,/<input[^>]+id="id-search-input"/);assert.match(html,/function searchById/);
 console.log('Scoreboard: November controls, closed/current/day/month/year/multi-year/filter modes, shared daily totals, exact pulse grid, future days and reduced-motion rule passed');
