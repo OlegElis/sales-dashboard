@@ -644,6 +644,9 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-h
 
 .manager-progress[hidden]{display:none}.collection-value{display:block;font-size:11px;color:var(--blue);line-height:13px;margin-top:0}.cockpit .rtable td{padding-top:3px;padding-bottom:3px}.cockpit .rtable th{line-height:1.25}
 .manager-checks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;line-height:1.2;font-variant-numeric:tabular-nums}.manager-checks .check-bfl{color:#185FA5}.check-heading{margin-top:4px;color:var(--t2);font-weight:400}.cockpit .rtable th:nth-child(2){width:16%}.cockpit .rtable th:nth-child(3){width:13%}.cockpit .rtable th:nth-child(6){width:18%}.cockpit .rtable th:nth-child(7){width:12%}.cockpit .rtable th:nth-child(8){width:13%}
+.unit-period-toggle{display:flex;justify-content:flex-end;gap:3px;margin:0 0 3px}.unit-period-toggle button{font:inherit;font-size:11px;padding:3px 6px;border:1px solid var(--border);border-radius:5px;background:white;cursor:pointer;color:var(--t2)}.unit-period-toggle button[aria-pressed=true]{background:var(--bbg);color:var(--blue);border-color:#b5d4f4}.unit-period-label{font-size:11px;color:var(--t2);margin:0 0 4px;text-align:right}
+.cockpit .acquisition-panel .unit-card{grid-template-columns:minmax(74px,1fr) 42px auto 29px;gap:3px;padding:4px 0;align-items:center}.cockpit .acquisition-panel .unit-card .unit-metric-label{overflow:hidden;text-overflow:ellipsis}.cockpit .acquisition-panel .unit-card strong{margin:0;font-size:12px;text-align:right;font-variant-numeric:tabular-nums}.unit-spark{display:block;width:100%;height:22px;color:#5d8ac2}.unit-spark-empty{color:var(--t3);text-align:center}.unit-estimate{display:block;font-size:11px;color:var(--t2);white-space:nowrap;text-align:right;margin-top:2px}.unit-warning{font-size:11px;line-height:1.25;padding:5px 6px;border-radius:5px;background:#fff4d7;color:#795619;margin-top:5px}.cockpit .acquisition-panel .unit-note{margin-top:5px}
+@media print{.cockpit .acquisition-panel .unit-card{grid-template-columns:minmax(60px,1fr) 36px auto 29px!important}.cockpit .acquisition-panel .unit-card .unit-change{display:block!important}.unit-period-toggle button{padding:2px 4px}.unit-warning{padding:3px 4px}.unit-estimate{font-size:11px}}
 </style>
 </head>
 <body class="cockpit">
@@ -1260,6 +1263,72 @@ function selectedCostMonths(){
   return unitMonths(activeMonths.size?keys:keys.filter(k=>k<=today.slice(0,7)),{day:singlePeriodMonth()?activeDay:null});
 }
 
+// The monthly chart and cost estimates share the same calendar-day pace.
+function monthPace(count,elapsed,totalDays){
+  const rate=elapsed>0?count/elapsed:0;
+  return {rate,total:Math.round(rate*totalDays)};
+}
+const unitCardState={period:'',preview:false};
+function unitMonthKeys(end,count,includeEnd=false){
+  const [y,m]=end.split('-').map(Number);
+  return Array.from({length:count},(_,i)=>{const d=new Date(y,m-count+i-(includeEnd?0:1),1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');});
+}
+function unitMonthLabel(key){const [y,m]=key.split('-');return MONTHS_RU[Number(m)-1]+' '+y;}
+function unitMean(months,read){
+  const values=months.map(read);
+  return months.length&&months.every(p=>!p.partial)&&values.every(v=>typeof v==='number'&&Number.isFinite(v))?values.reduce((a,b)=>a+b,0)/values.length:null;
+}
+function unitCardContext(){
+  const selected=selectedCostMonths(),period=selected.map(p=>p.key).join(',')+':'+activeDay;
+  if(unitCardState.period!==period){unitCardState.period=period;unitCardState.preview=false;}
+  const current=pulseSnapshot?.date?.slice(0,7),day=Number(pulseSnapshot?.date?.slice(8));
+  const switchable=selected.length===1&&selected[0].key===current&&!unitSegmented()&&(activeDay===null||activeDay>=day);
+  const months=switchable&&!unitCardState.preview?unitMonths(unitMonthKeys(current,1)):selected;
+  const count=months.length===1?3:months.length,first=months[0]?.key,last=months.at(-1)?.key;
+  const reference=first?unitMonths(unitMonthKeys(first,count)):[];
+  return {months,total:unitCombine(months),reference,count,switchable,current,preview:switchable&&unitCardState.preview,
+    history:last?unitMonths(unitMonthKeys(last,12,true)):[]};
+}
+function setUnitPreview(preview){unitCardState.preview=preview;renderUnitCosts();}
+function unitExpenseReference(month){
+  const prior=unitMonths(unitMonthKeys(month.key,3));
+  return {fot:unitMean(prior,p=>p.costs?p.costs.cpoFot/100:null),ads:unitMean(prior,p=>p.costs?(p.costs.cpo-p.costs.cpoFot)/100:null)};
+}
+function unitMonthEstimate(month){
+  if(!month?.partial||!month.costs)return null;
+  const reference=unitExpenseReference(month);
+  if(reference.fot===null)return null;
+  const elapsed=Number(pulseSnapshot.date.slice(8)),[y,m]=month.key.split('-').map(Number),days=daysInMonth(y,m);
+  const ads=(month.costs.cpo-month.costs.cpoFot)/100,fot=Math.max(month.costs.cpoFot/100,reference.fot);
+  const counts={cpo:monthPace(month.n,elapsed,days).total,cpoBfl:monthPace(month.bfl,elapsed,days).total,
+    cpmt:month.conducted===null?null:monthPace(month.conducted,elapsed,days).total};
+  return {ads,fot,reference,counts,values:Object.fromEntries(Object.entries(counts).map(([key,n])=>[key,n>0?(ads+fot)/n:null]))};
+}
+function unitChange(value,base){return value===null||base===null||base<=0?null:(value/base-1)*100;}
+function unitChangeText(value){return value===null?'-':(value>0?'+':'')+Math.round(value)+'%';}
+function unitSparkline(months,key){
+  const values=months.map(p=>p[key]).filter(v=>v!==null);
+  if(!values.length)return '<span class="unit-spark-empty">-</span>';
+  const min=Math.min(...values),max=Math.max(...values),point=(p,i)=>({x:3+i*58/11,y:max===min?11:19-(p[key]-min)/(max-min)*16});
+  let paths='',dots='';
+  months.forEach((p,i)=>{
+    if(p[key]===null)return;
+    const v=point(p,i),previous=months[i-1];
+    if(previous?.[key]!==null&&previous){const a=point(previous,i-1);paths+=`<path d="M${a.x},${a.y} L${v.x},${v.y}"${p.partial?' stroke-dasharray="3 2"':''}/>`;}
+    dots+=`<circle cx="${v.x}" cy="${v.y}" r="${p.partial?2.5:1.5}" fill="${p.partial?'white':'currentColor'}"><title>${htmlText(unitMonthLabel(p.key)+': '+unitRub(p[key])+(p.partial?' - предварительно':''))}</title></circle>`;
+  });
+  return `<svg class="unit-spark" viewBox="0 0 64 22" role="img" aria-label="Тренд за 12 месяцев: ${htmlText(months.map(p=>unitMonthLabel(p.key)+' '+unitRub(p[key])).join('; '))}"><g fill="none" stroke="currentColor" stroke-width="1.4">${paths}${dots}</g></svg>`;
+}
+function unitWarning(months){
+  const million=n=>(n/1000000).toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2});
+  return months.filter(p=>p.partial&&p.costs).map(p=>{
+    const ref=unitExpenseReference(p),name=MONTHS_RU[Number(p.key.slice(5))-1],fot=p.costs.cpoFot/100,ads=(p.costs.cpo-p.costs.cpoFot)/100;
+    const parts=[ref.fot>0?`${name} - текущий месяц: расходы внесены на ${Math.round(fot/ref.fot*100)}% от среднего за 3 месяца (${million(fot)} из ~${million(ref.fot)} млн ₽), стоимость может быть занижена.`:`${name} - текущий месяц: нет трёх закрытых месяцев для оценки расходов.`];
+    if(ref.ads>0&&ads/ref.ads<.8)parts.push(`Реклама: ${Math.round(ads/ref.ads*100)}% от среднего (${million(ads)} из ~${million(ref.ads)} млн ₽).`);
+    return '<div class="unit-warning" title="Расходы в первой строке: ФОТ + контроль качества. Среднее - ориентир, не подтверждение полноты. Закрытый месяц означает завершённый календарный месяц до даты среза.">'+htmlText(parts.join(' '))+'</div>';
+  }).join('');
+}
+
 function unitDetails(months){
   const total=unitCombine(months),rows=[...months.map(p=>[p.key+(p.partial?' *':''),p]),['Итого',total]];
   return '<p>Расходы CPO: ЗП АО, КО, КО2, ОМ, ОП + 226_Контроль качества + все 300_*. Без рекламы: тот же набор без 300_*. ФОТ встречи: КО, КО2, ОМ.</p>'+
@@ -1270,20 +1339,20 @@ function unitDetails(months){
 }
 function openUnitDetails(key){
   const detail=document.getElementById('unit-cost-method');
-  detail.querySelector('.unit-detail-body').innerHTML=unitDetails(key?unitMonths(Array.isArray(key)?key:[key]):selectedCostMonths());
+  detail.querySelector('.unit-detail-body').innerHTML=unitDetails(key?unitMonths(Array.isArray(key)?key:[key]):unitCardContext().months);
   document.getElementById('cost-dialog').showModal();
 }
 function renderUnitCosts(){
-  const months=selectedCostMonths(),t=unitCombine(months),finance=pulseSnapshot?.finance||{};
+  const view=unitCardContext(),{months,total:t}=view,finance=pulseSnapshot?.finance||{};
   const stamp=finance.read_at?new Date(finance.read_at).toLocaleString('ru-RU',{timeZone:'Asia/Novosibirsk',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
-  let previous=null;
-  if(singlePeriodMonth()){const m=[...activeMonths][0],date=new Date(activeYear,m-2,1);previous=unitMonths([date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')])[0];}
   const shortLabels={cpo:'CPO - сделка',cpoBfl:'CPO БФЛ',cpmt:'CPMT - встреча',cpoFot:'CPO без рекламы',cpoFotBfl:'CPO БФЛ без рекламы',cpmtFot:'Встреча: ФОТ КО + ОМ'};
-  const delta=key=>{if(t[key]===null||!previous||!(previous[key]>0))return '<span class="unit-change">-</span>';const d=(t[key]/previous[key]-1)*100;return `<span class="unit-change ${d<=0?'good':'bad'}" title="К прошлому полному месяцу ${previous.key}; текущий месяц предварительный">${d>0?'+':''}${Math.round(d)}%</span>`;};
-  document.getElementById('unit-cost-summary').innerHTML='<div class="unit-cards">'+
-    UNIT_METRICS.map(([key,label])=>'<button type="button" class="unit-card" data-unit-card="'+key+'" onclick="openUnitDetails()" title="'+htmlText(label+'. '+(t.reason||(key.startsWith('cpmt')&&t.meetingReason)||'Показать расходы и количество'))+'"><span>'+shortLabels[key]+'</span><strong>'+unitRub(t[key])+'</strong>'+delta(key)+'</button>').join('')+'</div>'+
-    '<div class="unit-note" title="'+htmlText(t.reason||'Расходы на '+stamp+' НСК, обновляются вручную.')+'">'+htmlText(t.reason||(t.partial?'Текущий месяц предварительный':'Расходы по ОПиУ'))+'</div>';
-
+  const referenceLabel=view.reference.map(p=>unitMonthLabel(p.key)).join(', '),estimate=view.preview?unitMonthEstimate(months[0]):null;
+  const delta=key=>{const base=unitMean(view.reference,p=>p[key]),d=unitChange(t[key],base);return `<span class="unit-change ${d===null||Math.abs(d)<3?'':d<0?'good':'bad'}" title="${htmlText('Среднее месячных стоимостей: '+unitRub(base)+'. '+referenceLabel)}">${unitChangeText(d)}</span>`;};
+  const projected=key=>estimate?.values[key]!=null?`<small class="unit-estimate" title="${htmlText('Оценка: (реклама факт '+unitRub(estimate.ads)+' + max(ФОТ + контроль качества факт '+unitRub(months[0].costs.cpoFot/100)+', среднее '+unitRub(estimate.reference.fot)+')) / '+estimate.counts[key]+' по темпу на '+pulseSnapshot.date)}">≈ ${unitRub(estimate.values[key])} оценка</small>`:'';
+  const switcher=view.switchable?`<div class="unit-period-toggle" role="group" aria-label="Месяц стоимости"><button type="button" aria-pressed="${!view.preview}" onclick="setUnitPreview(false)">${MONTHS_RU[Number(unitMonthKeys(view.current,1)[0].slice(5))-1]}</button><button type="button" aria-pressed="${view.preview}" onclick="setUnitPreview(true)">${MONTHS_RU[Number(view.current.slice(5))-1]}, предв.</button></div>`:`<div class="unit-period-label">${months.length===1?htmlText(unitMonthLabel(months[0].key)):'Выбранный период: '+months.length+' мес.'}</div>`;
+  document.getElementById('unit-cost-summary').innerHTML=switcher+'<div class="unit-cards">'+
+    UNIT_METRICS.map(([key,label])=>'<button type="button" class="unit-card" data-unit-card="'+key+'" onclick="openUnitDetails()" title="'+htmlText(label+'. '+(key.includes('Fot')&&key!=='cpmtFot'?'Без рекламы: ФОТ АО, КО, КО2, ОМ, ОП + контроль качества. ':'')+(t.reason||(key.startsWith('cpmt')&&t.meetingReason)||'Показать расходы и количество'))+'"><span class="unit-metric-label">'+shortLabels[key]+'</span>'+unitSparkline(view.history,key)+'<span class="unit-value"><strong>'+unitRub(t[key])+'</strong>'+projected(key)+'</span>'+delta(key)+'</button>').join('')+'</div>'+
+    unitWarning(months)+'<div class="unit-note" title="'+htmlText('Расходы на '+stamp+' НСК, обновляются вручную. '+referenceLabel)+'">'+htmlText(t.reason||'Сравнение со средним за '+view.count+' закрытых месяца')+'</div>';
 }
 function openDynamics(){document.getElementById('dyn-dialog').showModal();renderChart();requestAnimationFrame(()=>myChart?.resize());}
 function renderMiniDeals(){
@@ -2651,8 +2720,7 @@ function renderDailyChart(){
   }
 
   // Темп: сделок в день (за прошедшие дни)
-  const rate=daysPassed>0?cumFact/daysPassed:0;
-  const forecastTotal=Math.round(rate*mdays);
+  const {rate,total:forecastTotal}=monthPace(cumFact,daysPassed,mdays);
   // Средний чек факт и прогнозная сумма
   const currentAvgCheck=cumFact>0?Math.round(cumSum/cumFact):0;
   const forecastSum=forecastTotal*currentAvgCheck;
