@@ -17,6 +17,7 @@ const document={getElementById:element,createElement:()=>new Element(),querySele
 const Chart=function(el,config){this.config=config;this.data=config.data;this.destroy=()=>{};this.update=()=>{};this.resize=()=>{};};
 const intervals=[];
 const ctx={document,window:{addEventListener(){},devicePixelRatio:1},Chart,localStorage:{getItem(){return null;},setItem(){}},setTimeout(){},setInterval(fn,ms){intervals.push({fn,ms});},requestAnimationFrame(){},console};
+ctx.openPulseModal=id=>{element(id).showModal();element(id).classList.add('open');};ctx.closePulseModal=id=>{element(id).close();element(id).classList.remove('open');};
 vm.createContext(ctx);
 const scripts=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
 for(const script of scripts)new vm.Script(script);
@@ -561,7 +562,7 @@ run('activeYears.clear();dailyGrain="day";activeYear=2026;activeMonths=new Set([
 run('openZpModal("Тестовый Сотрудник",100000,[],{conv1:50,conv24:60},{deals:4,sum:670000,meetings:5},allRows.filter(isPaidRow));');
 assert.match(element('zp-deals-tbody').innerHTML,/>100[\s\u00a0]000 ₽<\/strong> · 40%/);
 assert.match(element('zp-deals-tbody').innerHTML,/Возвраты:/);assert.match(element('zp-payment-note').textContent,/за всё время/);
-assert.match(html,/#zp-overlay \.zp-card\{[^}]*max-width:1180px/);
+assert.match(html,/class="zp-card modal-frame"/);
 console.log('Agent channel modes, unknown meetings, unchanged totals, BFL branches, header chips, multiple years and payroll payments passed');
 
 (async()=>{
