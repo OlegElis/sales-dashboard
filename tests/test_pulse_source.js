@@ -465,6 +465,29 @@ const badCollections=JSON.parse(JSON.stringify(ctx.input));badCollections[0][30]
 assert.ok(run('adaptPulseRows(badCollections);pulseSnapshot.collections.error'),'Invalid collection parts are unavailable, never a false zero');
 console.log('Products: own monthly targets, missing/zero plans, embedded/standalone contracts; three graph scales, weighted annual check, preserved legend, full names and collections passed');
 
+const withPayments=JSON.parse(JSON.stringify(ctx.input));
+const payment=(paid,refund=0,count=1)=>({paid_minor:paid,refund_minor:refund,paid_count:paid?1:0,refund_count:refund?1:0,invoice_count:count,other_currencies:0,last_paid_date:paid?'2026-11-01':''});
+[payment(10000000),payment(30000000),payment(5000000,1000000,2),payment(0,0,0)].forEach((p,i)=>withPayments[i][31]=JSON.stringify(p));
+withPayments[1][18]='terminated';
+withPayments.at(-1)[31]=JSON.stringify({version:1,available:true,as_of:'2026-11-27',currency:'RUB',basis:'current_invoice_status',deals:4,paid_minor:45000000,refund_minor:1000000});
+ctx.paymentInput=withPayments;
+run('allRows=adaptPulseRows(paymentInput);activeYear=2026;activeMonths=new Set([10]);openDayModal(3);');
+const paymentsHtml=element('day-deals-wrap').innerHTML;
+assert.match(paymentsHtml,/Оплачено \/ остаток/);
+assert.match(paymentsHtml,/>100[\s\u00a0]000 ₽<\/strong> · 40%/);
+assert.match(paymentsHtml,/Остаток: 150[\s\u00a0]000 ₽/);
+assert.match(paymentsHtml,/Возвраты: 10[\s\u00a0]000 ₽/,'Refund does not silently reduce paid total');
+assert.match(paymentsHtml,/Связанные счета не найдены/);
+assert.match(run('dealPaymentCell(allRows.find(r=>r[COL.id]==="102"))'),/100%.*проверить возврат/);
+assert.doesNotMatch(element('day-meetings-wrap').innerHTML,/Оплачено \/ остаток/,'A meeting does not inherit payments');
+assert.match(element('day-payment-note').textContent,/27\.11\.2026.*за всё время/);
+assert.match(html,/#day-overlay \.day-card\{[^}]*max-width:1180px/);
+const corruptPayments=JSON.parse(JSON.stringify(withPayments));corruptPayments[0][31]='';ctx.corruptPayments=corruptPayments;
+assert.equal(run('adaptPulseRows(corruptPayments);pulseSnapshot.payments.available'),false);
+assert.equal(run('adaptPulseRows(corruptPayments).filter(isPaidRow).length'),4,'Missing payment part keeps sales intact');
+assert.match(run('dealPaymentCell(adaptPulseRows(corruptPayments)[0])'),/Нет данных/);
+console.log('Deal payments: partial/full/zero/missing, separate refunds, terminated review, all-time slice, unchanged sales and wider day list passed');
+
 (async()=>{
   assert.ok(intervals.some(v=>v.ms===300000),'Public source is checked every five minutes');
   const makeCsv=rows=>[headers,...rows].map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');

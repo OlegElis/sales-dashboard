@@ -260,6 +260,12 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-h
 .day-overlay{position:fixed;inset:0;z-index:8887;background:rgba(0,0,0,0.35);display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s;}
 .day-overlay.open{opacity:1;pointer-events:all;}
 .day-card{background:var(--surface);border:1px solid var(--border2);border-radius:var(--r);padding:22px 26px 20px;width:100%;max-width:700px;max-height:85vh;overflow-y:auto;box-shadow:0 8px 40px rgba(0,0,0,0.13);transform:translateY(10px);transition:transform .2s;}
+#day-overlay .day-card{width:calc(100% - 32px);max-width:1180px;max-height:92vh;}
+#day-overlay .day-section{overflow-x:auto;}
+#day-overlay .day-table td.r{white-space:nowrap;}
+.deal-payment{min-width:180px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;}
+.deal-payment strong{color:var(--blue);}.deal-payment small{display:block;font-size:11px;color:var(--t2);margin-top:3px;}
+.deal-payment .payment-warning{color:var(--red);}.day-payment-note{font-size:11px;color:var(--t3);margin:0 0 12px;}
 .day-overlay.open .day-card{transform:translateY(0);}
 .day-card-title{font-size:17px;font-weight:600;margin-bottom:4px;}
 .day-card-sub{font-size:11px;color:var(--t3);margin-bottom:16px;}
@@ -823,12 +829,27 @@ function parseCollections(rows,value){
     return {...meta,owners};
   }catch{return unavailable;}
 }
+function parseDealPayments(rows,value){
+  const unavailable={available:false,deals:{}};
+  if(!value)return unavailable;
+  try{
+    const meta=JSON.parse(value),deals={};let paid=0,refund=0;
+    if(meta.version!==1||meta.available!==true||meta.currency!=='RUB'||meta.basis!=='current_invoice_status'||!Number.isFinite(Date.parse(meta.as_of)))return unavailable;
+    for(const row of rows.filter(r=>r[0]==='deal')){
+      const p=JSON.parse(row[31]);
+      if(!['paid_minor','refund_minor'].every(k=>Number.isSafeInteger(p[k]))||!['paid_count','refund_count','invoice_count','other_currencies'].every(k=>Number.isSafeInteger(p[k])&&p[k]>=0)||p.paid_count+p.refund_count+p.other_currencies>p.invoice_count||typeof p.last_paid_date!=='string'||p.last_paid_date&&!/^\d{4}-\d{2}-\d{2}$/.test(p.last_paid_date))return unavailable;
+      deals[row[1]]=p;paid+=p.paid_minor;refund+=p.refund_minor;
+    }
+    if(Object.keys(deals).length!==meta.deals||paid!==meta.paid_minor||refund!==meta.refund_minor)return unavailable;
+    return {...meta,deals};
+  }catch{return unavailable;}
+}
 function adaptPulseRows(input){
   const manifests=input.filter(r=>r[0]==='meta');
   if(manifests.length!==1||manifests[0][19]!=='1')throw new Error('Неизвестный формат снимка Пульса');
   const manifest=manifests[0],records=input.filter(r=>r[0]!=='meta');
   if(records.length!==Number(manifest[20]))throw new Error('Неполная выгрузка Пульса');
-  const seen=new Set(),directions={OFB:'#1',AGB:'#2',R:'#3',OP:'#4'},tech=new Set();
+  const seen=new Set(),directions={OFB:'#1',AGB:'#2',R:'#3',OP:'#4'},tech=new Set(),payments=parseDealPayments(input,manifest[31]);
   const fmt=value=>value?value.slice(8,10)+'.'+value.slice(5,7)+'.'+value.slice(0,4):'';
   const rows=records.map(v=>{
     const [kind,id,dealId,date,amount,managerId,manager,source,sourceName,group,service,stageId,stage,branch,technical,link,stamp]=v;
@@ -846,7 +867,7 @@ function adaptPulseRows(input){
     row[COL.datePaid]=kind==='deal'?fmt(date):'';
     row[COL.dealStage]=stage;
     row[COL.dealLink]=link;
-    Object.assign(row,{_kind:kind,_dealId:dealId,_stageId:stageId,_managerId:managerId,_source:source,_group:group,_service:service,_branch:branch});
+    Object.assign(row,{_kind:kind,_dealId:dealId,_stageId:stageId,_managerId:managerId,_source:source,_group:group,_service:service,_branch:branch,_state:v[18],_payment:kind==='deal'?payments.deals[id]||null:null});
     if(kind==='deal'&&v.length>=27){
       let products;try{products=JSON.parse(v[24]);}catch(e){throw new Error('Некорректный список товаров сделки '+id);}
       if(!Array.isArray(products)||products.some(p=>typeof p!=='string'))throw new Error('Некорректные товары сделки '+id);
@@ -863,11 +884,11 @@ function adaptPulseRows(input){
     const paid=r[COL.datePaid],dates=meetings.get(r._dealId)||[];
     r._meetingDate=dates.includes(paid)?paid:'';
   });
-  pulseSnapshot={date:manifest[3],stamp:manifest[16],meetingsFrom:manifest[17],rows:records.length,finance:parseFinancePayload(manifest[27]),collections:parseCollections(input,manifest[30]),signature:sourceSignature(manifest)};
+  pulseSnapshot={date:manifest[3],stamp:manifest[16],meetingsFrom:manifest[17],rows:records.length,finance:parseFinancePayload(manifest[27]),collections:parseCollections(input,manifest[30]),payments,signature:sourceSignature(manifest)};
   pulseTechnicalNames.clear();tech.forEach(name=>pulseTechnicalNames.add(name));
   return rows;
 }
-function sourceSignature(meta){return JSON.stringify([meta[16],meta[17],String(meta[20]),meta[27]||'',meta[30]||'']);}
+function sourceSignature(meta){return JSON.stringify([meta[16],meta[17],String(meta[20]),meta[27]||'',meta[30]||'',meta[31]||'']);}
 </script>
 
 <header class="hdr cockpit-header">
@@ -3185,6 +3206,20 @@ function openZpModal(name,zp,bd,conv,d,dealRows){
 function closeZpModal(){document.getElementById('zp-overlay').classList.remove('open');}
 
 // DAY MODAL
+function dealPaymentCell(row){
+  const p=row._payment;
+  if(!p)return '<td class="deal-payment"><span title="Источник оплат не загружен или не прошёл проверку">Нет данных</span></td>';
+  const contract=Math.round(parseSum(row[COL.sum])*100),paid=p.paid_minor,remaining=Math.max(0,contract-paid),extra=Math.max(0,paid-contract);
+  const percent=contract>0?Math.round(paid/contract*100)+'%':'-',terminated=row._state==='terminated';
+  const date=p.last_paid_date?p.last_paid_date.slice(8)+'.'+p.last_paid_date.slice(5,7)+'.'+p.last_paid_date.slice(0,4):'';
+  const title='Оплаченных счетов: '+p.paid_count+'. '+(date?'Последняя дата учёта оплаты: '+date+'. ':'')+'Все оплаты по текущему срезу, независимо от даты продажи. Остаток - разница с суммой договора, не подтверждённая дебиторка.';
+  return '<td class="deal-payment" title="'+htmlText(title)+'"><strong>'+fmt(paid/100)+' ₽</strong> · '+percent+
+    '<small>'+(extra?'Выше договора: '+fmt(extra/100)+' ₽':(terminated||p.refund_count?'Разница с договором: ':'Остаток: ')+fmt(remaining/100)+' ₽')+'</small>'+
+    (p.refund_count?'<small class="payment-warning">Возвраты: '+fmt(p.refund_minor/100)+' ₽</small>':'')+
+    (terminated?'<small class="payment-warning">Расторгнута'+(contract>0&&paid>=contract?' · проверить возврат':'')+'</small>':'')+
+    (!p.invoice_count?'<small>Связанные счета не найдены</small>':'')+
+    (p.other_currencies?'<small>Не RUB: '+p.other_currencies+' счетов, вне суммы</small>':'')+'</td>';
+}
 function openDayModal(day,agentOnly=false){
   const y=activeYear,m=[...activeMonths][0]||new Date().getMonth()+1;
   return openPeriodModal((agentOnly?'С агентом · ':'')+`${day} ${MONTHS_RU[m-1]} ${y}`,y,m,day,agentOnly);
@@ -3212,12 +3247,16 @@ function openPeriodModal(dateStr,y,m,day=null,agentOnly=false,allowedDates=null)
   document.getElementById('day-modal-title').textContent=dateStr;
   document.getElementById('day-modal-sub').textContent=
     `Встреч: ${meetings.length} · Сделок: ${deals.length}${deals.some(r=>meetingIds.has(r._dealId))?` · ⚡ ${deals.filter(d=>meetingIds.has(d._dealId)).length} встреча=сделка в один день`:''}`;
+  const paymentStamp=pulseSnapshot?.payments?.as_of?.slice(0,10);
+  document.getElementById('day-payment-note').textContent=pulseSnapshot?.payments?.available?
+    'Оплаты по текущему срезу счетов '+paymentStamp.slice(8)+'.'+paymentStamp.slice(5,7)+'.'+paymentStamp.slice(0,4)+', за всё время договора. Частичные платежи внутри неоплаченных счетов здесь не видны.':
+    'Оплаты по счетам пока недоступны. Сумма договора не означает полную оплату.';
 
   function renderTable(rows, isPaid){
     if(!rows.length) return `<div class="day-empty">Нет данных</div>`;
     return`<table class="day-table">
       <thead><tr>
-        <th>#</th><th>ID</th><th>Карточка CRM</th><th class="r">Сумма</th><th>Менеджер</th><th></th>
+        <th>#</th><th>ID</th><th>Карточка CRM</th><th class="r">${isPaid?'Договор':'Сумма'}</th>${isPaid?'<th class="r">Оплачено / остаток</th>':''}<th>Менеджер</th><th></th>
       </tr></thead>
       <tbody>${rows.map((r,i)=>{
         // день в день: встреча проведена и сделка оплачена в этот же день
@@ -3232,6 +3271,7 @@ function openPeriodModal(dateStr,y,m,day=null,agentOnly=false,allowedDates=null)
           <td style="font-size:10px"><a href="${r[COL.dealLink]}" target="_blank" rel="noopener">${r[COL.id]||'-'}</a></td>
           <td><a href="${r[COL.dealLink]}" target="_blank" rel="noopener">${htmlText((r[COL.clientName]||'-').trim())}</a></td>
           <td class="r">${sum}</td>
+          ${isPaid?dealPaymentCell(r):''}
           <td style="font-size:11px">${manager}</td>
           <td><span class="pill ${dirCls}" style="font-size:9px">${directionLabel(dir)}</span>${agentBadge(r)}</td>
         </tr>`;
@@ -3339,7 +3379,8 @@ init();
       <div id="day-meetings-wrap"></div>
     </div>
     <div class="day-section">
-      <div class="day-section-title">Сделки (оплачено)</div>
+      <div class="day-section-title">Сделки</div>
+      <div class="day-payment-note" id="day-payment-note"></div>
       <div id="day-deals-wrap"></div>
     </div>
     <button class="day-close" onclick="closeDayModal()">Закрыть</button>
