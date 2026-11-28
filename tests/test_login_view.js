@@ -1,0 +1,17 @@
+const assert=require('node:assert/strict'),fs=require('node:fs');
+const html=fs.readFileSync('dashboard.html','utf8'),css=fs.readFileSync('pulse-login.css','utf8'),reference=fs.readFileSync('docs/pulse-header-template.html','utf8');
+const background=s=>s.match(/background:\s*(radial-gradient[\s\S]*?linear-gradient[^;]+);/)[1].replace(/\s+/g,'');
+assert.equal(background(css),background(reference),'Same four stadium layers');
+for(const id of ['login-screen','login-btn','login-error','login-switch','login-hint','login-state','login-button-label'])assert.equal([...html.matchAll(new RegExp('id="'+id+'"','g'))].length,1,id);
+const login=html.slice(html.indexOf('<div id="login-screen"'),html.indexOf('const SHEET_ID'));
+assert.match(login,/id="login-state"[^>]*hidden/);
+assert.match(login,/id="login-switch"[^>]*hidden/);
+assert.match(login,/aria-live="polite"/);
+assert.match(css,/width:340px;max-width:92vw/);
+assert.match(css,/\.login-btn[^}]*height:44px/);
+assert.match(css,/:focus-visible/);
+assert.match(css,/@media \(prefers-reduced-motion:reduce\)[\s\S]*transition:none[\s\S]*\.login-pulse-comet,\.login-pulse-dot\{display:none/);
+assert.match(css,/loginImpulse 4\.5s linear infinite/);
+assert.doesNotMatch(login,/pulseSnapshot|allRows|\bfetch\(/,'Decorative pulse has no CRM input');
+assert.ok(fs.statSync('assets/google-g.png').size>0);
+console.log('Login view: exact stadium background, stable IDs, fixed decorative pulse, official logo, responsive card, hidden initial message, visible focus and reduced-motion styles passed');

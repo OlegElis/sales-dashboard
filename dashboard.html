@@ -179,69 +179,6 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-h
 .cfg input{margin-top:6px;width:100%;padding:6px 8px;border:1px solid var(--aborder);border-radius:var(--rs);font-size:12px;font-family:monospace;background:#fff;color:var(--text);}
 .cfg button{margin-top:5px;padding:5px 12px;background:var(--amber);color:#fff;border:none;border-radius:var(--rs);font-size:11px;cursor:pointer;}
 
-/* LOGIN SCREEN */
-#login-screen{
-  position:fixed;inset:0;z-index:9999;
-  background:var(--bg);
-  display:flex;align-items:center;justify-content:center;
-  font-family:inherit;
-}
-.login-card{
-  background:var(--surface);
-  border:1px solid var(--border2);
-  border-radius:var(--r);
-  padding:40px 44px 36px;
-  width:100%;max-width:380px;
-  box-shadow:0 4px 32px rgba(0,0,0,0.07);
-  text-align:center;
-}
-.login-org{
-  font-size:9px;letter-spacing:0.15em;text-transform:uppercase;
-  color:var(--t3);font-family:inherit;margin-bottom:6px;
-}
-.login-title{
-  font-size:22px;letter-spacing:-0.02em;color:var(--text);margin-bottom:28px;
-}
-.login-field{
-  position:relative;margin-bottom:14px;text-align:left;
-}
-.login-field label{
-  display:block;font-size:9px;letter-spacing:0.1em;text-transform:uppercase;
-  color:var(--t3);font-family:inherit;margin-bottom:5px;
-}
-.login-field input{
-  width:100%;padding:10px 40px 10px 12px;
-  border:1px solid var(--border2);border-radius:var(--rs);
-  font-size:14px;font-family:inherit;
-  background:var(--s2);color:var(--text);
-  outline:none;transition:border-color .15s;
-}
-.login-field input:focus{border-color:var(--blue);background:#fff;}
-.login-eye{
-  position:absolute;right:10px;bottom:10px;
-  cursor:pointer;color:var(--t3);font-size:16px;line-height:1;
-  user-select:none;font-family:inherit;
-}
-.login-eye:hover{color:var(--text);}
-.login-btn{
-  width:100%;padding:11px;margin-top:4px;
-  background:var(--text);color:#fff;
-  border:none;border-radius:var(--rs);
-  font-size:13px;font-family:inherit;letter-spacing:0.04em;
-  cursor:pointer;transition:opacity .15s;
-}
-.login-btn:hover{opacity:.82;}
-.login-error{
-  font-size:11px;font-family:inherit;color:var(--red);
-  margin-top:10px;min-height:16px;
-}
-.login-divider{
-  width:40px;height:1px;background:var(--border2);margin:20px auto;
-}
-.login-hint{
-  font-size:10px;font-family:inherit;color:var(--t3);
-}
-
 /* DAY MODAL */
 .day-overlay{position:fixed;inset:0;z-index:8887;background:rgba(0,0,0,0.35);display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s;}
 .day-overlay.open{opacity:1;pointer-events:all;}
@@ -764,23 +701,32 @@ body.auth-locked{overflow:hidden}
 [hidden]{display:none!important}
 .access-form{display:flex;gap:6px;margin:10px 0}.access-form input{min-width:0;flex:1;padding:8px;border:1px solid var(--border);border-radius:6px;font:inherit}
 .access-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid var(--border)}.access-row span{overflow-wrap:anywhere}
-#login-error{min-height:32px;height:auto;line-height:1.5}#login-switch{margin-top:12px}
 </style>
 <link rel="stylesheet" href="modal-frame.css">
+<link rel="stylesheet" href="pulse-login.css">
 <script src="modal-frame.js" defer></script>
 </head>
 <body class="cockpit auth-locked">
 
 <!-- Google login: no data is requested before access is confirmed. -->
-<div id="login-screen">
+<div id="login-screen" data-state="idle" role="region" aria-labelledby="login-title">
+  <svg class="login-pulse" viewBox="0 0 1440 60" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+    <defs><path id="login-pulse-line" pathLength="1440" d="M0 36 H80 L92 31 L99 36 H112 L124 8 L134 53 L144 25 L153 36 H245 L257 30 L264 36 H278 L288 14 L298 50 L308 27 L318 36 H410 L422 31 L429 36 H442 L454 6 L464 54 L474 24 L484 36 H590 L602 31 L609 36 H622 L634 11 L644 51 L654 25 L664 36 H770 L782 30 L789 36 H802 L814 8 L824 53 L834 25 L844 36 H950 L962 31 L969 36 H982 L994 14 L1004 50 L1014 27 L1024 36 H1130 L1142 31 L1149 36 H1162 L1174 6 L1184 54 L1194 24 L1204 36 H1310 L1322 31 L1329 36 H1342 L1354 11 L1364 51 L1374 25 L1384 36 H1440"/></defs>
+    <use href="#login-pulse-line" class="login-pulse-base" fill="none"/>
+    <use href="#login-pulse-line" class="login-pulse-comet" fill="none"/>
+    <circle class="login-pulse-dot" r="2.5"><animateMotion dur="4.5s" repeatCount="indefinite" calcMode="paced"><mpath href="#login-pulse-line"/></animateMotion></circle>
+  </svg>
   <div class="login-card">
-    <div class="login-org">ГК ОПОРА / Банкротство физических лиц</div>
-    <div class="login-title">Пульс отдела продаж</div>
-    <div class="login-divider"></div>
-    <button class="login-btn" id="login-btn" disabled>Войти через Google</button>
-    <div class="login-error" id="login-error" role="status">Проверяем подключение...</div>
-    <button class="cfg-btn" id="login-switch" type="button">Выйти / сменить аккаунт</button>
-    <div class="login-hint" id="login-hint">Доступ по отдельному списку сотрудников Пульса</div>
+    <div class="login-org">ГК ОПОРА · БАНКРОТСТВО ФИЗЛИЦ</div>
+    <h1 class="login-title" id="login-title">ПУЛЬС <span>·</span><br>ОТДЕЛ ПРОДАЖ</h1>
+    <div class="login-live"><i aria-hidden="true">●</i> LIVE</div>
+    <button class="login-btn" id="login-btn" type="button" disabled><img src="assets/google-g.png" alt="" width="20" height="20"><span id="login-button-label">Войти через Google</span><span class="login-spinner" aria-hidden="true"></span></button>
+    <div class="login-state" id="login-state" role="status" aria-live="polite" aria-atomic="true" hidden>
+      <div class="login-error" id="login-error"></div>
+      <button id="login-switch" type="button" hidden>Сменить аккаунт</button>
+      <p class="login-advice" id="login-advice" hidden>Напишите руководителю отдела, чтобы добавить доступ</p>
+    </div>
+    <div class="login-hint" id="login-hint">Доступ по списку сотрудников отдела</div>
   </div>
 </div>
 
