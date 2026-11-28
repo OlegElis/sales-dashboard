@@ -13,6 +13,9 @@ assert.match(element('rtbody').children.find(r=>r.dataset.name===name).innerHTML
 run('const photoManager=capture.managers.find(m=>m.name==='+JSON.stringify(name)+');openZpModal(photoManager.name,photoManager.zp,photoManager.bd,photoManager.conv,photoManager.d,photoManager.d.rows);');
 assert.match(element('zp-av').innerHTML,/96200-123456abcdef\.jpg/);
 assert.match(element('zp-av').innerHTML,/>ВС<\/span>/,'Initials remain under the image');
+element('zp-card').scrollTop=600;
+run('closeZpModal();openZpModal(photoManager.name,photoManager.zp,photoManager.bd,photoManager.conv,photoManager.d,photoManager.d.rows);');
+assert.equal(element('zp-card').scrollTop,0,'Reopening starts at the photo and salary, not the old scroll position');
 const onerror=element('zp-av').innerHTML.match(/onerror="([^"]+)"/)[1];
 const image={removed:false,remove(){this.removed=true;}};Function(onerror).call(image);
 assert.equal(image.removed,true,'A failed image reveals the initials');
