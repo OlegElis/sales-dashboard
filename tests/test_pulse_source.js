@@ -537,9 +537,9 @@ assert.match(checkMarkup,/data-check="bfl"[^>]*>250<\/span>/);
 assert.match(checkMarkup,/data-check="other"[^>]*>50<\/span>/);
 assert.match(element('rtbody').children.filter(r=>r.className==='total-row').at(-1).innerHTML,/data-check="all"[^>]*>300<\/span>/,'Total is weighted by contracts, not an average of manager checks');
 assert.deepEqual(JSON.parse(run('JSON.stringify(managerCheckSummary([]))')),{all:{count:0,sum:0,average:null},bfl:{count:0,sum:0,average:null},other:{count:0,sum:0,average:null}});
-assert.equal((run('managerCheckCell([])').match(/>-<\/span>/g)||[]).length,3);
+assert.equal((run('managerCheckCell([])').match(/>-<\/span>/g)||[]).length,2);
 run('segmentFilters.groups.add("БФЛ");render();');
-assert.match(element('rtbody').children.filter(r=>r.className==='total-row').at(-1).innerHTML,/data-check="other"[^>]*>-<\/span>/);
+assert.doesNotMatch(element('rtbody').children.filter(r=>r.className==='total-row').at(-1).innerHTML,/data-check="other"/,'No other contracts: hide the extra label');
 run('segmentFilters.groups.clear();');
 console.log('Manager average checks: total/BFL/other, restructuring, embedded products, weighted totals, empty groups and selected filters passed');
 // Chips and the explanatory note occupy the header, not a new row under it.
@@ -621,7 +621,7 @@ console.log('Agent channel modes, unknown meetings, unchanged totals, BFL branch
   assert.match(html,/db\.ref\('settings'\)\.update/);
   assert.doesNotMatch(html,/db\.ref\('productPlans'\)/,'Product plans use the permitted settings subtree');
   assert.doesNotMatch(html,/Настройки сохраняются в браузере/);
-  assert.match(html,/Сделки \/ план/);assert.match(html,/день в день/);
+  assert.ok(html.includes("' · план '+managerPlan"));assert.ok(html.includes('в день встречи'));
   const listeners={},dbWrites=[];
   ctx.location=ctx.window.location;ctx.sessionStorage={getItem:()=>null};
   ctx.firebase={initializeApp(){},database(){return {ref(path){return {on(event,cb){listeners[path]=cb;},update(patch){dbWrites.push({path,patch:JSON.parse(JSON.stringify(patch))});return Promise.resolve();}};}};}};
