@@ -1726,17 +1726,19 @@ document.addEventListener('click',()=>{
 
 const BRANCH_LABELS={vatutina:'Ватутина',lineynaya:'Линейная',online:'Онлайн',unknown:'Не определён'};
 function branchSummary(deals,meetings){
-  const data=Object.fromEntries(Object.keys(BRANCH_LABELS).map(key=>[key,{key,label:BRANCH_LABELS[key],deals:0,sum:0,meetings:0}]));
+  const data=Object.fromEntries(Object.keys(BRANCH_LABELS).map(key=>[key,{key,label:BRANCH_LABELS[key],deals:0,sum:0,meetings:0,p1:0,c1:0,p24:0,c24:0}]));
   const branch=r=>data[Object.hasOwn(BRANCH_LABELS,r._branch)?r._branch:'unknown'];
-  deals.forEach(r=>{const b=branch(r);b.deals++;b.sum+=parseSum(r[COL.sum]);});
-  meetings.forEach(r=>branch(r).meetings++);
+  const channel=(b,r,prefix)=>{if(r[COL.direction]==='#1')b[prefix+'1']++;else if(['#2','#3','#4'].includes(r[COL.direction]))b[prefix+'24']++;};
+  deals.forEach(r=>{const b=branch(r);b.deals++;b.sum+=parseSum(r[COL.sum]);channel(b,r,'p');});
+  meetings.forEach(r=>{const b=branch(r);b.meetings++;channel(b,r,'c');});
   return Object.values(data).filter(b=>b.key==='vatutina'||b.key==='lineynaya'||b.deals||b.meetings);
 }
 function renderBranchSummary(deals,meetings,available){
   const rows=branchSummary(deals,meetings);
-  const total=rows.reduce((v,b)=>({label:'Итого',deals:v.deals+b.deals,sum:v.sum+b.sum,meetings:v.meetings+b.meetings}),{deals:0,sum:0,meetings:0});
-  const row=b=>`<tr style="--branch-share:${total.deals?b.deals/total.deals*100:0}%" title="${htmlText(b.label)}: ${available?fmt(b.meetings):'нет данных'} встреч; ${fmt(b.deals)} сделок; ${fmt(b.sum)} ₽; средний чек ${b.deals?fmt(b.sum/b.deals)+' ₽':'-'}"><td>${b.label}</td><td>${available?fmt(b.meetings):'нет данных'}</td><td>${fmt(b.deals)}</td><td title="${fmt(b.sum)} ₽">${fmtM(b.sum)}</td><td title="${b.deals?fmt(b.sum/b.deals)+' ₽':'Нет сделок'}">${b.deals?fmtK(b.sum/b.deals):'-'}</td><td>${convText(conversionValue(b.deals,b.meetings,available&&!salesOnlyFilter()))}</td></tr>`;
-  document.getElementById('branch-table').innerHTML=`<table class="branch-table"><thead><tr><th>Филиал</th><th>Проведено</th><th>Сделки</th><th>Сумма, ₽</th><th>Ср. чек, ₽</th><th>Конверсия</th></tr></thead><tbody>${rows.map(row).join('')}</tbody><tfoot>${row(total)}</tfoot></table>`;
+  const total=rows.reduce((v,b)=>{for(const key of ['deals','sum','meetings','p1','c1','p24','c24'])v[key]+=b[key];return v;},{label:'Итого',deals:0,sum:0,meetings:0,p1:0,c1:0,p24:0,c24:0});
+  const conversion=(b,key)=>{const enabled=available&&!salesOnlyFilter(),p=b['p'+key],c=b['c'+key];return `<td title="${enabled?'За выбранный период: '+p+' сделок / '+c+' встреч, без сглаживания':'Нет сопоставимых данных встреч'}">${convText(conversionValue(p,c,enabled))}</td>`;};
+  const row=b=>`<tr style="--branch-share:${total.deals?b.deals/total.deals*100:0}%" title="${htmlText(b.label)}: ${available?fmt(b.meetings):'нет данных'} встреч; ${fmt(b.deals)} сделок; ${fmt(b.sum)} ₽; средний чек ${b.deals?fmt(b.sum/b.deals)+' ₽':'-'}; общая конверсия ${convText(conversionValue(b.deals,b.meetings,available&&!salesOnlyFilter()))}"><td>${b.label}</td><td>${available?fmt(b.meetings):'нет данных'}</td><td>${fmt(b.deals)}</td><td title="${fmt(b.sum)} ₽">${fmtM(b.sum)}</td><td title="${b.deals?fmt(b.sum/b.deals)+' ₽':'Нет сделок'}">${b.deals?fmtK(b.sum/b.deals):'-'}</td>${conversion(b,'1')}${conversion(b,'24')}</tr>`;
+  document.getElementById('branch-table').innerHTML=`<table class="branch-table"><thead><tr><th>Филиал</th><th>Проведено</th><th>Сделки</th><th>Сумма, ₽</th><th>Ср. чек, ₽</th><th title="Конверсия OFBFL за выбранный период">OFBFL</th><th title="Конверсия AGBFL / R-BFL / OP-BFL за выбранный период">AG/R/OP</th></tr></thead><tbody>${rows.map(row).join('')}</tbody><tfoot>${row(total)}</tfoot></table>`;
 }
 
 function render({preserveMops=false}={}){

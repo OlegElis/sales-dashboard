@@ -31,7 +31,7 @@ main=main.replace('  // Топ-метрики',`  capture.rating={totalDeals,tot
     technical:Object.entries(techMopData).map(([name,d])=>({name,deals:d.deals,sum:d.sum,meetings:d.meetings,ids:d.rows.map(r=>r[COL.id])}))};
   // Топ-метрики`);
 run(main);
-run(`const originalBranch=renderBranchSummary;renderBranchSummary=(deals,meetings,available)=>{capture.branches={available,rows:branchSummary(deals,meetings)};return originalBranch(deals,meetings,available);};
+run(`const originalBranch=renderBranchSummary;renderBranchSummary=(deals,meetings,available)=>{capture.branches={available,rows:branchSummary(deals,meetings).map(({p1,c1,p24,c24,...original})=>original)};return originalBranch(deals,meetings,available);};
   // Presentation may hide series or crop months, but this comparison captures every original point.
   const originalMonthlyView=typeof monthlyViewConfig==='function'?monthlyViewConfig:null;
   if(originalMonthlyView)monthlyViewConfig=(config)=>config;

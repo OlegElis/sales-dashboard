@@ -133,6 +133,18 @@ assert.match(branchHtml,/<td>Онлайн<\/td><td>1<\/td><td>0<\/td>/);
 assert.match(branchHtml,/<td>Не определён<\/td><td>0<\/td><td>1<\/td>/);
 assert.match(branchHtml,/<td>Итого<\/td><td>3<\/td><td>3<\/td>/);
 assert.match(branchHtml,/600 тыс\./);
+assert.match(branchHtml,/>OFBFL<\/th>.*>AG\/R\/OP<\/th>/);
+ctx.branchInput=withMeta([
+ row('deal',21,{branch:'vatutina',source:'OFB'}),row('deal',22,{branch:'lineynaya',source:'OP'}),
+ row('deal',23,{branch:'vatutina',source:'Источник не найден'}),
+ row('meeting',31,{branch:'vatutina',source:'OFB'}),row('meeting',32,{branch:'lineynaya',source:'OFB'}),
+ row('meeting',33,{branch:'lineynaya',source:'AGB'}),row('meeting',34,{branch:'lineynaya',source:'R'})
+]);
+const splitBranches=JSON.parse(run('JSON.stringify((()=>{const r=adaptPulseRows(branchInput);return branchSummary(r.filter(isPaidRow),r.filter(r=>r._kind==="meeting"));})())'));
+assert.deepEqual(splitBranches.map(b=>[b.key,b.deals,b.meetings,b.p1,b.c1,b.p24,b.c24]),[['vatutina',2,1,1,1,0,0],['lineynaya',1,3,0,1,1,2]],'Each event retains its own branch and channel; unknown sources stay in totals only');
+run('(()=>{const r=adaptPulseRows(branchInput);renderBranchSummary(r.filter(isPaidRow),r.filter(r=>r._kind==="meeting"),true);})();');
+assert.match(element('branch-table').innerHTML,/<tfoot>.*>50%<\/td><td[^>]*>50%<\/td>/,'Channel totals are ratios of sums, not average branch percentages');
+run('render();');
 run('setChartMode("conversion");');
 assert.deepEqual(Array.from(run('myChart.data.datasets.map(d=>d.label)')),['OFBFL','AG/R/OP','Ср. конверсия']);
 run('setChartMode("volume");');
