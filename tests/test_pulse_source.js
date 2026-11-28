@@ -485,7 +485,7 @@ assert.match(paymentsHtml,/Связанные счета не найдены/);
 assert.match(run('dealPaymentCell(allRows.find(r=>r[COL.id]==="102"))'),/100%.*проверить возврат/);
 assert.doesNotMatch(element('day-meetings-wrap').innerHTML,/Оплачено \/ остаток/,'A meeting does not inherit payments');
 assert.match(element('day-payment-note').textContent,/27\.11\.2026.*за всё время/);
-assert.match(html,/#day-overlay \.day-card\{[^}]*max-width:1180px/);
+assert.match(html,/<dialog class="day-overlay modal-shell" id="day-overlay"/);
 const corruptPayments=JSON.parse(JSON.stringify(withPayments));corruptPayments[0][31]='';ctx.corruptPayments=corruptPayments;
 assert.equal(run('adaptPulseRows(corruptPayments);pulseSnapshot.payments.available'),false);
 assert.equal(run('adaptPulseRows(corruptPayments).filter(isPaidRow).length'),4,'Missing payment part keeps sales intact');

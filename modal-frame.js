@@ -21,7 +21,7 @@
   function install(){
     document.querySelectorAll('dialog.modal-shell').forEach(dialog=>{
       dialog.addEventListener('cancel',event=>{event.preventDefault();window.closePulseModal(dialog.id);});
-      dialog.addEventListener('close',()=>finish(dialog));
+      dialog.addEventListener('close',()=>{if(!dialog.open)finish(dialog);});
       dialog.addEventListener('click',event=>{if(event.target===dialog)window.closePulseModal(dialog.id);});
       dialog.querySelector('.modal-close')?.addEventListener('click',()=>window.closePulseModal(dialog.id));
     });

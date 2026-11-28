@@ -246,8 +246,6 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-h
 .day-overlay{position:fixed;inset:0;z-index:8887;background:rgba(0,0,0,0.35);display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s;}
 .day-overlay.open{opacity:1;pointer-events:all;}
 .day-card{background:var(--surface);border:1px solid var(--border2);border-radius:var(--r);padding:22px 26px 20px;width:100%;max-width:700px;max-height:85vh;overflow-y:auto;box-shadow:0 8px 40px rgba(0,0,0,0.13);transform:translateY(10px);transition:transform .2s;}
-#day-overlay .day-card{width:calc(100% - 32px);max-width:1180px;max-height:92vh;}
-#day-overlay .day-section{overflow-x:auto;}
 #day-overlay .day-table td.r{white-space:nowrap;}
 .deal-payment{min-width:180px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;}
 .deal-payment strong{color:var(--blue);}.deal-payment small{display:block;font-size:11px;color:var(--t2);margin-top:3px;}
@@ -1115,9 +1113,9 @@ function sourceSignature(meta){return JSON.stringify([meta[16],meta[17],String(m
 
 </div><!-- /page-grid -->
 
-<dialog id="product-plan-dialog" class="cockpit-dialog"><div class="dialog-heading"><strong>Планы по товарам</strong><button type="button" class="cfg-btn" onclick="document.getElementById('product-plan-dialog').close()">Закрыть</button></div><div id="product-plan-summary"></div><button type="button" class="cfg-btn" onclick="document.getElementById('product-plan-dialog').close();openSettings()">Изменить планы в настройках</button></dialog>
+<dialog id="product-plan-dialog" class="cockpit-dialog modal-shell" aria-labelledby="product-plan-dialog-title"><div class="modal-frame"><div class="modal-header"><div class="modal-header-title"><strong id="product-plan-dialog-title">Планы по товарам</strong></div><button type="button" class="modal-close" aria-label="Закрыть">×</button></div><div class="modal-body"><div id="product-plan-summary"></div><button type="button" class="cfg-btn" onclick="closePulseModal('product-plan-dialog');openSettings()">Изменить планы в настройках</button></div></div></dialog>
 
-<dialog id="dyn-dialog" class="cockpit-dialog"><div class="dialog-heading"><strong>Вся динамика</strong><button type="button" class="cfg-btn" onclick="document.getElementById('dyn-dialog').close()">Закрыть</button></div><div class="chart-block">
+<dialog id="dyn-dialog" class="cockpit-dialog modal-shell" aria-labelledby="dyn-dialog-title"><div class="modal-frame"><div class="modal-header"><div class="modal-header-title"><strong id="dyn-dialog-title">Вся динамика</strong></div><button type="button" class="modal-close" aria-label="Закрыть">×</button></div><div class="modal-body"><div class="chart-block">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
         <div class="block-title" style="margin-bottom:0;" id="dyn-grain-title">Динамика по месяцам</div>
         <div style="display:flex;gap:3px;" class="no-print">
@@ -1135,8 +1133,8 @@ function sourceSignature(meta){return JSON.stringify([meta[16],meta[17],String(m
       <div class="dynamics-chart-frame">
         <canvas id="dynChart"></canvas>
       </div>
-    </div></dialog>
-<dialog id="cost-dialog" class="cockpit-dialog"><div class="dialog-heading"><strong>Стоимость привлечения - как считаем</strong><button type="button" class="cfg-btn" onclick="document.getElementById('cost-dialog').close()">Закрыть</button></div><div id="unit-cost-method"><div class="unit-detail-body"></div></div></dialog>
+    </div></div></div></dialog>
+<dialog id="cost-dialog" class="cockpit-dialog modal-shell" aria-labelledby="cost-dialog-title"><div class="modal-frame"><div class="modal-header"><div class="modal-header-title"><strong id="cost-dialog-title">Стоимость привлечения - как считаем</strong></div><button type="button" class="modal-close" aria-label="Закрыть">×</button></div><div class="modal-body"><div id="unit-cost-method"><div class="unit-detail-body"></div></div></div></div></dialog>
 
 
 <script>
@@ -1451,7 +1449,7 @@ function unitDetails(months){
 function openUnitDetails(key){
   const detail=document.getElementById('unit-cost-method');
   detail.querySelector('.unit-detail-body').innerHTML=unitDetails(key?unitMonths(Array.isArray(key)?key:[key]):unitCardContext().months);
-  document.getElementById('cost-dialog').showModal();
+  openPulseModal('cost-dialog');
 }
 function renderUnitCosts(){
   const view=unitCardContext(),{months,total:t}=view,finance=pulseSnapshot?.finance||{};
@@ -1466,13 +1464,12 @@ function renderUnitCosts(){
     UNIT_METRICS.map(([key,label])=>'<button type="button" class="unit-card" data-unit-card="'+key+'" onclick="openUnitDetails()" title="'+htmlText(label+'. '+(key.includes('Fot')&&key!=='cpmtFot'?'Без рекламы: ФОТ АО, КО, КО2, ОМ, ОП + контроль качества. ':'')+(t.reason||(key.startsWith('cpmt')&&t.meetingReason)||'Показать расходы и количество'))+'"><span class="unit-metric-label">'+shortLabels[key]+'</span>'+unitSparkline(view.history,key)+'<span class="unit-value"><strong>'+unitRub(t[key])+'</strong>'+projected(key)+'</span>'+delta(key)+'</button>').join('')+'</div>'+
     unitWarning(months)+'<div class="unit-note" title="'+htmlText('Расходы на '+stamp+' НСК, обновляются вручную. '+referenceLabel)+'">'+htmlText(t.reason||'Сравнение со средним за '+view.count+' '+referenceEnding)+'</div>';
 }
-function openDynamics(){document.getElementById('dyn-dialog').showModal();renderChart();requestAnimationFrame(()=>myChart?.resize());}
+function openDynamics(){openPulseModal('dyn-dialog');renderChart();requestAnimationFrame(()=>myChart?.resize());}
 function renderMiniDeals(){
   const counts={};filteredStatRows().forEach(r=>{if(!isPaidRow(r)||isTechMop(r[COL.responsible])||(activeMop&&r[COL.responsible]!==activeMop))return;const d=parseDate(r[COL.datePaid]);if(!d)return;const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');counts[k]=(counts[k]||0)+1;});
   const now=new Date(),months=Array.from({length:14},(_,i)=>{const d=new Date(now.getFullYear(),now.getMonth()-13+i,1);return {y:d.getFullYear(),m:d.getMonth()+1,key:d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};}),max=Math.max(1,...months.map(m=>counts[m.key]||0));
   document.getElementById('mini-month-chart').innerHTML=months.map(({y,m,key})=>`<button type="button" class="mini-month${y===now.getFullYear()&&m===now.getMonth()+1?' current':''}" title="${MONTHS_RU[m-1]} ${y}: ${counts[key]||0} сделок" onclick="openPeriodModal('${MONTHS_RU[m-1]} ${y}',${y},${m},null)"><span class="mini-count">${counts[key]||0}</span><span class="mini-column"><i style="height:${(counts[key]||0)/max*100}%"></i></span><span class="mini-month-name">${MONTHS_RU[m-1].slice(0,1)}</span><span class="mini-year">${m===1||key===months[0].key?String(y).slice(2):''}</span></button>`).join('');
 }
-document.addEventListener('click',event=>{if(event.target?.classList?.contains('cockpit-dialog')){const box=event.target.getBoundingClientRect();if(event.clientX<box.left||event.clientX>box.right||event.clientY<box.top||event.clientY>box.bottom)event.target.close();}});
 
 // Product plans count contracts containing a product, including embedded add-ons.
 function collectionTotal(names){
@@ -1542,7 +1539,7 @@ function openProductPlans(){
   document.getElementById('product-plan-summary').innerHTML='<p>'+htmlText(document.getElementById('period-desc').textContent)+'. Факт по выбранным фильтрам, план всего отдела.</p><p>БФЛ: товары банкротства и реструктуризации. Допуслуги считаются и внутри основного договора. Планы товаров не суммируются в общий план сделок.</p><table><thead><tr><th>Товар</th><th>Договоров</th><th>Отдельно</th><th>В БФЛ</th><th>В других</th><th>План</th><th>Выполнение</th></tr></thead><tbody>'+names.map(name=>{
     const c=productComposition(rows,name),p=productTarget(name);return '<tr><td>'+htmlText(name)+'</td><td>'+c.total+'</td><td>'+c.standalone+'</td><td>'+c.bfl+'</td><td>'+c.other+'</td><td>'+(p.target===null?(p.known?'задано '+p.known+', нет '+p.missing+' мес.':'не задан'):p.target)+'</td><td>'+(p.target>0?Math.round(c.total/p.target*100)+'%':'-')+'</td></tr>';
   }).join('')+'</tbody></table>';
-  document.getElementById('product-plan-dialog').showModal();
+  openPulseModal('product-plan-dialog');
 }
 function renderProductPlanEditor(){
   document.getElementById('product-plan-editor').innerHTML=!sPlanMonth?'<p>Выберите месяц выше. У товаров нет общего плана по умолчанию.</p>':productPlanNames().map(name=>'<label class="s-row"><span class="s-lbl">'+htmlText(name)+'</span><input class="s-input" type="number" min="0" step="1" placeholder="нет плана" data-product="'+htmlText(name)+'" value="'+(settings.productPlans?.[sPlanKey()]?.[name]??'')+'"></label>').join('');
@@ -3376,7 +3373,7 @@ function textProtectedStatus(){const node=document.getElementById('supd');if(nod
 let checkingSource=false;
 async function checkForSourceUpdate(){
   if(!window.PulseAccess?.ready||window.PulseAccess.mode==='preview'||checkingSource||document.hidden||!pulseSnapshot||!allRows.length||
-     document.querySelector('.day-overlay.open,.zp-overlay.open,.settings-overlay.open'))return;
+     document.querySelector('dialog[open],.settings-overlay.open'))return;
   checkingSource=true;
   try{
     if(await window.PulseAccess.hasUpdate())await init(true);
@@ -3550,7 +3547,7 @@ function navigateSalary(direction){
 }
 function renderSalaryCalculation(entry){
   const detail=salaryPlanDetails(entry),c=entry.calculation;
-  const subtitle=MONTHS_RU[([...activeMonths][0]||1)-1]+' '+activeYear;
+  const subtitle=document.getElementById('period-desc').textContent||MONTHS_RU[([...activeMonths][0]||1)-1]+' '+activeYear;
   document.getElementById('zp-period').textContent=subtitle+(c?` · ${c.effectiveDays} из ${c.mdays} дней · стаж на ${new Date().toLocaleDateString('ru-RU')}`:'');
   document.getElementById('zp-gap').textContent=detail?(detail.gap?`+${fmt(detail.gap)} до плана`:'все составляющие на плане'):'';
   const avg=entry.d.deals?Math.round(entry.d.sum/entry.d.deals):null;
@@ -3764,10 +3761,9 @@ function openPeriodModal(dateStr,y,m,day=null,agentOnly=false,allowedDates=null)
 
   document.getElementById('day-meetings-wrap').innerHTML=renderTable(meetings,false);
   document.getElementById('day-deals-wrap').innerHTML=renderTable(deals,true);
-  document.getElementById('day-overlay').classList.add('open');
+  openPulseModal('day-overlay');
 }
-function closeDayModal(){document.getElementById('day-overlay').classList.remove('open');}
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeDayModal();closeIdModal();}});
+function closeDayModal(){closePulseModal('day-overlay');}
 
 // ПОИСК СДЕЛКИ ПО ID (ID_Offer)
 function searchById(){
@@ -3841,20 +3837,20 @@ function buildIdCard(r){
     </div>
   </div>`;
 }
-function openIdModal(){document.getElementById('id-overlay').classList.add('open');}
-function closeIdModal(){document.getElementById('id-overlay').classList.remove('open');}
+function openIdModal(){openPulseModal('id-overlay');}
+function closeIdModal(){closePulseModal('id-overlay');}
 
-function openHelp(){document.getElementById('help-overlay').classList.add('open');}
-function closeHelp(){document.getElementById('help-overlay').classList.remove('open');}
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeHelp();});
+function openHelp(){openPulseModal('help-overlay');}
+function closeHelp(){closePulseModal('help-overlay');}
 
 document.addEventListener('DOMContentLoaded',renderDirectionLabels);
 </script>
 
-<div class="day-overlay" id="day-overlay" onclick="if(event.target===this)closeDayModal()">
-  <div class="day-card">
-    <div class="day-card-title" id="day-modal-title"></div>
-    <div class="day-card-sub" id="day-modal-sub"></div>
+<dialog class="day-overlay modal-shell" id="day-overlay" aria-labelledby="day-modal-title">
+  <div class="day-card modal-frame" style="--modal-width:960px">
+    <div class="modal-header"><div class="modal-header-title"><div class="day-card-title" id="day-modal-title"></div><div class="day-card-sub" id="day-modal-sub"></div></div><button type="button" class="modal-close" aria-label="Закрыть">×</button></div>
+
+    <div class="modal-body">
     <div class="day-section">
       <div class="day-section-title">Встречи (проведено)</div>
       <div id="day-meetings-wrap"></div>
@@ -3864,25 +3860,27 @@ document.addEventListener('DOMContentLoaded',renderDirectionLabels);
       <div class="day-payment-note" id="day-payment-note"></div>
       <div id="day-deals-wrap"></div>
     </div>
-    <button class="day-close" onclick="closeDayModal()">Закрыть</button>
+    </div>
   </div>
-</div>
+</dialog>
 
 <!-- ПОИСК ПО ID -->
-<div class="day-overlay" id="id-overlay" onclick="if(event.target===this)closeIdModal()">
-  <div class="day-card">
-    <div class="day-card-title">Поиск сделки по ID</div>
-    <div class="day-card-sub" id="id-result-sub"></div>
+<dialog class="day-overlay modal-shell" id="id-overlay" aria-labelledby="id-modal-title">
+  <div class="day-card modal-frame" style="--modal-width:700px">
+    <div class="modal-header"><div class="modal-header-title"><div class="day-card-title" id="id-modal-title">Поиск сделки по ID</div><div class="day-card-sub" id="id-result-sub"></div></div><button type="button" class="modal-close" aria-label="Закрыть">×</button></div>
+
+    <div class="modal-body">
     <div id="id-result-body"></div>
-    <button class="day-close" onclick="closeIdModal()">Закрыть</button>
+    </div>
   </div>
-</div>
+</dialog>
 
 <!-- СПРАВКА -->
-<div class="day-overlay" id="help-overlay" onclick="if(event.target===this)closeHelp()">
-  <div class="day-card" style="max-width:780px;">
-    <div class="day-card-title">Справка - как устроен дашборд и как считаются показатели</div>
-    <div class="day-card-sub">Пульс отдела продаж · ГК ОПОРА · БФЛ</div>
+<dialog class="day-overlay modal-shell" id="help-overlay" aria-labelledby="help-modal-title">
+  <div class="day-card modal-frame" style="--modal-width:780px">
+    <div class="modal-header"><div class="modal-header-title"><div class="day-card-title" id="help-modal-title">Справка - как устроен дашборд и как считаются показатели</div><div class="day-card-sub">Пульс отдела продаж · ГК ОПОРА · БФЛ</div></div><button type="button" class="modal-close" aria-label="Закрыть">×</button></div>
+    <nav class="modal-help-nav" aria-label="Разделы справки"><a href="#help-section-1">1. Что это</a><a href="#help-section-2">2. Разделы и фильтры</a><a href="#help-section-3">3. Что входит и не входит в расчёты</a><a href="#help-section-4">4. Конверсия</a><a href="#help-section-5">5. Расчёт ЗП</a><a href="#help-section-6">6. Деньги и средний чек</a><a href="#help-section-7">7. Стоимость привлечения</a><a href="#help-section-8">8. План, прогноз и пульс</a></nav>
+    <div class="modal-body">
 
     <style>
       .help-h{font-size:13px;font-weight:600;color:var(--text);margin:18px 0 6px;padding-bottom:5px;border-bottom:1.5px solid var(--border2);}
@@ -3894,12 +3892,12 @@ document.addEventListener('DOMContentLoaded',renderDirectionLabels);
       .help-note{font-size:11px;color:var(--amber);background:var(--abg);border:1px solid var(--aborder);border-radius:var(--rs);padding:7px 10px;margin:6px 0 10px;line-height:1.55;}
     </style>
 
-    <div class="help-h">1. Что это</div>
+    <div class="help-h" id="help-section-1">1. Что это</div>
     <div class="help-p">Дашборд показывает результаты отдела продаж направления БФЛ: сделки, суммы договоров, встречи, конверсии, сборы, стоимость привлечения и расчётную ЗП. Источник - проверенная выгрузка основного Пульса: в защищённой версии через Firebase после Google-входа, в локальном просмотре из локального снимка. Дата среза в шапке указана по Новосибирску. Даты продаж и встреч берутся из выгрузки по Москве.</div>
     <div class="help-p">Защищённая версия проверяет новый срез раз в пять минут и при возвращении в окно; выбранные фильтры сохраняются. Источник обновляется после успешного обновления основного Пульса. Перезагрузка страницы сама не запускает чтение CRM. Финансовые расходы обновляются отдельно по запросу, дата их среза показана у стоимости привлечения.</div>
     <div class="help-note">Данные текущего дня включают только записи, попавшие в последний срез. Метка LIVE означает, что выбранный период включает сегодня, а не непрерывное получение данных из CRM.</div>
 
-    <div class="help-h">2. Разделы и фильтры</div>
+    <div class="help-h" id="help-section-2">2. Разделы и фильтры</div>
     <ul class="help-list">
       <li><b>Статистика</b> - основной экран: метрики, рейтинг менеджеров, графики, прогресс к плану.</li>
       <li><b>Период</b> - один год, несколько или все годы с 2021. Выбранные месяцы применяются ко всем выбранным годам. Клик по дню ограничивает период от начала месяца до этого дня включительно; «Весь месяц» снимает это ограничение. Дни доступны при выборе одного месяца одного года.</li>
@@ -3914,7 +3912,7 @@ document.addEventListener('DOMContentLoaded',renderDirectionLabels);
       <li><b>Значки в шапке</b>: вопросик открывает справку, шестерёнка - настройки владельца. Владелец добавляет и удаляет Google-почты сотрудников в отдельном списке доступа. Планы по месяцам, товарные планы и даты начала работы общие на опубликованном сайте и хранятся в Firebase. Сохранение требует подтверждения сервера; без связи недоступно. Локальный просмотр меняет настройки только в этом браузере. Вид графиков и фильтры остаются личными.</li>
     </ul>
 
-    <div class="help-h">3. Что входит и не входит в расчёты</div>
+    <div class="help-h" id="help-section-3">3. Что входит и не входит в расчёты</div>
     <div class="help-p"><b>Сделка</b> - принятая продажа из проверенного среза Пульса по его правилам подтверждения оплаты. Подписанный договор без подтверждённой первой оплаты не становится продажей автоматически. Карточки портфеля и встречи не добавляются к числу продаж. Принятые продажи, расторгнутые позднее, сохраняются в статистике. Сумма договоров не означает полученные деньги.</div>
     <div class="help-p"><b>Встреча</b> - отдельная запись смарт-процесса 1044 на стадии «Проведена», по дате встречи. Встречи без сделки учитываются. Встречи доступны с апреля 2025: до этой даты конверсия и зависящая от неё ЗП не рассчитываются. Неполный март 2025 не включён.</div>
     <ul class="help-list">
@@ -3923,7 +3921,7 @@ document.addEventListener('DOMContentLoaded',renderDirectionLabels);
       <li><b>Кривчикова М.И.</b> - входит в статистику, но ЗП по ней не рассчитывается (руководитель).</li>
     </ul>
 
-    <div class="help-h">4. Конверсия</div>
+    <div class="help-h" id="help-section-4">4. Конверсия</div>
     <div class="help-p">Считается раздельно по двум группам направлений: <b><span data-direction-label="#1"></span></b> и <b><span data-direction-label="#2-4"></span></b> (три канала вместе).</div>
     <div class="help-f"><b>Конверсия периода</b> = принятые продажи периода ÷ проведённые встречи периода × 100%</div>
     <div class="help-p">Продажи отбираются по дате продажи из проверенного среза, встречи - по собственной дате проведения. Плитки, каналы и филиалы показывают отношение за выбранный период. Это потоки периода, а не доля конкретных клиентов, пришедших на встречу и затем оплативших.</div>
@@ -3931,7 +3929,7 @@ document.addEventListener('DOMContentLoaded',renderDirectionLabels);
     <div class="help-f"><b>Конв. (сглаж.)</b> = (сделки за 3 мес.) ÷ (встречи за 3 мес.) × 100%<br><span style="color:var(--t3);font-size:11px;">суммируем за 3 месяца и делим, а не среднее из трёх процентов</span></div>
     <div class="help-note">Конверсия может быть больше 100%: часть продаж относится к встречам прошлых месяцев. Источник и сотрудник берутся из каждой записи отдельно. При отсутствии встреч или неполном историческом покрытии показывается пропуск, а не нулевая конверсия.</div>
 
-    <div class="help-h">5. Расчёт ЗП</div>
+    <div class="help-h" id="help-section-5">5. Расчёт ЗП</div>
     <div class="help-p"><b>ЗП = Оклад + Надбавка за стаж + KPI (сделки) + Конв. <span data-direction-label="#1"></span> + Конв. <span data-direction-label="#2-4"></span> + Средний чек</b> (итог не меньше 0).</div>
     <div class="help-p">Планы по умолчанию (настраиваются помесячно): <b>16 сделок</b>, конв. <span data-direction-label="#1"></span> - <b>25%</b>, конв. <span data-direction-label="#2-4"></span> - <b>65%</b>, средний чек - <b>225 000 ₽</b>.</div>
     <div class="help-note">Расчёт доступен за один месяц, при наличии продаж и полного окна встреч. При отборе части продаж он отключён; выбор менеджера допустим. Используются календарные дни до выбранной даты, для текущего месяца без выбора дня - до сегодня. Дата начала работы учитывается, но табель, отпуска и больничные не загружены. Это расчётная, а не подтверждённая к выплате зарплата.</div>
@@ -3968,13 +3966,14 @@ document.addEventListener('DOMContentLoaded',renderDirectionLabels);
       • ≥ 225 000: 12 000 + Δ × <b>1 000</b></div>
     <div class="help-note">Пункты 4-6 (конверсии и чек) начисляются только если есть хотя бы 1 сделка. Конверсия в ЗП - сглаженная за 3 месяца.</div>
 
-    <div class="help-h">6. Деньги и средний чек</div>
+    <div class="help-p">В карточке сотрудника три вкладки: расчёт ЗП, сделки с оплатами и конверсия по месяцам. «До плана» - сумма положительных разниц составляющих при подстановке планового показателя в ту же формулу, по одному показателю за раз. Уже достигнутые составляющие не уменьшаются. Оценка нужных сделок предполагает неизменное число встреч. Это ориентир, не обещание выплаты.</div>
+    <div class="help-h" id="help-section-6">6. Деньги и средний чек</div>
     <div class="help-p"><b>Средний чек</b> = сумма договоров ÷ число договоров. В рейтинге показаны общий, БФЛ и прочие; здесь прочие включают внесудебное банкротство. Итог считается по всем договорам, не как среднее чеков менеджеров. В зарплате используется общий чек.</div>
     <div class="help-p"><b>Собрано</b> - положительные оплаченные счета RUB трёх рабочих воронок за выбранный период, по текущему ответственному счёта и дате учёта оплаты. Включены деньги по старым договорам. Это не плановый срок и не банковский реестр. Процент к договорам сравнивает сборы с суммой новых продаж, а не показывает оплату именно этих договоров. При сегментных фильтрах сборы недоступны: в агрегатах нет этой разбивки.</div>
     <div class="help-p"><b>Оплачено в списках клиентов</b> - сумма связанных оплаченных счетов RUB за всё время договора по текущему срезу, независимо от выбранного периода продаж. Счета копии привязаны к основной сделке, если связь установлена однозначно. Возвраты показаны отдельно, из суммы оплаты не вычитаются. Другие валюты не переводятся в рубли. Частичные платежи внутри неоплаченного счёта не видны.</div>
     <div class="help-note">Разница между договором и оплатой не доказывает взыскуемую задолженность. У расторгнутой сделки с оплатой не меньше суммы договора появляется «проверить возврат». Текущий срез не позволяет назвать эту сумму оплатой до даты расторжения.</div>
 
-    <div class="help-h">7. Стоимость привлечения</div>
+    <div class="help-h" id="help-section-7">7. Стоимость привлечения</div>
     <div class="help-p">Расходы берутся из финансовой таблицы по направлению БФЛ и месяцу ОПиУ. Возвраты расходов уменьшают затраты. В набор CPO входят ЗП АО, КО, КО2, ОМ, ОП, 226_Контроль качества и все статьи 300_*. Реклама - статьи 300_*, вторая часть - «ФОТ + контроль качества».</div>
     <ul class="help-list">
       <li><b>CPO</b> = расходы CPO ÷ все продажи направления; <b>CPO БФЛ</b> = те же расходы ÷ банкротство и реструктуризация.</li>
@@ -3986,16 +3985,15 @@ document.addEventListener('DOMContentLoaded',renderDirectionLabels);
     <div class="help-p">«Закрытый месяц» здесь означает завершившийся по календарю, не подтверждённое бухгалтерское закрытие. Плашка текущего месяца сравнивает внесённый ФОТ + контроль качества с трёхмесячным средним; реклама добавляется, если внесено меньше 80% её среднего. Полнота внесения расходов неизвестна. Пропуски расходов не заменяются нулями. Расходов по дням, отдельным менеджерам и товарам нет, поэтому при таких отборах стоимость не рассчитывается.</div>
     <div class="help-f"><b>Оценка CPO / CPO БФЛ / CPMT</b> в предварительном месяце = (реклама факт + большее из ФОТ с контролем качества факта и среднего за 3 месяца) ÷ оценка количества к концу месяца. Для показателей без рекламы оценка не выводится. Подробности и исходные расходы доступны через «Как считаем».</div>
 
-    <div class="help-h">8. План, прогноз и пульс</div>
+    <div class="help-h" id="help-section-8">8. План, прогноз и пульс</div>
     <div class="help-p">План сотрудника для зарплаты, общий план отдела и планы товаров задаются отдельно. Товарный план считает договоры с товаром, а не количество штук: один договор с БФЛ и ВКИ попадает в оба товарных плана, но в общих продажах остаётся одним. Пустое значение означает «нет плана», ноль означает нулевой план. Товарные планы не меняют расчёт ЗП.</div>
     <div class="help-p">Чёрная отметка на полоске рейтинга - план, длина полоски - факт. Число с молнией - продажи в день встречи, а не план. Пульс в шапке показывает количество продаж по дням или месяцам. Цвет полоски дня: 0-1 красный, 2-3 оранжевый, 4-5 светло-зелёный, от 6 бирюзовый. Пунктир дневного плана = план месяца ÷ число календарных дней.</div>
     <div class="help-p"><b>Прогноз этого Пульса</b> - текущий темп: факт ÷ прошедшие календарные дни × дней в месяце, с округлением. Выходные, сезонность, будущие встречи и договоры без оплаты в нём не моделируются. В верхнем прогнозе дни берутся до выбранного дня или сегодня; в оценке стоимости - до даты среза CRM. При старом срезе эти оценки могут различаться. В завершённом периоде верхнее табло показывает выполнение и средний чек.</div>
 
     <div class="help-p" style="font-size:11px;color:var(--t3);margin-top:12px;">Клик по строке менеджера открывает карточку с полным расчётом ЗП и помесячной детализацией конверсии. Клик по ФИО - изоляция менеджера на графиках.</div>
-
-    <button class="day-close" onclick="closeHelp()">Закрыть</button>
+    </div>
   </div>
-</div>
+</dialog>
 
 <dialog class="zp-overlay modal-shell" id="zp-overlay" aria-labelledby="zp-name">
   <div class="zp-card modal-frame" id="zp-card">
