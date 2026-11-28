@@ -1,5 +1,5 @@
 const vm=require('node:vm'),fs=require('node:fs'),S=require('../pulse-sheets');
-function loginFixture({search='',hostname='olegelis.github.io',reduced=false}={}){
+function loginFixture({search='',hostname='olegelis.github.io',reduced=false,localConfigAvailable=true}={}){
   class Element{
     constructor(){this.hidden=false;this.disabled=false;this.dataset={};this.style={};this.attrs={};this.children=[];this.textContent='';const c=new Set();this.classList={add:n=>c.add(n),remove:n=>c.delete(n),contains:n=>c.has(n)};}
     setAttribute(k,v){this.attrs[k]=v;}addEventListener(){}replaceChildren(){this.children=[];}appendChild(n){this.children.push(n);}focus(){this.focused=true;}
@@ -20,6 +20,7 @@ function loginFixture({search='',hostname='olegelis.github.io',reduced=false}={}
     async checkpoint(){reads.push('revision');if(accessError)throw accessError;return {meta:{revision:'abc'},settings:{planDefault:{},productPlans:{}}};}
   }
   const ctx={document:{readyState:'complete',getElementById:el,createElement:()=>new Element(),querySelectorAll:()=>[],addEventListener:(n,fn)=>events[n]=fn,body:new Element()},location:{hostname,search,origin:'https://olegelis.github.io'},firebase,PULSE_FIREBASE_CONFIG:{projectId:'test'},PULSE_GOOGLE_CONFIG:{sheetId:'book',ownerEmail:'o017ev@gmail.com',pickerApiKey:''},PulseSheets:{...S,Reader},URLSearchParams,
+    fetch:async()=>({ok:localConfigAvailable,json:async()=>({pickerApiKey:'AIza'+'x'.repeat(35)})}),
     localStorage:{removeItem(){}},settingsSync:{},receiveSharedSettings(){},productPlansForFirebase:x=>x,updateSettingsStatus(){},rememberProtectedMarkup(){},loadSettings(){},init:async()=>{inits++;},clearProtectedView:()=>{clears++;},matchMedia:()=>({matches:reduced}),addEventListener:(n,fn)=>events[n]=fn,
     clearInterval(){},setTimeout(fn,ms){const t={fn,ms};timers.push(t);return t;},clearTimeout(t){if(t)t.cancelled=true;},console};
   ctx.window=ctx;vm.createContext(ctx);vm.runInContext(fs.readFileSync('pulse-access.js','utf8'),ctx);

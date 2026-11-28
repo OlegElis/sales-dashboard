@@ -1,8 +1,18 @@
 /* Firebase identifies the person; Google Sheets alone authorizes data access. */
 (function(root){
   'use strict';
-  function mode(location){return ['127.0.0.1','localhost','[::1]'].includes(location?.hostname)&&new URLSearchParams(location?.search||'').get('preview')==='local'?'preview':'google';}
-  if(typeof module==='object'&&module.exports){module.exports={mode};return;}
+  const isLocal=location=>['127.0.0.1','localhost','[::1]'].includes(location?.hostname);
+  function mode(location){return isLocal(location)&&new URLSearchParams(location?.search||'').get('preview')==='local'?'preview':'google';}
+  async function loadLocalPickerKey(location,config,read){
+    if(!isLocal(location)||mode(location)==='preview'||config.pickerApiKey)return;
+    let key;
+    try{const response=await read('data/google-access.local.json',{cache:'no-store'});if(response.ok)key=(await response.json())?.pickerApiKey;}catch{}
+    if(typeof key!=='string'||!/^AIza[\w-]{35}$/.test(key)){
+      const error=new Error('Не найден локальный ключ выбора таблицы. Проверьте data/google-access.local.json.');error.code='local-config';throw error;
+    }
+    config.pickerApiKey=key;
+  }
+  if(typeof module==='object'&&module.exports){module.exports={mode,loadLocalPickerKey};return;}
   const state=root.PulseAccess={mode:mode(root.location),ready:false,admin:false,user:null,version:0};
   let auth,reader,canSignIn=false,busy=false,leaveTimer,tokenTimer,feed=null,settingsSignature='',pickerInstance=null,pickerReject=null;
   const el=id=>document.getElementById(id),text=(id,value)=>{const node=el(id);if(node)node.textContent=value;};
@@ -142,6 +152,7 @@
     }
     try{
       if(!root.firebase?.auth||!root.PULSE_FIREBASE_CONFIG||!root.PulseSheets||!config)throw Error('Configuration missing');
+      await loadLocalPickerKey(root.location,config,(...args)=>root.fetch(...args));
       reader=new PulseSheets.Reader(config,{onExpired:expired});firebase.initializeApp(root.PULSE_FIREBASE_CONFIG);auth=firebase.auth();
       await auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
       canSignIn=true;showLoginState();el('login-btn').onclick=signIn;
@@ -153,7 +164,7 @@
       });
       document.addEventListener('visibilitychange',()=>{if(!document.hidden&&state.ready)state.checkToken();});
       root.addEventListener('focus',()=>{if(state.ready)state.checkToken();});
-    }catch{lock('Вход пока недоступен. Проверьте настройку Google и Firebase.');}
+    }catch(error){lock(error?.code==='local-config'?error.message:'Вход пока недоступен. Проверьте настройку Google и Firebase.');}
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 })(typeof window==='undefined'?globalThis:window);
