@@ -276,6 +276,7 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-h
 .zp-overlay.open .zp-card{transform:translateY(0);}
 .zp-head{display:flex;align-items:center;gap:10px;margin-bottom:18px;}
 .zp-av{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;}
+.staff-avatar{position:relative;overflow:hidden}.staff-avatar .staff-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit}
 .zp-name{font-size:16px;letter-spacing:-.01em;}
 .zp-period{font-size:10px;font-family:inherit;color:var(--t3);margin-top:2px;}
 .zp-total{font-size:28px;letter-spacing:-.03em;margin-bottom:16px;}
@@ -1197,6 +1198,27 @@ const MOP_COLORS=[
 const colorMap={};let colorIdx=0;
 function getMopColor(n){if(!colorMap[n]){colorMap[n]=MOP_COLORS[colorIdx%MOP_COLORS.length];colorIdx++;}return colorMap[n];}
 function initials(n){return n.trim().split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase();}
+let staffPhotos={};
+async function loadLocalStaffPhotos(){
+  staffPhotos={};
+  try{
+    const response=await fetch('out/staff-photos/index.json',{cache:'no-store'});
+    if(!response.ok)return;
+    const data=await response.json();if(data.version!==1)return;
+    for(const [id,path] of Object.entries(data.photos||{})){
+      if(/^[1-9]\d*$/.test(id)&&typeof path==='string'&&new RegExp('^out/staff-photos/'+id+'-[a-f0-9]{12}\\.(jpg|png|webp)$').test(path))staffPhotos[id]=path;
+    }
+  }catch(e){/* Без локального снимка остаются инициалы. */}
+}
+function staffPhotoPath(name){
+  const ids=new Set(allRows.filter(r=>isStatRow(r)&&r[COL.responsible]===name).map(r=>r._managerId).filter(id=>/^[1-9]\d*$/.test(id)));
+  // Не выбираем фотографию наугад, если под одним ФИО несколько CRM ID.
+  return ids.size===1?staffPhotos[[...ids][0]]||'':'';
+}
+function staffAvatarContent(name){
+  const path=staffPhotoPath(name);
+  return '<span aria-hidden="true">'+htmlText(initials(name))+'</span>'+(path?'<img class="staff-photo" src="'+htmlText(path)+'" alt="" loading="lazy" decoding="async" onerror="this.remove()">':'');
+}
 const fmt=n=>Math.round(n).toLocaleString('ru-RU');
 const fmtM=n=>Math.abs(n)>=1000000?(n/1000000).toFixed(1)+' млн':(n/1000).toFixed(0)+' тыс.';
 const fmtK=n=>n>0?Math.round(n/1000)+' тыс.':'-';
@@ -1618,7 +1640,7 @@ async function loadData(id,sheet){
   if(['localhost','127.0.0.1'].includes(window.location?.hostname)&&new URLSearchParams(window.location.search).get('preview')==='local'){
     const response=await fetch('out/legacy-pulse-feed.json',{cache:'no-store'});
     if(!response.ok)throw new Error('Локальный снимок не подготовлен');
-    const feed=await response.json();return adaptPulseRows(feed.rows.map(r=>r.map(String)));
+    const feed=await response.json();await loadLocalStaffPhotos();return adaptPulseRows(feed.rows.map(r=>r.map(String)));
   }
   const url=`https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(sheet)}`;
   const resp=await fetch(url,{cache:'no-store'});
@@ -2555,9 +2577,8 @@ function render({preserveMops=false}={}){
   } else {
     mopResults.forEach(({name,d,conv,zp,bd},i)=>{
       const tr=document.createElement('tr'),cls=managerPlan===null?'pn':conversionClass(d.deals,managerPlan,managerPlan*.75);
-      const initials=name.split(/\s+/).filter(Boolean).slice(0,2).map(v=>v[0]).join('');
       tr.innerHTML=`
-        <td><button type="button" class="ranking-name" data-isolate="true" title="${htmlText(name)}. Нажмите для изоляции на графиках"><span class="rank">${i+1}</span><span class="ranking-avatar">${htmlText(initials)}</span><span class="mop-name">${htmlText(shortMopName(name))}</span></button></td>
+        <td><button type="button" class="ranking-name" data-isolate="true" title="${htmlText(name)}. Нажмите для изоляции на графиках"><span class="rank">${i+1}</span><span class="ranking-avatar staff-avatar">${staffAvatarContent(name)}</span><span class="mop-name">${htmlText(shortMopName(name))}</span></button></td>
         <td class="r deals-cell"><div class="ranking-deals ${cls}" title="${managerPlan===null?'План сотрудника для этого отбора не задан':'Факт '+d.deals+' / план '+managerPlan+'; '+Math.round(d.deals/managerPlan*100)+'%'+(d.deals>managerPlan?', сверх плана '+(d.deals-managerPlan):'')}"><strong>${d.deals}</strong>${rankingMeter(d.deals,managerPlan,dealScale,cls,'deals')}${d.sameDayDeals>0?`<span class="same-day" title="${d.sameDayDeals} сделок в день встречи">⚡${d.sameDayDeals}</span>`:''}</div></td>
         <td class="r">${rankingMoney(d.sum,[name])}</td>
         <td class="r">${managerCheckCell(d.rows,true)}</td>
@@ -3528,7 +3549,7 @@ function openZpModal(name,zp,bd,conv,d,dealRows){
   const zpColor=zp>=150000?'var(--green)':zp>=100000?'var(--amber)':'var(--red)';
   document.getElementById('zp-av').style.background=c.bg;
   document.getElementById('zp-av').style.color=c.tc;
-  document.getElementById('zp-av').textContent=initials(name);
+  document.getElementById('zp-av').innerHTML=staffAvatarContent(name);
   document.getElementById('zp-name').textContent=name;
   document.getElementById('zp-period').textContent=MONTHS_RU[([...activeMonths][0]||1)-1]+' '+activeYear;
   document.getElementById('zp-total').textContent=fmt(zp)+' ₽';
@@ -3937,7 +3958,7 @@ init();
 <div class="zp-overlay" id="zp-overlay" onclick="if(event.target===this)closeZpModal()">
   <div class="zp-card">
     <div class="zp-head">
-      <div class="zp-av" id="zp-av"></div>
+      <div class="zp-av staff-avatar" id="zp-av"></div>
       <div>
         <div class="zp-name" id="zp-name"></div>
         <div class="zp-period" id="zp-period"></div>
