@@ -675,6 +675,8 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-h
 
 .heartbeat-calendar{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;row-gap:3px;min-width:0}.heartbeat-area{grid-column:1;grid-row:1;height:66px;min-width:0}.heartbeat-area svg{display:block;width:100%;height:66px;overflow:visible}.heartbeat-area text{font-size:10px;fill:#f1efe8}.heartbeat-area .pulse-zero{fill:#888780;font-size:9px}.pulse-path{fill:none;stroke:#f09595;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke;animation:pulse-draw 3s ease-out}.pulse-future{fill:none;stroke:#5f5e5a;stroke-width:1;stroke-dasharray:4 4}.pulse-plan{stroke:#3d3d3a;stroke-dasharray:3 3}.heartbeat-area .pulse-plan-label{fill:#b4b2a9;font-size:9px}.pulse-today{fill:#f09595;stroke:#1a1a18;stroke-width:1;animation:pulse-blink 1.8s infinite}.heartbeat-calendar .cockpit-days{display:contents}.heartbeat-calendar .day-btns{grid-column:1;grid-row:2;display:grid;grid-auto-flow:unset;gap:0;min-width:0}.heartbeat-calendar .pulse-day{min-width:0;padding:0 2px;box-sizing:border-box}.heartbeat-calendar .dbtn{width:100%;min-width:0;height:34px;padding:1px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;border:1px solid #3d3d3a;border-top-width:3px;background:#2c2c2a;color:#f1efe8;font:inherit;cursor:pointer;border-radius:4px;position:relative}.heartbeat-calendar .dbtn-num{font-size:11px}.heartbeat-calendar .dbtn-dow{font-size:9px;color:#b4b2a9;opacity:1}.heartbeat-calendar .weekend{color:#f09595}.heartbeat-calendar .dbtn.active{background:#4a4a47;box-shadow:0 0 0 1px #f09595}.heartbeat-calendar .dbtn.today{outline:1.5px solid #f1efe8;outline-offset:1px;box-shadow:none}.heartbeat-calendar .dbtn-future{opacity:.35}.heartbeat-calendar .dbtn-today-mark{display:none}.heartbeat-calendar #whole-month{grid-column:2;grid-row:2;height:34px;padding:4px 8px;background:#2c2c2a;color:#f1efe8;border:1px solid #4a4a47;border-radius:7px;font-size:10px;white-space:nowrap}.heartbeat-months{grid-column:1/-1;grid-row:2;display:grid;gap:0;text-align:center;font-size:10px;color:#b4b2a9;min-width:0}.heartbeat-months:empty{display:none}.heartbeat-months .future{opacity:.35}.month-mode .heartbeat-area{grid-column:1/-1}.month-mode .cockpit-days>*{display:none}.month-mode .heartbeat-months span{overflow:hidden;text-overflow:ellipsis}
 @keyframes pulse-draw{from{stroke-dasharray:1;stroke-dashoffset:1}to{stroke-dasharray:1;stroke-dashoffset:0}}@media(prefers-reduced-motion:reduce){.pulse-path,.pulse-today{animation:none}}
+
+#legacy-summary{display:none!important}.cockpit .cockpit-stats{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}.cockpit .cockpit-stats .stat-cell{border:1px solid #e4e2dc;border-radius:12px;padding:10px 14px;min-height:132px}.cockpit .cockpit-stats .stat-lbl{font-size:11px;color:#6b6a64;text-transform:uppercase;letter-spacing:.04em;margin-bottom:7px}.cockpit .cockpit-stats .stat-val{font-size:24px;letter-spacing:-.02em;font-weight:600}.cockpit .cockpit-stats .tile-value{display:flex;align-items:baseline;gap:5px;margin-bottom:6px;line-height:1.2}.cockpit .cockpit-stats .tile-unit,.cockpit .cockpit-stats .tile-foot{font-size:12px;line-height:1.35;color:#6b6a64;margin-top:5px}.tile-unit{white-space:nowrap}.tile-conversions{display:flex;gap:4px 9px;flex-wrap:wrap;font-size:12px;line-height:1.4}.tile-conversions small{font-size:11px;color:#6b6a64}.tile-conversions>small{flex-basis:100%}.tile-conversions b{background:none}.tile-progress{position:relative;height:5px;background:#eeede9;border-radius:3px;margin:10px 0}.tile-progress i{display:block;height:100%;background:#91b9e1;border-radius:3px}.tile-progress b{position:absolute;width:1px;height:11px;background:#444;top:-3px}.tile-mix{display:flex;height:12px;border-radius:4px;overflow:hidden;margin:14px 0 10px;background:#eeede9}.tile-mix i{height:100%}.tile-mix-counts{display:flex;flex-wrap:wrap;gap:5px 10px;font-size:12px;line-height:1.4}.tile-mix-counts span{white-space:nowrap}.tile-mix-counts i{display:inline-block;width:7px;height:7px;border-radius:1px;margin-right:4px}.tile-mix-counts b{font-weight:600}.scoreboard-main .cockpit-source:not(:has(.error)):not(:has(.loading)){display:none}
 </style>
 </head>
 <body class="cockpit">
@@ -1030,13 +1032,15 @@ function sourceSignature(meta){return JSON.stringify([meta[16],meta[17],String(m
 
 <div class="page-grid" id="page-grid">
 
-  <section class="stats-strip cockpit-stats">
-    <div class="stat-cell"><div class="stat-lbl"><button type="button" class="text-button" onclick="openProductPlans()" title="Планы и факт по товарам">Сделок · планы товаров</button> <span id="pp-deals" class="tile-percent"></span></div><div class="tile-value"><strong class="stat-val" id="m-deals">-</strong><span id="m-deals-sub" class="stat-sub"></span></div><div class="plan-bw"><div class="plan-bf" id="bar-deals"></div></div><div id="pn-deals" class="sr-only"></div><div class="tile-foot" id="m-sameday"></div><div class="product-composition" id="product-composition"></div></div>
-    <div class="stat-cell"><div class="stat-lbl">Сумма договоров <span id="pp-sum" class="tile-percent"></span></div><div class="tile-value"><strong class="stat-val" id="m-sum">-</strong><span class="tile-rub">₽</span></div><div class="plan-bw"><div class="plan-bf" id="bar-sum"></div></div><div class="tile-foot"><span id="m-sum-sub"></span><span id="sum-deviation"></span></div><div id="pn-sum" class="sr-only"></div></div>
-    <div class="stat-cell"><div class="stat-lbl">Средний чек <span id="pp-avg" class="tile-percent"></span></div><div class="tile-value"><strong class="stat-val" id="m-avg">-</strong><span class="tile-rub">₽</span></div><div class="plan-bw"><div class="plan-bf" id="bar-avg"></div></div><div class="tile-foot" id="m-avg-sub"></div><div id="pn-avg" class="sr-only"></div></div>
-    <div class="stat-cell"><div class="stat-lbl">ФОТ расчётный</div><div class="tile-value"><strong class="stat-val" id="m-fot">-</strong><span class="tile-rub">₽</span></div><div class="tile-foot" id="m-fot-sub"></div><div class="tile-foot" id="fot-share"></div></div>
-    <div class="stat-cell forecast-tile"><div class="stat-lbl"><span id="forecast-caption">Прогноз на конец месяца</span><span id="cd-day"></span></div><div id="daily-forecast-pill"></div><div class="forecast-pace"><span>Темп <b id="cd-pace"></b></span><span id="cd-need" class="sr-only"></span><span id="cd-perday"></span></div><div class="stat-sub" id="m-deals-sub2"></div></div>
+  <section class="stats-strip cockpit-stats" aria-label="Итоги периода">
+    <div class="stat-cell"><div class="stat-lbl">Встречи и конверсия</div><div class="tile-value"><strong class="stat-val" id="tile-meetings">-</strong><span class="tile-unit">проведено</span></div><div class="tile-conversions" id="tile-conversions"></div><div class="tile-foot" id="tile-sameday"></div></div>
+    <div class="stat-cell"><div class="stat-lbl">Средний чек</div><div class="tile-value"><strong class="stat-val" id="m-avg">-</strong><span class="tile-unit" id="tile-check-plan"></span></div><div class="tile-progress" id="tile-check-bar"></div><div class="tile-foot" id="tile-check-groups"></div></div>
+    <div class="stat-cell"><div class="stat-lbl">Из чего продажи</div><div class="tile-mix" id="tile-mix-bar"></div><div class="tile-mix-counts" id="tile-mix-counts"></div><div class="tile-foot" id="tile-agents"></div><div class="product-composition" id="product-composition"></div></div>
+    <div class="stat-cell" id="tile-collections"><div class="stat-lbl">Собрано денег</div><div class="tile-value"><strong class="stat-val" id="tile-collected">-</strong><span class="tile-unit">₽</span></div><div class="tile-progress" id="tile-collected-bar"></div><div class="tile-foot" id="tile-collected-sub"></div></div>
+    <div class="stat-cell"><div class="stat-lbl">ФОТ отдела</div><div class="tile-value"><strong class="stat-val" id="m-fot">-</strong><span class="tile-unit">₽</span></div><div class="tile-foot" id="tile-payroll-sub"></div><div class="tile-foot" id="m-fot-sub"></div></div>
   </section>
+  <!-- Совместимость с прежними отображениями: идентификаторы остаются единственными. -->
+  <div id="legacy-summary" hidden aria-hidden="true"><span id="pp-deals"></span><span id="m-deals"></span><span id="m-deals-sub"></span><span id="bar-deals"></span><span id="pn-deals"></span><span id="m-sameday"></span><span id="pp-sum"></span><span id="m-sum"></span><span id="bar-sum"></span><span id="m-sum-sub"></span><span id="sum-deviation"></span><span id="pn-sum"></span><span id="pp-avg"></span><span id="bar-avg"></span><span id="m-avg-sub"></span><span id="pn-avg"></span><span id="fot-share"></span><span id="forecast-caption"></span><span id="cd-day"></span><span id="daily-forecast-pill"></span><span id="cd-pace"></span><span id="cd-need"></span><span id="cd-perday"></span><span id="m-deals-sub2"></span></div>
 
   <!-- [2,1] Таблица менеджеров -->
   <div class="col-table">
@@ -2435,6 +2439,7 @@ function render({preserveMops=false}={}){
   document.getElementById('cd-pace').textContent=pace+' /д';
 
   renderScoreboard({totalDeals,totalSum,totalAvg,visualPlan,periodAmountPlan,cdElapsed,cdTotal});
+  renderSummaryTiles({totalDeals,totalSum,totalAvg,totalMeetings,totalSameDayDeals,totalZP,meetingCoverage,mopResults,filteredAll,meetDir,dealDir});
 
   // Отображение рейтинга использует прежние результаты расчёта.
   document.getElementById('ranking-head').innerHTML=`<tr><th rowspan="2">Менеджер</th><th rowspan="2" class="r">Сделки${managerPlan===null?'':' · план '+managerPlan}</th><th class="r">Деньги</th><th class="r">Ср. чек · план ${fmt(PLAN.avgCheck/1000)}</th><th colspan="3" class="r">Конверсия · план ${PLAN.conv1}% / ${PLAN.conv24}%</th><th class="r">ЗП расчётная</th></tr><tr><th class="r">договоры · собрано</th><th class="r" title="Чек в тыс. ₽. Прочие включают внесудебное банкротство.">общий · БФЛ · прочие</th><th class="r">Встречи</th><th class="r">OFBFL</th><th class="r">AG/R/OP</th><th class="r">из чего</th></tr>`;
@@ -2751,6 +2756,35 @@ function renderDynConversion(){
 // Отображение получает готовые итоги. Прогноз поступает из прежнего расчёта графика.
 let scoreboardState=null;
 function boardNumber(value,digits=0){return Number(value).toLocaleString('ru-RU',{minimumFractionDigits:digits,maximumFractionDigits:digits});}
+function renderSummaryTiles({totalDeals,totalSum,totalAvg,totalMeetings,totalSameDayDeals,totalZP,meetingCoverage,mopResults,filteredAll,meetDir,dealDir}){
+  const hasConversion=meetingCoverage&&!salesOnlyFilter();
+  document.getElementById('tile-meetings').textContent=meetingCoverage?fmt(totalMeetings):'-';
+  const channelCell=(name,dirs,plan,threshold)=>{
+    const deals=dirs.reduce((n,d)=>n+dealDir[d],0),meets=dirs.reduce((n,d)=>n+meetDir[d],0),value=conversionValue(deals,meets,hasConversion&&meets>0);
+    return `<span title="${deals} сделок / ${meets} встреч за выбранный период, без сглаживания">${name} <b class="${conversionClass(value,plan,threshold)}">${convText(value)}</b><small> / ${plan}%</small></span>`;
+  };
+  document.getElementById('tile-conversions').innerHTML=channelCell('OFBFL',[1],PLAN.conv1,15)+channelCell('AG/R/OP',[2,3,4],PLAN.conv24,45)+'<small>за период'+(!hasConversion?' · нет сопоставимых встреч':'')+'</small>';
+  document.getElementById('tile-sameday').textContent='⚡ '+(totalDeals?boardNumber(totalSameDayDeals/totalDeals*100):'0')+'% сделок в день встречи';
+  document.getElementById('tile-sameday').title=totalSameDayDeals+' из '+totalDeals+' сделок';
+  const checks=managerCheckSummary(filteredAll),checkPlan=selectedProductPlan()?null:PLAN.avgCheck;
+  document.getElementById('tile-check-plan').textContent=checkPlan===null?'₽':'/ '+boardNumber(checkPlan/1000)+' тыс. ₽';
+  const scale=Math.max(totalAvg,checkPlan?checkPlan*1.25:0,1);
+  document.getElementById('tile-check-bar').innerHTML='<i style="width:'+totalAvg/scale*100+'%"></i>'+(checkPlan===null?'':'<b title="План '+fmt(checkPlan)+' ₽" style="left:'+checkPlan/scale*100+'%"></b>');
+  document.getElementById('tile-check-groups').textContent='БФЛ '+(checks.bfl.average===null?'-':boardNumber(checks.bfl.average/1000))+' · прочие '+(checks.other.average===null?'-':boardNumber(checks.other.average/1000))+' тыс. ₽';
+  document.getElementById('tile-check-groups').title='Прочие в среднем чеке включают внесудебное банкротство';
+  const groups={},agents={};filteredAll.forEach(row=>countGroup(groups,agents,'all',row));
+  document.getElementById('tile-mix-bar').innerHTML=Object.entries(SERVICE_COLORS).map(([g,color])=>`<i style="background:${color};width:${totalDeals?(groups.all?.[g]||0)/totalDeals*100:0}%" title="${g}: ${groups.all?.[g]||0}"></i>`).join('');
+  document.getElementById('tile-mix-counts').innerHTML=Object.entries(SERVICE_COLORS).map(([g,color])=>`<span title="${g}"><i style="background:${color}"></i>${g==='Внесудебное банкротство'?'Внесудебное':g==='Прочие услуги'?'Прочие':g} <b>${groups.all?.[g]||0}</b></span>`).join('');
+  document.getElementById('tile-agents').textContent='С агентом '+(agents.all||0)+' сделок';
+  const collection=collectionTotal(mopResults.map(r=>r.name)),ratio=collection.value===null||!totalSum?null:collection.value/totalSum*100;
+  document.getElementById('tile-collected').textContent=collection.value===null?'-':fmtM(collection.value);
+  document.getElementById('tile-collected-bar').innerHTML='<i style="width:'+Math.min(100,Math.max(0,ratio||0))+'%"></i>';
+  document.getElementById('tile-collected-sub').textContent=ratio===null?collection.reason:boardNumber(ratio)+'% от договоров на '+boardNumber(totalSum/1e6,1)+' млн';
+  document.getElementById('tile-collections').title=collection.reason+' Сборы включают старые договоры. Процент - отношение всех сборов к сумме новых договоров, не доля их оплаты.';
+  const payrollAvailable=singlePeriodMonth()&&!payrollSegmented()&&mopResults.every(r=>r.conv.available);
+  document.getElementById('tile-payroll-sub').textContent=!payrollAvailable?(payrollSegmented()?'ЗП не считается для части продаж':!singlePeriodMonth()?'ЗП считается за один месяц':'Нет полной истории встреч'):totalDeals&&totalSum?boardNumber(totalZP/totalSum*100,1)+'% от суммы · '+boardNumber(totalZP/totalDeals/1000,1)+' тыс. на сделку':'Нет сделок';
+}
+
 function renderScoreboard(data){
   scoreboardState=data;
   const {totalDeals,totalSum,visualPlan,periodAmountPlan,cdElapsed,cdTotal}=data;
@@ -3732,14 +3766,14 @@ init();
       <li><b>Товары</b> находят допуслугу внутри договора. Договор считается один раз, сумма берётся целиком. Например, ВКИ может входить в договор БФЛ.</li>
       <li><b>Линия агентов</b> - сделки с прямой связью с агентом CRM; это часть столбцов, а не дополнительные продажи. Клик по точке открывает эти сделки. Служебные карточки «Без агента» и «Агент не найден» агентами не считаются.</li>
       <li>Встречи фильтруются по собственным филиалу, источнику и консультанту. В блоке каналов есть Общая / С агентом / Без агента: связь встречи берётся из текущей карточки договора, включая договоры без оплаты; неизвестные связи отдельно. При отборе по группе, услуге, товару, типу CRM или агенту встречи не ограничиваются, конверсия недоступна. ЗП не рассчитывается при отборе части продаж, кроме выбора менеджера. План по выбранному товару задаётся отдельно по месяцам; он не меняет план для расчёта ЗП.</li>
-      <li><b>Поиск по ID / сотруднику</b> - показывает, к какому менеджеру привязана сделка и как она участвует в расчётах.</li>
+
       <li><b>🖨 Печать отчёта</b> - выгрузка экрана «Статистика» на один лист A4 для руководителя.</li>
       <li><b>Сейчас на сайте</b> - счётчик активных пользователей дашборда.</li>
     </ul>
 
     <div class="help-h">3. Что входит и не входит в расчёты</div>
     <div class="help-p"><b>Сделка</b> - продажа из проверенного среза Пульса по его правилам подтверждения оплаты. Карточки портфеля и встречи не добавляются к числу продаж.</div>
-    <div class="help-p"><b>Встреча</b> - отдельная запись смарт-процесса 1044 на стадии «Проведена», по дате встречи. Встречи без сделки учитываются. Начало покрытия встреч указано в шапке: до этой даты конверсия и зависящая от неё ЗП не рассчитываются. Неполный март 2025 не включён.</div>
+    <div class="help-p"><b>Встреча</b> - отдельная запись смарт-процесса 1044 на стадии «Проведена», по дате встречи. Встречи без сделки учитываются. Встречи доступны с апреля 2025: до этой даты конверсия и зависящая от неё ЗП не рассчитываются. Неполный март 2025 не включён.</div>
     <ul class="help-list">
       <li>В конверсию входят только направления <b><span data-direction-label="#1"></span></b> и <b><span data-direction-label="#2-4"></span></b>. Источники вне этих четырёх каналов в их конверсию не входят.</li>
       <li><b>Технические специалисты</b> исключены из рейтинга и конверсии менеджеров. В стоимость встречи входят все проведённые встречи направления, включая технических, как в большом Пульсе.</li>

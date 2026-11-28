@@ -31,3 +31,16 @@ assert.match(html,/@media\(prefers-reduced-motion:reduce\)\{.pulse-path,.pulse-t
 assert.equal((html.match(/id="day-btns"/g)||[]).length,1);assert.equal((html.match(/id="header-selection"/g)||[]).length,1);
 assert.doesNotMatch(html,/<input[^>]+id="id-search-input"/);assert.match(html,/function searchById/);
 console.log('Scoreboard: November controls, closed/current/day/month/year/multi-year/filter modes, shared daily totals, exact pulse grid, future days and reduced-motion rule passed');
+
+run(reset+'render();');
+assert.equal(element('tile-meetings').textContent,'322');
+assert.match(element('tile-conversions').innerHTML,/58 сделок \/ 239 встреч/);assert.match(element('tile-conversions').innerHTML,/24%/);
+assert.match(element('tile-conversions').innerHTML,/42 сделок \/ 83 встреч/);assert.match(element('tile-conversions').innerHTML,/51%/);
+assert.equal(element('tile-sameday').textContent,'⚡ 42% сделок в день встречи');assert.equal(element('tile-check-groups').textContent,'БФЛ 250 · прочие 68 тыс. ₽');
+assert.match(element('tile-mix-counts').innerHTML,/БФЛ <b>87/);assert.match(element('tile-mix-counts').innerHTML,/Внесудебное <b>6/);assert.match(element('tile-mix-counts').innerHTML,/Прочие <b>7/);
+assert.equal(element('tile-agents').textContent,'С агентом 48 сделок');
+assert.equal(element('tile-collected-sub').textContent,'10% от договоров на 22,6 млн');assert.match(element('tile-collections').title,/старые договоры/);
+assert.equal(element('tile-payroll-sub').textContent,'3,9% от суммы · 8,9 тыс. на сделку');assert.equal(element('m-fot-sub').textContent,'9 менеджеров');
+run('segmentFilters.products.add("ВКИ");render();');assert.match(element('tile-payroll-sub').textContent,/ЗП не считается/);assert.equal(element('tile-collected').textContent,'-');assert.match(element('tile-conversions').innerHTML,/нет сопоставимых встреч/);
+run(reset+'activeMonths.clear();render();');assert.match(element('tile-payroll-sub').textContent,/один месяц/);
+console.log('Five tiles: exact November controls, period conversion vs smoothed ranking, collections caveat, product/annual blocking passed');
