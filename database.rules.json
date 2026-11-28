@@ -1,0 +1,47 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "pulsePrivate": {
+      "ownerUid": {
+        ".read": "auth != null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com'",
+        ".write": false
+      },
+      "access": {
+        ".read": "(auth != null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === root.child('pulsePrivate/ownerUid').val())",
+        "$email": {
+          ".read": "(auth != null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && $email === auth.token.email.toLowerCase().replace('.', ','))",
+          ".write": "(auth != null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === root.child('pulsePrivate/ownerUid').val())",
+          ".validate": "newData.hasChildren(['email', 'enabled', 'addedAt']) && newData.child('email').isString() && newData.child('email').val().toLowerCase().replace('.', ',') === $email && newData.child('email').val().matches(/^[a-z0-9.!%&'*+\\-=?^_`{|}~]+@[a-z0-9-]+(\\.[a-z0-9-]+)+$/) && newData.child('enabled').val() === true && newData.child('addedAt').isNumber()",
+          "email": {},
+          "enabled": {},
+          "addedAt": {},
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "snapshot": {
+        ".read": "(auth != null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && (auth.uid === root.child('pulsePrivate/ownerUid').val() || root.child('pulsePrivate/access').child(auth.token.email.toLowerCase().replace('.', ',')).child('enabled').val() === true))",
+        ".write": false
+      },
+      "settings": {
+        ".read": "(auth != null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && (auth.uid === root.child('pulsePrivate/ownerUid').val() || root.child('pulsePrivate/access').child(auth.token.email.toLowerCase().replace('.', ',')).child('enabled').val() === true))",
+        ".write": "(auth != null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === root.child('pulsePrivate/ownerUid').val())"
+      },
+      "presence": {
+        ".read": "(auth != null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && (auth.uid === root.child('pulsePrivate/ownerUid').val() || root.child('pulsePrivate/access').child(auth.token.email.toLowerCase().replace('.', ',')).child('enabled').val() === true))",
+        "$uid": {
+          "$session": {
+            ".write": "(auth != null && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && (auth.uid === root.child('pulsePrivate/ownerUid').val() || root.child('pulsePrivate/access').child(auth.token.email.toLowerCase().replace('.', ',')).child('enabled').val() === true)) && $uid === auth.uid",
+            ".validate": "newData.hasChildren(['ts']) && newData.child('ts').isNumber() && newData.child('ts').val() <= now && newData.child('ts').val() >= now - 60000",
+            "ts": {},
+            "$other": {
+              ".validate": false
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -26,7 +26,7 @@ To deploy: commit and push to `main` — GitHub Pages serves the file automatica
 All CSS, HTML, and JavaScript live in one file in this order:
 
 1. **`<style>`** — CSS variables, layout (`.page-grid` 2×2 CSS Grid), component styles. Uses CSS custom properties (`--bg`, `--green`, `--amber`, `--red`, `--blue`, etc.) for theming.
-2. **Login screen HTML + inline `<script>`** — password check (`AveMaria`) against `sessionStorage`. Runs immediately on load, hides the screen if already authenticated.
+2. **Google login** - `pulse-access.js`, private RTDB allowlist and fail-closed data loading. See `docs/PRIVATE_ACCESS.md`.
 3. **Config `<script>`** - Google Sheets constants (`SHEET_ID`, `SHEET_NAME`), plan defaults (`PLAN`, `PLAN_TOTAL`), shared Firebase `settings` with a local cache (`SETTINGS_KEY = 'opora_settings_v3'`), salary calculation helpers.
 4. **Main HTML** - statistics toolbar with segment filters, calendar, stats strip, manager rating table and charts.
 5. **Main `<script>`** — all application logic (data loading, rendering, modals, charts).
@@ -34,7 +34,8 @@ All CSS, HTML, and JavaScript live in one file in this order:
 
 ### Data flow (approved release, 27.11.2026)
 
-Google Sheets RawData_Pulse_B24 -> parseCSV -> adaptPulseRows -> allRows -> render.
+Local protected version: Firebase pulsePrivate/snapshot -> adaptPulseRows -> allRows -> render.
+Published version still uses Google Sheets until an explicitly approved migration.
 Oleg approved publishing this version on 27.11.2026. RawData_BFL remains intact.
 Future pushes require a new explicit request.
 
@@ -107,7 +108,7 @@ The 14-month miniature uses HTML bars and opens the existing month list.
 
 - **Day modal** (`openDayModal`) — conducted meetings + accepted sales on a specific day
 - **ZP modal** (`openZpModal`) — full salary breakdown + conversion detail tables (last 3 months of meetings/deals per manager)
-- **Settings panel** (`openSettings`) — password-protected (`AveMaria1`), allows overriding plan targets per month
+- **Settings panel** (`openSettings`) - owner-only, access list and monthly plan targets
 
 ## Current status
 
@@ -127,3 +128,5 @@ git diff --check
 
 Optionally set PULSE_FEED to the ignored output of b24-rawdata/legacy_export.py
 and PULSE_CSV to the actual Google CSV to reconcile every month.
+
+Fixed-date payroll and activity tests use the accepted private controls in `out/cockpit/staff-controls.json`. Set `PULSE_STAFF_CONTROLS` to use another copy of the same fixture.

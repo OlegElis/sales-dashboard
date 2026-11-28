@@ -762,71 +762,31 @@ header.cockpit-header:has(.cockpit-menu[open]){overflow:visible}
   .cockpit .page-grid{grid-template-columns:minmax(0,61fr) minmax(0,39fr)!important;gap:6px!important}.cockpit #rtable th,.cockpit #rtable td{font-size:9px!important;padding:3px 2px!important}.cockpit #rtable th{white-space:normal!important}.ranking-deals{gap:3px}.ranking-deals strong{font-size:12px}.ranking-meter,.ranking-meter.deals{flex-basis:22px;width:22px}.ranking-conversion{gap:3px}.ranking-collected,.same-day,.manager-checks small{font-size:9px!important}.salary-track{width:70px}.ranking-footer{font-size:9px}.ranking-name .rank{flex-basis:8px;font-size:9px}.ranking-name .mop-name{font-size:9px}.cockpit .daily-panel{min-height:0!important;padding:6px!important}.daily-chart-frame{height:205px!important}.daily-panel>.grain-buttons{display:none}.daily-panel .block-title{padding-right:0}.cockpit .chart-legend{font-size:9px!important}
   .cockpit-lower>.chart-block{padding:6px!important}.cockpit .branch-table th,.cockpit .branch-table td{font-size:9px;padding:3px 2px!important}.cockpit .unit-card strong,.cockpit .unit-card span,.cockpit .unit-note,.unit-warning{font-size:9px!important}.unit-spark{height:16px}.cockpit .acquisition-panel .unit-card{grid-template-columns:minmax(55px,1fr) 30px auto 24px!important;padding:1px 0!important}.unit-period-toggle button{font-size:9px}.compact-note,.channel-agent-switch button{font-size:9px!important}.mini-count,.mini-month-name,.mini-year{font-size:9px!important}.cockpit #mini-month-chart{height:116px!important}.mini-column{height:76px!important}.cockpit .block-title{font-size:9px!important}
 }
+body.auth-locked > :not(#login-screen):not(script){visibility:hidden!important;pointer-events:none!important}
+body.auth-locked{overflow:hidden}
+[hidden]{display:none!important}
+.access-form{display:flex;gap:6px;margin:10px 0}.access-form input{min-width:0;flex:1;padding:8px;border:1px solid var(--border);border-radius:6px;font:inherit}
+.access-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid var(--border)}.access-row span{overflow-wrap:anywhere}
+#login-error{min-height:32px;height:auto;line-height:1.5}#login-switch{margin-top:12px}
 </style>
 </head>
-<body class="cockpit">
+<body class="cockpit auth-locked">
 
-<!-- LOGIN SCREEN -->
+<!-- Google login: no data is requested before access is confirmed. -->
 <div id="login-screen">
   <div class="login-card">
     <div class="login-org">ГК ОПОРА / Банкротство физических лиц</div>
-    <div class="login-title">Отдел продаж</div>
+    <div class="login-title">Пульс отдела продаж</div>
     <div class="login-divider"></div>
-    <div class="login-field">
-      <label>Пароль</label>
-      <input type="password" id="login-input" placeholder="Введите пароль" autocomplete="off" />
-      <span class="login-eye" id="login-eye" title="Показать / скрыть">&#128065;</span>
-    </div>
-    <button class="login-btn" id="login-btn">Войти</button>
-    <div class="login-error" id="login-error"></div>
-    <div class="login-hint">Доступ только для сотрудников отдела</div>
+    <button class="login-btn" id="login-btn" disabled>Войти через Google</button>
+    <div class="login-error" id="login-error" role="status">Проверяем подключение...</div>
+    <button class="cfg-btn" id="login-switch" type="button">Выйти / сменить аккаунт</button>
+    <div class="login-hint" id="login-hint">Доступ по отдельному списку сотрудников Пульса</div>
   </div>
 </div>
 
 <script>
-(function(){
-  const PWD = 'AveMaria';
-  const SESSION_KEY = 'opora_auth';
-  const screen = document.getElementById('login-screen');
-  const inp    = document.getElementById('login-input');
-  const btn    = document.getElementById('login-btn');
-  const err    = document.getElementById('login-error');
-  const eye    = document.getElementById('login-eye');
-
-  if(sessionStorage.getItem(SESSION_KEY)==='1'){
-    screen.style.display='none';
-  }
-
-  function tryLogin(){
-    if(inp.value===PWD){
-      sessionStorage.setItem(SESSION_KEY,'1');
-      window.dispatchEvent(new Event('opora-auth'));
-      screen.style.opacity='0';
-      screen.style.transition='opacity .3s';
-      setTimeout(()=>screen.style.display='none',300);
-    } else {
-      err.textContent='Неверный пароль. Попробуйте ещё раз.';
-      inp.style.borderColor='var(--red)';
-      inp.value='';
-      setTimeout(()=>{
-        err.textContent='';
-        inp.style.borderColor='';
-      },2500);
-    }
-  }
-
-  btn.addEventListener('click', tryLogin);
-  inp.addEventListener('keydown', e=>{ if(e.key==='Enter') tryLogin(); });
-  eye.addEventListener('click', ()=>{
-    inp.type = inp.type==='password' ? 'text' : 'password';
-  });
-  setTimeout(()=>inp.focus(),50);
-})();
-</script>
-
-<script>
-const SHEET_ID = '15jO2Z5AYdp-9qmd79XCVNQBIwvR3KZPxWVgJP5zV8-0';
-const SHEET_NAME = 'RawData_Pulse_B24';
+const SHEET_ID = null; // No public Google source in the protected reader.
 let pulseSnapshot=null;
 const pulseTechnicalNames=new Set();
 let PLAN = { deals:16, avgCheck:225000, conv1:25, conv24:65 };
@@ -847,23 +807,12 @@ const NO_ZP_MOPS = new Set(['Кривчикова Мария Ивановна'])
 const SETTINGS_KEY='opora_settings_v3';
 const PLAN_DEFAULT={deals:16,avgCheck:225000,conv1:25,conv24:65,total:100};
 // planDefault всегда из кода - в localStorage только planMonths и startDates
-const START_DATES_DEFAULT={
-  'Архипов Евгений Николаевич':          '13.07.2021',
-  'Панова Анна Александровна':            '09.01.2023',
-  'Лаврик Ксения Андреевна':             '06.02.2025',
-  'Кушнеревич Алика Геннадьевна':        '27.02.2025',
-  'Кривчикова Мария Ивановна':           '22.09.2025',
-  'Расстегаев Никита Андреевич':         '07.11.2025',
-  'Черных Елена Николаевна':             '01.12.2025',
-  'Варламова Светлана Александровна':    '14.01.2026',
-  'Лисечко Дмитрий Анатольевич':        '28.04.2026',
-  'Васянина Елена Борисовна':            '28.10.2019',
-};
+const START_DATES_DEFAULT={};
 let settings={ planDefault:{...PLAN_DEFAULT}, planMonths:{}, productPlans:{}, startDates:{...START_DATES_DEFAULT} };
 const settingsSync={ready:false,connected:false,saving:false,error:'',updatedAt:null};
 let settingsFormBase=null;
-function settingsLocalOnly(){return !window.location||window.location.protocol==='file:'||['localhost','127.0.0.1'].includes(window.location.hostname);}
-function cacheSettings(){try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(settings));}catch{}}
+function settingsLocalOnly(){if(window.PulseAccess)return window.PulseAccess.mode==='preview';return !window.location||window.location.protocol==='file:'||['localhost','127.0.0.1'].includes(window.location.hostname);}
+function cacheSettings(){if(window.PulseAccess&&window.PulseAccess.mode!=='preview')return;try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(settings));}catch{}}
 function updateSettingsStatus(){
   const local=settingsLocalOnly();
   const stamp=settingsSync.updatedAt?new Date(settingsSync.updatedAt).toLocaleString('ru-RU',{timeZone:'Asia/Novosibirsk',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
@@ -904,6 +853,7 @@ function applyPlanToGlobals(plan){
   PLAN_TOTAL=plan.total;
 }
 function loadSettings(){
+  if(window.PulseAccess&&window.PulseAccess.mode!=='preview'){applyPlanToGlobals(settings.planDefault);return;}
   try{
     const s=localStorage.getItem(SETTINGS_KEY);
     if(s){
@@ -919,6 +869,7 @@ function loadSettings(){
   applyPlanToGlobals(settings.planDefault);
 }
 function saveSettings(next=settings,onSaved=()=>{}){
+  if(window.PulseAccess&&!window.PulseAccess.admin)return Promise.resolve(false);
   if(settingsLocalOnly()){settings=next;cacheSettings();updateSettingsStatus();onSaved();return Promise.resolve(true);}
   if(settingsSync.saving||!settingsSync.ready||!settingsSync.connected||!window.saveSettingsToFirebase){updateSettingsStatus();return Promise.resolve(false);}
   const patch=settingsPatch(settings,next);
@@ -1087,7 +1038,8 @@ function sourceSignature(meta){return JSON.stringify([meta[16],meta[17],String(m
     <details class="cockpit-menu" id="filter-panel"><summary class="sb-btn sb-chev"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v2.2a2 2 0 0 1-.6 1.4L15 12v7l-6 2v-8.5L4.5 7.6A2 2 0 0 1 4 6.2z"/></svg><span id="filters-label">Фильтры (0)</span></summary><div class="filter-panel-body"><div class="segment-filters" id="segment-filters" aria-label="Фильтры статистики"></div></div></details>
     <span class="sb-sep" aria-hidden="true"></span>
     <button type="button" class="cfg-btn sb-btn sb-icon" onclick="openHelp()" title="Справка: как всё считается" aria-label="Справка"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 17v.01"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2-3 4"/></svg></button>
-    <button type="button" class="cfg-btn sb-btn sb-icon sb-primary" onclick="openSettings()" title="Настройки" aria-label="Настройки"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 4.3c.4-1.8 2.9-1.8 3.4 0a1.7 1.7 0 0 0 2.6 1.1c1.5-.9 3.3.8 2.4 2.4a1.7 1.7 0 0 0 1 2.6c1.8.4 1.8 2.9 0 3.4a1.7 1.7 0 0 0-1 2.6c.9 1.5-.8 3.3-2.4 2.4a1.7 1.7 0 0 0-2.6 1c-.4 1.8-2.9 1.8-3.4 0a1.7 1.7 0 0 0-2.6-1c-1.5.9-3.3-.8-2.4-2.4a1.7 1.7 0 0 0-1-2.6c-1.8-.4-1.8-2.9 0-3.4a1.7 1.7 0 0 0 1-2.6c-.9-1.5.8-3.3 2.4-2.4c1 .6 2.3.1 2.6-1.1z"/><circle cx="12" cy="12" r="3"/></svg></button>
+    <button type="button" class="cfg-btn sb-btn sb-icon" id="auth-logout" title="Выйти из аккаунта" aria-label="Выйти из аккаунта">↪</button>
+    <button type="button" class="cfg-btn sb-btn sb-icon sb-primary" id="settings-button" hidden onclick="openSettings()" title="Настройки" aria-label="Настройки"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 4.3c.4-1.8 2.9-1.8 3.4 0a1.7 1.7 0 0 0 2.6 1.1c1.5-.9 3.3.8 2.4 2.4a1.7 1.7 0 0 0 1 2.6c1.8.4 1.8 2.9 0 3.4a1.7 1.7 0 0 0-1 2.6c.9 1.5-.8 3.3-2.4 2.4a1.7 1.7 0 0 0-2.6 1c-.4 1.8-2.9 1.8-3.4 0a1.7 1.7 0 0 0-2.6-1c-1.5.9-3.3-.8-2.4-2.4a1.7 1.7 0 0 0-1-2.6c-1.8-.4-1.8-2.9 0-3.4a1.7 1.7 0 0 0 1-2.6c-.9-1.5.8-3.3 2.4-2.4c1 .6 2.3.1 2.6-1.1z"/><circle cx="12" cy="12" r="3"/></svg></button>
     <div class="status-pill" id="online-pill" style="display:none" title="Сейчас на сайте"><span class="dot"></span><b id="online-count">0</b></div>
   </nav>
   </div>
@@ -1107,12 +1059,6 @@ function sourceSignature(meta){return JSON.stringify([meta[16],meta[17],String(m
   <div class="header-selection no-print" id="header-selection"><div id="selected-filter-chips" class="selected-filter-chips no-print"></div><div class="segment-note" id="segment-note"></div></div>
   <div class="print-only print-meta" id="print-meta"><span id="print-date" class="print-date"></span><span id="print-period" class="print-period"></span><span id="print-generated" class="print-generated"></span></div>
 </header>
-
-<div class="cfg" id="cfg">
-  <strong>Вставь ID Google Таблицы:</strong>
-  <input type="text" id="sid-input" placeholder="1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms">
-  <button onclick="saveId()">Сохранить</button>
-</div>
 
 <!-- ЕДИНЫЙ ГРИД: 2 строки × 2 колонки -->
 
@@ -1641,20 +1587,20 @@ function parseDate(s){
 function parseSum(s){if(!s)return 0;return parseFloat(String(s).replace(/\s/g,'').replace(',','.'))||0;}
 function daysInMonth(y,m){return new Date(y,m,0).getDate();}
 
-async function loadData(id,sheet){
-  // Explicit local preview of the prepared feed. The public site always reads Google.
-  if(['localhost','127.0.0.1'].includes(window.location?.hostname)&&new URLSearchParams(window.location.search).get('preview')==='local'){
+async function loadData(){
+  const access=window.PulseAccess;
+  if(!access?.ready)throw new Error('Сначала войдите и подтвердите доступ.');
+  if(access.mode==='preview'&&['localhost','127.0.0.1','[::1]'].includes(window.location?.hostname)){
     const response=await fetch('out/legacy-pulse-feed.json',{cache:'no-store'});
     if(!response.ok)throw new Error('Локальный снимок не подготовлен');
     const feed=await response.json();await loadStaffPhotos();return adaptPulseRows(feed.rows.map(r=>r.map(String)));
   }
-  const url=`https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(sheet)}`;
-  const resp=await fetch(url,{cache:'no-store'});
-  if(!resp.ok)throw new Error('HTTP '+resp.status);
-  const text=await resp.text();
+  const version=access.version,feed=await access.readSnapshot();
   await loadStaffPhotos('assets/staff-photos');
-  return adaptPulseRows(parseCSV(text));
+  if(!access.ready||version!==access.version)throw new Error('Сессия закрыта.');
+  return adaptPulseRows(feed.rows.map(r=>r.map(String)));
 }
+
 function parseCSV(text){
   // Полноценный посимвольный разбор: переносы строк и запятые внутри кавычек
   // не разрывают строку; "" внутри кавычек - экранированная кавычка.
@@ -3334,18 +3280,8 @@ function resetMonthPlan(){
   return saveSettings(next,()=>{buildSettingsPlanBtns();loadPlanFields();render({preserveMops:true});});
 }
 
-const SETTINGS_PWD='AveMaria1';
-let settingsUnlocked=false;
-
 function openSettings(){
-  if(!settingsUnlocked){
-    const pwd=prompt('Пароль для настроек:');
-    if(pwd!==SETTINGS_PWD){
-      if(pwd!==null)alert('Неверный пароль');
-      return;
-    }
-    settingsUnlocked=true;
-  }
+  if(!window.PulseAccess?.admin)return;
   sPlanYear=activeYear;
   sPlanMonth=activeMonths.size===1?[...activeMonths][0]:0;
   buildSettingsPlanBtns();
@@ -3397,11 +3333,12 @@ document.addEventListener('keydown',e=>{ if(e.key==='Escape')closeSettings(); })
 async function init(preserveSelection=false){
   renderDirectionLabels();
   buildYearBtns();buildMonthBtns();buildDayBtns();
-  let id=SHEET_ID;
-  if(id==='ВСТАВЬ_ID'){const s=localStorage.getItem('dash_sid');if(s)id=s;else{document.getElementById('cfg').classList.add('show');document.getElementById('sdot').className='dot error';document.getElementById('stxt').textContent='Нужно настроить';return;}}
+  if(!window.PulseAccess?.ready)return;
+  const accessVersion=window.PulseAccess.version;
   try{
     document.getElementById('stxt').textContent='Загрузка...';
-    const fresh=await loadData(id,SHEET_NAME);
+    const fresh=await loadData();
+    if(!window.PulseAccess.ready||accessVersion!==window.PulseAccess.version)return;
     const keepAll=(periodMops.length?periodMops:allMops).every(m=>selectedMops.has(m)),previousMops=new Set(selectedMops),previousActive=activeMop;
     allRows=fresh;
     const mopSet=new Set();
@@ -3422,19 +3359,22 @@ async function init(preserveSelection=false){
     console.error(e);
   }
 }
+function clearProtectedView(){
+  allRows=[];allMops=[];periodMops=[];selectedMops.clear();activeMop=null;pulseSnapshot=null;staffPhotos={};
+  settings={planDefault:{...PLAN_DEFAULT},planMonths:{},productPlans:{},startDates:{...START_DATES_DEFAULT}};applyPlanToGlobals(settings.planDefault);
+  document.querySelectorAll('dialog[open]').forEach(node=>node.close());
+  document.querySelectorAll('.open').forEach(node=>node.classList.remove('open'));
+  for(const id of ['rtbody','day-deals-wrap','day-meetings-wrap','zp-deals-tbody','zp-conv-detail','zp-detail-rows','zp-formula-table','id-results','access-list']){const node=document.getElementById(id);if(node)node.innerHTML='';}
+  textProtectedStatus();
+}
+function textProtectedStatus(){const node=document.getElementById('supd');if(node)node.textContent='Войдите через Google';}
 let checkingSource=false;
 async function checkForSourceUpdate(){
-  if(checkingSource||document.hidden||!pulseSnapshot||!allRows.length||
-     ['localhost','127.0.0.1'].includes(window.location?.hostname)||
+  if(!window.PulseAccess?.ready||window.PulseAccess.mode==='preview'||checkingSource||document.hidden||!pulseSnapshot||!allRows.length||
      document.querySelector('.day-overlay.open,.zp-overlay.open,.settings-overlay.open'))return;
   checkingSource=true;
   try{
-    const query=encodeURIComponent("select * where A = 'meta'");
-    const response=await fetch(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(SHEET_NAME)}&tq=${query}`,{cache:'no-store'});
-    if(!response.ok)throw Error('Источник временно недоступен');
-    const rows=parseCSV(await response.text());
-    if(rows.length!==1||rows[0][0]!=='meta')throw Error('Не подтверждён срез источника');
-    if(sourceSignature(rows[0])!==pulseSnapshot.signature)await init(true);
+    if(await window.PulseAccess.hasUpdate())await init(true);
     else{
       document.getElementById('sdot').className='dot';
       document.getElementById('stxt').textContent='Проверенный срез CRM';
@@ -3446,7 +3386,6 @@ async function checkForSourceUpdate(){
 }
 setInterval(checkForSourceUpdate,5*60*1000);
 window.addEventListener('focus',checkForSourceUpdate);
-function saveId(){const v=document.getElementById('sid-input').value.trim();if(!v)return;localStorage.setItem('dash_sid',v);document.getElementById('cfg').classList.remove('show');init();}
 
 // AI SUMMARY (шаблонный анализ)
 function generateAiSummary(){
@@ -3841,7 +3780,6 @@ function closeHelp(){document.getElementById('help-overlay').classList.remove('o
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeHelp();});
 
 document.addEventListener('DOMContentLoaded',renderDirectionLabels);
-init();
 </script>
 
 <div class="day-overlay" id="day-overlay" onclick="if(event.target===this)closeDayModal()">
@@ -3888,8 +3826,8 @@ init();
     </style>
 
     <div class="help-h">1. Что это</div>
-    <div class="help-p">Дашборд показывает результаты отдела продаж направления БФЛ: сделки, суммы договоров, встречи, конверсии, сборы, стоимость привлечения и расчётную ЗП. Источник - проверенная выгрузка основного Пульса: на сайте через Google-таблицу, в локальном просмотре из локального снимка. Дата среза в шапке указана по Новосибирску. Даты продаж и встреч берутся из выгрузки по Москве.</div>
-    <div class="help-p">Открытый сайт проверяет новый срез раз в пять минут и при возвращении в окно; выбранные фильтры сохраняются. Источник обновляется после успешного обновления основного Пульса. Перезагрузка страницы сама не запускает чтение CRM. Финансовые расходы обновляются отдельно по запросу, дата их среза показана у стоимости привлечения.</div>
+    <div class="help-p">Дашборд показывает результаты отдела продаж направления БФЛ: сделки, суммы договоров, встречи, конверсии, сборы, стоимость привлечения и расчётную ЗП. Источник - проверенная выгрузка основного Пульса: в защищённой версии через Firebase после Google-входа, в локальном просмотре из локального снимка. Дата среза в шапке указана по Новосибирску. Даты продаж и встреч берутся из выгрузки по Москве.</div>
+    <div class="help-p">Защищённая версия проверяет новый срез раз в пять минут и при возвращении в окно; выбранные фильтры сохраняются. Источник обновляется после успешного обновления основного Пульса. Перезагрузка страницы сама не запускает чтение CRM. Финансовые расходы обновляются отдельно по запросу, дата их среза показана у стоимости привлечения.</div>
     <div class="help-note">Данные текущего дня включают только записи, попавшие в последний срез. Метка LIVE означает, что выбранный период включает сегодня, а не непрерывное получение данных из CRM.</div>
 
     <div class="help-h">2. Разделы и фильтры</div>
@@ -3904,7 +3842,7 @@ init();
 
       <li><b>Графики</b>: доступны дни, месяцы и годы. Во «Всей динамике» отдельные режимы сделок, суммы, среднего чека, конверсии и стоимости, каждый со своей единицей измерения. Нажатие на легенду скрывает или возвращает ряд.</li>
       <li><b>Рейтинг</b>: имя изолирует сотрудника на графиках, остальная часть строки открывает карточку с расчётом ЗП и оплатами клиентов. Фотографии привязаны к ID сотрудника; без фотографии остаются инициалы.</li>
-      <li><b>Значки в шапке</b>: вопросик открывает справку, шестерёнка - настройки. Планы по месяцам, товарные планы и даты начала работы общие на опубликованном сайте и хранятся в Firebase. Сохранение требует подтверждения сервера; без связи недоступно. Локальный просмотр меняет настройки только в этом браузере. Вид графиков и фильтры остаются личными.</li>
+      <li><b>Значки в шапке</b>: вопросик открывает справку, шестерёнка - настройки владельца. Владелец добавляет и удаляет Google-почты сотрудников в отдельном списке доступа. Планы по месяцам, товарные планы и даты начала работы общие на опубликованном сайте и хранятся в Firebase. Сохранение требует подтверждения сервера; без связи недоступно. Локальный просмотр меняет настройки только в этом браузере. Вид графиков и фильтры остаются личными.</li>
     </ul>
 
     <div class="help-h">3. Что входит и не входит в расчёты</div>
@@ -4037,6 +3975,16 @@ init();
     <button class="settings-close" onclick="closeSettings()">×</button>
   </div>
   <div class="settings-body">
+    <div class="s-section access-section">
+      <div class="s-section-title">Доступ сотрудников</div>
+      <p class="compact-note">Только Google-аккаунты из этого списка. Сотрудники смотрят отчёт, владелец управляет доступом и планами.</p>
+      <p class="compact-note">Владелец: <span id="auth-account"></span></p>
+      <form id="access-form" class="access-form">
+        <input id="access-email" type="email" placeholder="Google-почта сотрудника" aria-label="Google-почта сотрудника" required>
+        <button type="submit" class="cfg-btn" id="access-add">Добавить</button>
+      </form>
+      <div id="access-list"></div><p id="access-status" class="compact-note" role="status"></p>
+    </div>
 
     <div class="s-section">
       <div class="s-section-title">План отдела</div>
@@ -4062,69 +4010,12 @@ init();
   </div>
 </div>
 
-<!-- ПРИСУТСТВИЕ НА САЙТЕ (Firebase Realtime Database) -->
+<!-- The access module is loaded before the SDK, and fails closed if it is unavailable. -->
+<script src="firebase-config.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script>
-(function(){
-  if(location.protocol==='file:'||['localhost','127.0.0.1'].includes(location.hostname))return;
-  const firebaseConfig = {
-    apiKey: "AIzaSyCg7wKzgAnwd3qWHlz6nBaL1ffuxMSnLTI",
-    authDomain: "pulse-op-2ffe2.firebaseapp.com",
-    databaseURL: "https://pulse-op-2ffe2-default-rtdb.europe-west1.firebasedatabase.app",
-    projectId: "pulse-op-2ffe2",
-    storageBucket: "pulse-op-2ffe2.firebasestorage.app",
-    messagingSenderId: "280252649380",
-    appId: "1:280252649380:web:6b3b0c1a4a47f4147cfb31"
-  };
-  let db, sessionRef, timeOffset=0, started=false;
-  const STALE_MS=60000;     // сессия считается живой, если «пульс» был < 60 сек назад
-  const BEAT_MS=20000;      // частота «пульса»
-
-  try{
-    firebase.initializeApp(firebaseConfig);
-    db=firebase.database();
-  }catch(e){settingsSync.error='Не удалось подключить общие настройки Firebase.';updateSettingsStatus();return;}
-
-  // серверное смещение времени - чтобы корректно отсекать «протухшие» сессии
-  db.ref('.info/serverTimeOffset').on('value', s=>{ timeOffset=s.val()||0; });
-
-  // Business settings share the existing permitted subtree; UI filters stay personal.
-  window.saveSettingsToFirebase=patch=>db.ref('settings').update({...patch,updatedAt:firebase.database.ServerValue.TIMESTAMP});
-  db.ref('.info/connected').on('value',snap=>{settingsSync.connected=snap.val()===true;updateSettingsStatus();});
-  db.ref('settings').on('value',snap=>receiveSharedSettings(snap.val()),()=>{
-    settingsSync.ready=false;settingsSync.error='Нет доступа к общим настройкам Firebase. Сохранение отключено.';updateSettingsStatus();
-  });
-
-  function startPresence(){
-    if(started) return;
-    started=true;
-    const sid=(self.crypto&&crypto.randomUUID)?crypto.randomUUID():('s'+Date.now()+Math.random().toString(36).slice(2));
-    sessionRef=db.ref('presence/'+sid);
-    sessionRef.set({ ts: firebase.database.ServerValue.TIMESTAMP, name: '' });
-    // авто-удаление при закрытии вкладки/потере связи
-    sessionRef.onDisconnect().remove();
-    // «пульс»
-    setInterval(()=>{ sessionRef.update({ ts: firebase.database.ServerValue.TIMESTAMP }); }, BEAT_MS);
-    window.addEventListener('pagehide', ()=>{ try{ sessionRef.remove(); }catch(e){} });
-
-    // подписка на список присутствующих
-    db.ref('presence').on('value', snap=>{
-      const now=Date.now()+timeOffset;
-      let count=0;
-      snap.forEach(ch=>{ const v=ch.val(); if(v&&v.ts&&(now-v.ts)<STALE_MS) count++; });
-      const pill=document.getElementById('online-pill');
-      const cnt=document.getElementById('online-count');
-      if(cnt) cnt.textContent=count;
-      if(pill) pill.style.display='';
-    });
-  }
-
-  // запускаем после авторизации
-  if(sessionStorage.getItem('opora_auth')==='1') startPresence();
-  window.addEventListener('opora-auth', startPresence);
-})();
-</script>
+<script src="pulse-access.js"></script>
 
 </body>
 </html>

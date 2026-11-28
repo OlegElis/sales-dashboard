@@ -1,5 +1,6 @@
 const vm=require('node:vm');
 const feed=JSON.parse(require('node:fs').readFileSync(process.env.PULSE_FEED||'out/legacy-pulse-feed.json','utf8'));
+const shared=JSON.parse(require('node:fs').readFileSync('out/google-access/settings-source.json','utf8'));
 function dashboard(source,date='2026-11-28T10:00:00+07:00'){
   class Element{
     constructor(){this.style={setProperty(k,v){this[k]=v;}};this.dataset={};this.children=[];this.value='';this.textContent='';this.attrs={};this.classList={add(){},remove(){},toggle(){},contains(){return false;}};}
@@ -15,7 +16,7 @@ function dashboard(source,date='2026-11-28T10:00:00+07:00'){
   const document={getElementById:element,createElement:()=>new Element(),createElementNS:(_,tag)=>Object.assign(new Element(),{tagName:tag}),querySelectorAll:()=>[],querySelector:()=>null,addEventListener(){},body:new Element()};
   class FixedDate extends Date{constructor(...args){super(...(args.length?args:[Date.parse(date)]));}static now(){return Date.parse(date);}}
   const ctx={document,window:{addEventListener(){},devicePixelRatio:1},Date:FixedDate,localStorage:{getItem(){return null;},setItem(){}},setTimeout(){},setInterval(){},requestAnimationFrame(){},console,
-    Chart:function(el,config){this.config=config;this.data=config.data;this.destroy=()=>{};this.update=()=>{};this.resize=()=>{};},input:feed.rows.map(r=>r.map(String)),capture:{}};
+    Chart:function(el,config){this.config=config;this.data=config.data;this.destroy=()=>{};this.update=()=>{};this.resize=()=>{};},input:feed.rows.map(r=>r.map(String)),fixtureStartDates:shared.startDates,capture:{}};
   vm.createContext(ctx);const run=code=>vm.runInContext(code,ctx),json=code=>JSON.parse(run('JSON.stringify('+code+')'));
   const scripts=[...source.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(m=>m[1]);scripts.forEach(s=>new vm.Script(s));
   run(scripts.find(s=>s.includes('const SHEET_ID')));
@@ -23,7 +24,7 @@ function dashboard(source,date='2026-11-28T10:00:00+07:00'){
   main=main.replace('  // Топ-метрики',`  capture={totalDeals,totalSum,totalZP,totalMeetings,totalSameDayDeals,totalAvg,meetingCoverage,
     plan:{...PLAN,total:PLAN_TOTAL},channels:{meetDir,dealDir,sdDir},managers:mopResults.map(({name,d,conv,zp,bd})=>({name,d,conv,zp,bd}))};
   // Топ-метрики`);
-  run(main);run('allRows=adaptPulseRows(input);allMops=[...new Set(allRows.filter(isStatRow).map(r=>r[COL.responsible]))];');
+  run(main);run('settings.startDates={...fixtureStartDates};allRows=adaptPulseRows(input);allMops=[...new Set(allRows.filter(isStatRow).map(r=>r[COL.responsible]))];');
   return {run,json,element,nodes};
 }
 module.exports={dashboard};

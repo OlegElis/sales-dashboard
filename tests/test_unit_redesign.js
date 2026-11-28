@@ -81,14 +81,8 @@ assert.match(run('unitComposition(unitCardContext().months)'),/33[\s\u00a0]929 �
 console.log('Cost details: exact advertising/FOT components, original methodology, common scale, 1-ruble rounding and November comparison passed');
 // Ranking uses the existing salary breakdown, collections and contract sums.
 run(reset+'render();');
-const expectedManagers=[
- ['Варламова',24,10,59,197,237,78,22,53,165499,[28000,112000,18480,7019],397],
- ['Панова',22,10,61,234,259,73,26,45,172700,[33600,102000,17500,19600],961],
- ['Черных',17,4,47,243,243,null,27,75,175000,[28000,77000,42000,28000],270],
- ['Лаврик',17,10,46,223,247,41,34,61,154308,[29867,77000,36540,10901],273],
- ['Тунякина',11,4,59,269,269,null,21,52,145727,[28000,49500,15960,52267],160],
- ['Лисечко',9,4,40,204,245,61,13,48,79084,[28000,40500,2520,8064],130]
-];
+// Accepted per-person amounts are kept with the private, fixed-date test inputs.
+const expectedManagers=JSON.parse(fs.readFileSync(process.env.PULSE_STAFF_CONTROLS || 'out/cockpit/staff-controls.json', 'utf8')).rankingRows;
 const managers=json('capture.managers.map(r=>({...r,checks:managerCheckSummary(r.d.rows),parts:salaryParts(r.bd),collected:collectionTotal([r.name])}))');
 for(const [name,deals,sameDay,meetings,all,bfl,other,conv1,conv24,zp,parts,collected] of expectedManagers){
  const m=managers.find(r=>r.name.startsWith(name));assert.ok(m,name);
@@ -112,12 +106,12 @@ assert.doesNotMatch(run('rankingSalary(0,[{label:"Ср. чек",amount:-100}],10
 assert.equal(run('rankingMeter(5,null,20,"pg")'),'');
 assert.match(run('rankingMeter(16,16,24,"pg","deals")'),/66\.666/);
 assert.equal(run('conversionClass(16,16,12)'), 'pg');assert.equal(run('conversionClass(12,16,12)'), 'pa');assert.equal(run('conversionClass(11,16,12)'), 'pr');
-const selected=table.find(r=>r.dataset.name?.startsWith('Варламова'));
+const selected=table.find(r=>r.dataset.name?.startsWith(expectedManagers[0][0]));
 selected.onclick({target:{closest:q=>q==='[data-isolate]'?{}:null}});
 assert.equal(run('activeMop'),selected.dataset.name,'Name isolates, without opening the payroll');
 run('activeMop=null;render();globalThis.openedSalary=null;openZpModal=(...args)=>{globalThis.openedSalary=args;};');
 element('rtbody').children.find(r=>r.dataset.name===selected.dataset.name).onclick({target:{closest:()=>null}});
-assert.equal(json('openedSalary[1]'),165499);assert.deepEqual(json('openedSalary[2]'),managers.find(r=>r.name===selected.dataset.name).bd);
+assert.equal(json('openedSalary[1]'),expectedManagers[0][9]);assert.deepEqual(json('openedSalary[2]'),managers.find(r=>r.name===selected.dataset.name).bd);
 for(const setup of ['activeMonths=new Set([9,10]);','activeMonths.clear();','segmentFilters.products.add("ВКИ");']){
  run(reset+setup+'render();');
  for(const row of element('rtbody').children.filter(r=>r.dataset.name))assert.doesNotMatch(row.innerHTML,/class="salary-track"/);
