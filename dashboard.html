@@ -667,6 +667,11 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-h
   .cockpit-lower>.chart-block{padding:8px}.cockpit-lower .card-heading{margin-bottom:5px}.cockpit .branch-table th,.cockpit .branch-table td{padding-top:5px;padding-bottom:5px}
   .cockpit .acquisition-panel .unit-card{padding:1px 0;line-height:1.2}.cockpit .acquisition-panel .unit-card span{line-height:1.2}.unit-spark{height:16px}.unit-estimate{margin-top:0;line-height:1.2}.unit-warning{padding:4px 5px;margin-top:3px}.cockpit .acquisition-panel .unit-note{margin-top:3px;line-height:1.2}.cockpit .unit-cards{margin:3px 0}
 }
+
+/* Табло: существующие показатели в новой шапке. */
+.cockpit .cockpit-header{display:grid;grid-template-columns:330px minmax(0,1fr);align-items:stretch;gap:18px;background:#1a1a18;color:#f1efe8;border:0;border-radius:14px;padding:14px 18px;margin:0 0 10px}
+.scoreboard-main{border-right:1px solid #3d3d3a;padding-right:18px}.scoreboard-title{display:flex;align-items:center;gap:8px}.scoreboard-title h1{font-size:15px;font-weight:600;letter-spacing:.08em;margin:0;white-space:nowrap}.live-label{display:inline-flex;align-items:center;gap:4px;border:1px solid #f09595;border-radius:4px;padding:2px 4px;color:#f09595;font-size:9px}.live-label[hidden]{display:none}.live-label i{width:5px;height:5px;border-radius:50%;background:currentColor;animation:pulse-blink 1.8s infinite}.scoreboard-source{font-size:11px;color:#b4b2a9;line-height:1.5;margin:7px 0 0}.scoreboard-main .cockpit-source{font-size:11px;color:#f09595;min-height:0}.scoreboard-main .cockpit-source:has(.ok){display:none}.scoreboard-main #supd{display:none}.scoreboard-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px;margin-top:14px}.score-label{display:block;font:inherit;font-size:10px;color:#b4b2a9;letter-spacing:.04em;background:none;border:0;padding:0;margin:0 0 2px;text-align:left}.score-label:is(button){cursor:pointer}.score-number{display:flex;align-items:baseline;gap:6px;white-space:nowrap;font-variant-numeric:tabular-nums;line-height:1.2}.score-number strong{font-size:34px;font-weight:600;letter-spacing:-.03em}.score-number>span{font-size:17px;color:#888780}.score-caption{font-size:11px;line-height:1.4;color:#b4b2a9;margin-top:2px}.scoreboard-detail{min-width:0;display:flex;flex-direction:column;justify-content:center}.scoreboard-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}#heartbeat-caption{font-size:11px;color:#b4b2a9;line-height:1.4;max-width:160px}.cockpit-header .cockpit-controls{gap:5px;flex-shrink:0}.cockpit-header .cockpit-controls>.cfg-btn,.cockpit-header .cockpit-menu>summary{display:flex;align-items:center;justify-content:center;gap:6px;height:38px;min-height:38px;padding:0 10px;font-size:14px;font-weight:500;border-radius:10px;background:#2c2c2a;border:1px solid #4a4a47;color:#f1efe8;line-height:1.2}.cockpit-header .cockpit-controls>.cfg-btn:hover,.cockpit-header .cockpit-menu>summary:hover{background:#3a3a37}.cockpit-header .cockpit-menu>summary::after{content:'';width:5px;height:5px;border-right:1px solid currentColor;border-bottom:1px solid currentColor;transform:rotate(45deg);margin:0 2px 3px 4px;color:inherit}.cockpit-header .cockpit-menu>summary::marker{content:''}.cockpit-header .cockpit-controls>.settings-control{background:#f1efe8;color:#1a1a18}.cockpit-header .cockpit-controls>.settings-control:hover{background:white}.control-icon{width:18px;height:18px;flex:none}.control-divider{height:22px;width:1px;background:#3d3d3a;margin:0 3px}.period-menu,.filter-panel-body{color:var(--text)}.heartbeat-area{min-height:64px}.cockpit-header .header-selection{flex:none;max-height:none;min-width:0;margin-top:6px}.cockpit-header .selected-filter-chips button{background:#2c2c2a;border-color:#4a4a47;color:#f1efe8}.cockpit-header .segment-note{color:#b4b2a9!important}.scoreboard-grid .score-met{color:#97c459}.scoreboard-grid .score-behind{color:#ef9f27}
+@keyframes pulse-blink{50%{opacity:.3}}@media(prefers-reduced-motion:reduce){.live-label i{animation:none}}
 </style>
 </head>
 <body class="cockpit">
@@ -979,24 +984,33 @@ function sourceSignature(meta){return JSON.stringify([meta[16],meta[17],String(m
 </script>
 
 <header class="hdr cockpit-header">
-  <div class="cockpit-brand">
-    <svg width="48" height="28" viewBox="0 0 64 28" fill="none" aria-label="Логотип пульс"><polyline points="0,14 10,14 14,4 18,24 22,8 26,18 30,14 36,14 40,3 44,25 48,10 52,18 56,14 64,14" stroke="#A32D2D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    <div><h1 class="hdr-title">Пульс отдела продаж <span>· ГК ОПОРА · БФЛ</span></h1>
-      <div class="cockpit-subtitle">Руководитель: Кривчикова Мария Ивановна</div>
-      <div class="cockpit-source"><span id="sdot" class="dot loading"></span><span id="stxt">Загрузка...</span><span id="supd"></span></div>
+  <div class="scoreboard-main">
+    <div class="scoreboard-title"><h1>ПУЛЬС · ОТДЕЛ ПРОДАЖ</h1><span class="live-label" id="board-live" hidden title="Период включает сегодня. Данные обновляются по расписанию, дата среза указана ниже."><i></i> LIVE</span></div>
+    <div class="scoreboard-source">ГК ОПОРА · БФЛ · <span title="Кривчикова Мария Ивановна">рук. Кривчикова М.И.</span> · <span id="board-stamp">срез загружается</span></div>
+    <div class="cockpit-source"><span id="sdot" class="dot loading"></span><span id="stxt">Загрузка...</span><span id="supd" hidden></span></div>
+    <div class="scoreboard-grid">
+      <div><button class="score-label" onclick="openProductPlans()" title="Планы и факт по товарам">СДЕЛКИ</button><div class="score-number"><strong id="board-deals">-</strong><span id="board-deals-plan"></span></div></div>
+      <div><div class="score-label">СУММА, МЛН</div><div class="score-number"><strong id="board-sum">-</strong><span id="board-sum-plan"></span></div></div>
+      <div><div class="score-label" id="board-time-label">ДО ФИНИША</div><div class="score-number"><strong id="board-time">-</strong><span id="board-time-unit"></span></div></div>
+      <div><div class="score-label" id="board-result-label">ПРОГНОЗ</div><div class="score-number"><strong id="board-result">-</strong><span id="board-delta"></span></div><div class="score-caption" id="board-pace"></div></div>
     </div>
   </div>
-  <div class="header-selection no-print" id="header-selection"><div id="selected-filter-chips" class="selected-filter-chips no-print"></div><div class="segment-note" id="segment-note"></div></div>
+  <div class="scoreboard-detail">
+    <div class="scoreboard-toolbar"><span id="heartbeat-caption">Пульс: сделки по дням</span>
   <nav class="cockpit-controls no-print" aria-label="Период и управление">
     <details class="cockpit-menu" id="year-picker"><summary id="year-label" aria-label="Год">2026</summary><div class="period-menu"><button type="button" class="mbtn" id="all-years" onclick="selectAllYears()">Все годы</button><div id="year-btns" class="month-btns"></div><small>Нажмите год, чтобы добавить или убрать</small></div></details>
-    <details class="cockpit-menu" id="month-picker"><summary id="period-desc" aria-label="Месяцы">Период</summary><div class="period-menu"><button type="button" class="mbtn" id="all-months" onclick="selectWholeYear()">Весь год</button><div id="month-btns" class="month-btns"></div><small>Можно выбрать несколько месяцев</small></div></details>
-    <details class="cockpit-menu" id="filter-panel"><summary id="filters-label">Фильтры (0)</summary><div class="filter-panel-body"><div class="segment-filters" id="segment-filters" aria-label="Фильтры статистики"></div></div></details>
-    <div class="cockpit-search"><input id="id-search-input" type="search" placeholder="ID / сотрудник" aria-label="ID или сотрудник" autocomplete="off" onkeydown="if(event.key==='Enter')searchById()"><button type="button" class="cfg-btn" onclick="searchById()" title="Найти сделку по ID или сотруднику" aria-label="Поиск">⌕</button></div>
-    <button type="button" class="cfg-btn" onclick="openHelp()" title="Справка: как всё считается" aria-label="Справка">?</button>
-    <button type="button" class="cfg-btn" onclick="printReport()" title="Печать отчёта (A4)" aria-label="Печать">⎙</button>
-    <button type="button" class="cfg-btn" onclick="openSettings()" title="Настройки" aria-label="Настройки">⚙</button>
+    <details class="cockpit-menu" id="month-picker"><summary aria-label="Месяцы"><svg class="control-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/></svg><span id="period-desc">Период</span></summary><div class="period-menu"><button type="button" class="mbtn" id="all-months" onclick="selectWholeYear()">Весь год</button><div id="month-btns" class="month-btns"></div><small>Можно выбрать несколько месяцев</small></div></details>
+    <details class="cockpit-menu" id="filter-panel"><summary><svg class="control-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18l-7 8v7l-4 2v-9z"/></svg><span id="filters-label">Фильтры (0)</span></summary><div class="filter-panel-body"><div class="segment-filters" id="segment-filters" aria-label="Фильтры статистики"></div></div></details>
+    <span class="control-divider" aria-hidden="true"></span>
+    <button type="button" class="cfg-btn" onclick="openHelp()" title="Справка: как всё считается" aria-label="Справка"><svg class="control-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 0 1 6 0c0 2-3 2-3 5m0 3v.1"/></svg></button>
+    <button type="button" class="cfg-btn" onclick="printReport()" title="Печать отчёта (A4)" aria-label="Печать"><svg class="control-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8V3h10v5M7 17H3V8h18v9h-4M7 14h10v7H7zM17 11h1"/></svg></button>
+    <button type="button" class="cfg-btn settings-control" onclick="openSettings()" title="Настройки" aria-label="Настройки"><svg class="control-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 3-.6 2.4-2 .9L4 5.7 2 9l1.8 1.7v2.6L2 15l2 3.3 2.4-.6 2 .9L9 21h6l.6-2.4 2-.9 2.4.6 2-3.3-1.8-1.7v-2.6L22 9l-2-3.3-2.4.6-2-.9L15 3z"/><circle cx="12" cy="12" r="3"/></svg></button>
     <div class="status-pill" id="online-pill" style="display:none" title="Сейчас на сайте"><span class="dot"></span><b id="online-count">0</b></div>
   </nav>
+    </div>
+    <div class="heartbeat-area" id="heartbeat-area"></div>
+<div class="days-row cockpit-days no-print"><div class="day-btns" id="day-btns"></div><button type="button" class="mbtn" id="whole-month" onclick="selectWholeMonth()" title="С начала месяца по доступную дату">Весь месяц</button></div>  <div class="header-selection no-print" id="header-selection"><div id="selected-filter-chips" class="selected-filter-chips no-print"></div><div class="segment-note" id="segment-note"></div></div>
+  </div>
   <div class="print-only print-meta" id="print-meta"><span id="print-date" class="print-date"></span><span id="print-period" class="print-period"></span><span id="print-generated" class="print-generated"></span></div>
 </header>
 
@@ -1008,7 +1022,7 @@ function sourceSignature(meta){return JSON.stringify([meta[16],meta[17],String(m
 
 <!-- ЕДИНЫЙ ГРИД: 2 строки × 2 колонки -->
 
-<div class="days-row cockpit-days no-print"><div class="day-btns" id="day-btns"></div><button type="button" class="mbtn" id="whole-month" onclick="selectWholeMonth()" title="С начала месяца по доступную дату">Весь месяц</button></div>
+
 <div class="page-grid" id="page-grid">
 
   <section class="stats-strip cockpit-stats">
@@ -2387,6 +2401,8 @@ function render({preserveMops=false}={}){
   document.getElementById('cd-perday').textContent=need===null?'План товара не задан':need===0?'План выполнен'+(totalDeals>visualPlan?', +'+(totalDeals-visualPlan)+' сверх':''):cdLeft>0?'Нужно '+perDay+' /д':'Период завершён';
   document.getElementById('cd-pace').textContent=pace+' /д';
 
+  renderScoreboard({totalDeals,totalSum,totalAvg,visualPlan,periodAmountPlan,cdElapsed,cdTotal});
+
   // Отображение рейтинга использует прежние результаты расчёта.
   document.getElementById('ranking-head').innerHTML=`<tr><th rowspan="2">Менеджер</th><th rowspan="2" class="r">Сделки${managerPlan===null?'':' · план '+managerPlan}</th><th class="r">Деньги</th><th class="r">Ср. чек · план ${fmt(PLAN.avgCheck/1000)}</th><th colspan="3" class="r">Конверсия · план ${PLAN.conv1}% / ${PLAN.conv24}%</th><th class="r">ЗП расчётная</th></tr><tr><th class="r">договоры · собрано</th><th class="r" title="Чек в тыс. ₽. Прочие включают внесудебное банкротство.">общий · БФЛ · прочие</th><th class="r">Встречи</th><th class="r">OFBFL</th><th class="r">AG/R/OP</th><th class="r">из чего</th></tr>`;
   const tbody=document.getElementById('rtbody');
@@ -2698,7 +2714,43 @@ function renderDynConversion(){
   },keys,{conversion:data}));
 }
 
+// Отображение получает готовые итоги. Прогноз поступает из прежнего расчёта графика.
+let scoreboardState=null;
+function boardNumber(value,digits=0){return Number(value).toLocaleString('ru-RU',{minimumFractionDigits:digits,maximumFractionDigits:digits});}
+function renderScoreboard(data){
+  scoreboardState=data;
+  const {totalDeals,totalSum,visualPlan,periodAmountPlan,cdElapsed,cdTotal}=data;
+  const now=new Date(),single=singlePeriodMonth();
+  const includesToday=periodMonths().some(p=>p.y===now.getFullYear()&&p.m===now.getMonth()+1)&&(!single||activeDay===null||activeDay>=now.getDate());
+  document.getElementById('board-live').hidden=!includesToday;
+  document.getElementById('board-stamp').textContent=pulseSnapshot?.stamp?'срез '+pulseStamp(pulseSnapshot.stamp)+' НСК':'срез не загружен';
+  document.getElementById('board-deals').textContent=totalDeals;
+  document.getElementById('board-deals-plan').textContent=visualPlan===null?'нет плана':': '+visualPlan;
+  document.getElementById('board-sum').textContent=boardNumber(totalSum/1e6,1);
+  document.getElementById('board-sum-plan').textContent=selectedProductPlan()?'':': '+boardNumber(periodAmountPlan/1e6,1);
+  document.getElementById('board-time').textContent=Math.max(0,cdTotal-cdElapsed);
+  document.getElementById('board-time-label').textContent='ДО ФИНИША';
+  document.getElementById('board-time-unit').textContent='дн.';
+  document.getElementById('heartbeat-caption').textContent=single?'Пульс: сделки по дням · '+MONTHS_RU[[...activeMonths][0]-1]:'Пульс: сделки по месяцам';
+}
+function renderScoreboardForecast({value,sum,plan,forecast,single}){
+  if(!scoreboardState)return;
+  const data=scoreboardState,now=new Date();
+  const closed=periodMonths().every(p=>new Date(p.y,p.m,0,23,59,59)<now);
+  const result=document.getElementById('board-result'),delta=document.getElementById('board-delta'),caption=document.getElementById('board-pace');
+  document.getElementById('board-result-label').textContent=closed?'СР. ЧЕК':forecast?'ПРОГНОЗ':'ИТОГ ПЕРИОДА';
+  result.textContent=closed?boardNumber(data.totalAvg/1000):fmt(value);
+  delta.textContent=closed?'тыс. ₽':forecast&&plan!==null?'('+(value>=plan?'+':'')+fmt(value-plan)+')':'';
+  result.className=delta.className=!closed&&forecast&&plan!==null?(value>=plan?'score-met':'score-behind'):'';
+  caption.textContent=closed?'':(sum===null?'Темп последних 90 дней':(forecast?'≈ ':'')+boardNumber(sum/1e6,1)+' млн')+(single?' · темп '+boardNumber(data.cdElapsed?value/(forecast?data.cdTotal:data.cdElapsed):0,1)+' / день':'');
+  // Темп без округления прогноза - тот же факт / прошедшие дни.
+  if(single&&!closed)caption.textContent=(forecast?'≈ ':'')+boardNumber(sum/1e6,1)+' млн · темп '+boardNumber(data.cdElapsed?data.totalDeals/data.cdElapsed:0,1)+' / день';
+  if(activeMop)caption.title='Прогноз графика для '+activeMop+'. Итоги табло и рейтинга сохраняют выбранный состав отдела.';else caption.title='';
+  if(closed){document.getElementById('board-time-label').textContent='ВЫПОЛНЕНИЕ, %';document.getElementById('board-time').textContent=data.visualPlan>0?boardNumber(data.totalDeals/data.visualPlan*100):'-';document.getElementById('board-time-unit').textContent='';}
+}
+
 function renderForecastTile({value,sum,plan,forecast,single}){
+  renderScoreboardForecast({value,sum,plan,forecast,single});
   const diff=plan===null?null:value-plan;
   document.getElementById('daily-forecast-pill').title=!selectedProductPlan()&&!single&&dealsAdjusted!==null?'План с учётом факта завершённых месяцев: '+dealsAdjusted+'; прогноз: '+value:'';
   document.getElementById('forecast-caption').textContent=forecast?'Прогноз на конец '+(single?'месяца':'периода'):'Итог периода';
@@ -3524,7 +3576,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeZpModal();});
 // ПОИСК СДЕЛКИ ПО ID (ID_Offer)
 function searchById(){
   const inp=document.getElementById('id-search-input');
-  const q=(inp.value||'').trim();
+  const q=(inp?.value||'').trim();
   const body=document.getElementById('id-result-body');
   const sub=document.getElementById('id-result-sub');
   if(!q){sub.textContent='';body.innerHTML='<div class="day-empty">Введите ID сделки или сотрудника</div>';openIdModal();return;}
