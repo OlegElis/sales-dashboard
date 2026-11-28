@@ -82,12 +82,15 @@ Missing denominators display a dash. Salary coefficients and calcZP are unchange
 Only **Статистика** remains, with `#page-grid` (2-column CSS grid).
 The local cockpit branch places all eight segment filters in one header panel.
 Selected values are removable chips inside the header. Years and months allow
-multi-selection. Manager average checks show total / BFL / all other contracts;
+multi-selection. Manager average checks show total / BFL / all other contracts inline;
 the salary formula retains its original total average check.
 Five tiles, manager ranking with the daily chart, and four compact lower cards
 fit the November snapshot at 1440x900 and 1920x1080. At <=1100px the layout stacks.
 The portfolio section and view switching were removed at Oleg's request.
-The day strip retains its original cutoff behavior. See COCKPIT.md for acceptance.
+The day strip retains its original cutoff behavior. See COCKPIT.md and
+COST_RANKING_REDESIGN.md for acceptance. The latter includes the latest grouped
+ranking, unmodified payroll breakdown, cost comparison and preliminary estimates.
+A4 pagination of the latest version is not yet confirmed.
 
 ### Charts
 
@@ -118,6 +121,7 @@ Validation:
 ```bash
 node tests/test_pulse_source.js
 node tests/cockpit_snapshot.js
+node tests/test_unit_redesign.js
 git diff --check
 ```
 
