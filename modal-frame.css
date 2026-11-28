@@ -1,0 +1,19 @@
+body.modal-open{overflow:hidden}
+dialog.modal-shell{position:fixed;inset:0;margin:0;padding:24px;box-sizing:border-box;width:100vw;max-width:none;height:100vh;max-height:none;border:0;background:transparent;color:var(--text);box-shadow:none;overflow:hidden;align-items:center;justify-content:center;transform:none}
+dialog.modal-shell:not([open]){display:none}
+dialog.modal-shell[open]{display:flex;opacity:1;pointer-events:auto}
+dialog.modal-shell::backdrop{background:rgba(0,0,0,.45);backdrop-filter:blur(2px)}
+.modal-shell .modal-frame{display:flex;flex-direction:column;width:100%;max-width:var(--modal-width,960px);max-height:calc(100vh - 48px);min-height:0;margin:0;padding:0;overflow:hidden;border:1px solid var(--border2);border-radius:14px;background:#fff;box-shadow:0 16px 60px #0003;transform:none}
+.modal-shell .modal-header{display:flex;align-items:center;gap:12px;flex:none;margin:0;padding:16px 20px;border-bottom:1px solid var(--border)}
+.modal-header-title{flex:1;min-width:0}.modal-header-title strong{font-size:16px;font-weight:600}.modal-header .day-card-title{font-size:16px;margin:0}.modal-header .day-card-sub{margin:4px 0 0}
+.modal-close,.modal-nav{display:inline-flex;align-items:center;justify-content:center;flex:0 0 36px;width:36px;height:36px;padding:0;border:1px solid var(--border2);border-radius:8px;color:var(--t2);background:#fff;font:inherit;font-size:24px;cursor:pointer}
+.modal-close:hover,.modal-nav:hover{background:var(--s2)}.modal-nav:disabled{opacity:.3;cursor:default}.modal-close:focus-visible,.modal-nav:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.modal-shell .modal-body{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:16px 20px;scroll-behavior:auto}
+.modal-body table{border-collapse:separate;border-spacing:0}.modal-body thead th{position:sticky;top:-16px;z-index:2;background:var(--s2)}
+.modal-body .day-section,.modal-body .zp-deals-table-wrap{overflow:visible}
+.modal-subhead{padding:0 20px;flex:none;border-bottom:1px solid var(--border)}
+.modal-help-nav{display:flex;gap:6px;flex-wrap:wrap;padding:10px 20px;border-bottom:1px solid var(--border);flex:none}
+.modal-help-nav a{color:var(--blue);text-decoration:none;font-size:11px;padding:4px 6px;border:1px solid var(--border);border-radius:6px}.modal-body .help-h{scroll-margin-top:16px}
+.modal-shell .dialog-heading{margin:0}.modal-shell .chart-block{padding:0;margin:0}
+@media(max-width:999px){dialog.modal-shell{padding:12px}.modal-shell .modal-frame{max-height:calc(100vh - 24px);max-width:960px}.modal-shell .modal-header{padding:12px 14px}.modal-shell .modal-body{padding:12px 14px}.modal-subhead{padding:0 14px}.modal-body thead th{top:-12px}}
+@media print{dialog.modal-shell{display:none!important}body.modal-open{overflow:visible}}
