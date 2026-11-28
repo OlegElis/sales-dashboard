@@ -1,5 +1,6 @@
-"""Локальные фотографии менеджеров. CRM только на чтение, без публикации."""
+"""Фотографии менеджеров: чтение CRM и подготовка разрешённой публикации."""
 
+import argparse
 import hashlib
 import json
 from datetime import datetime
@@ -110,7 +111,46 @@ def sync_photos(client, ids, directory=PHOTO_DIR, download=download_photo):
                (directory / Path(value).name for value in photos.values()))}
 
 
+def prepare_public_photos(source=PHOTO_DIR, target=ROOT / "assets/staff-photos"):
+    """Подготовка файлов, без сети и без push. Запускается по команде Олега."""
+    index = json.loads((source / "index.json").read_text())
+    if index.get("version") != 1 or not isinstance(index.get("photos"), dict):
+        raise ValueError("Неизвестный формат индекса фотографий")
+    prepared = []
+    for user_id, path in index["photos"].items():
+        if (not re.fullmatch(r"[1-9][0-9]*", user_id) or not isinstance(path, str)
+                or not re.fullmatch(r"out/staff-photos/" + user_id + r"-[a-f0-9]{12}\.(jpg|png|webp)", path)):
+            raise ValueError("Неверный путь фотографии")
+        filename = Path(path).name
+        data = (source / filename).read_bytes()
+        expected = user_id + "-" + hashlib.sha256(data).hexdigest()[:12] + "." + photo_extension(data)
+        if filename != expected:
+            raise ValueError("Фотография не совпала с индексом")
+        prepared.append((user_id, filename, data))
+    # Проверяем весь набор до записи. В публичном индексе только ID и пути.
+    target.mkdir(parents=True, exist_ok=True)
+    public_index = {"version": 1, "photos": {}}
+    for user_id, filename, data in prepared:
+        (target / filename).write_bytes(data)
+        public_index["photos"][user_id] = "assets/staff-photos/" + filename
+    temporary = target / "index.json.tmp"
+    temporary.write_text(json.dumps(public_index, ensure_ascii=False, indent=2) + "\n")
+    temporary.replace(target / "index.json")
+    return {"prepared": len(prepared), "bytes": sum(len(data) for _, _, data in prepared)}
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--prepare-public", action="store_true",
+                        help="Подготовить разрешённые фотографии для сайта из локального снимка, без push")
+    args = parser.parse_args()
+    if args.prepare_public:
+        try:
+            print(json.dumps(prepare_public_photos(), ensure_ascii=False))
+            return 0
+        except Exception as error:
+            print("Подготовка фотографий не завершена: " + type(error).__name__)
+            return 1
     # Используем существующий клиент и его белый список. Вебхук не попадает в файлы.
     sys.path.insert(0, str(ROOT.parent / "b24-rawdata"))
     from b24_client import ReadOnlyClient, keychain_webhook, ClientError

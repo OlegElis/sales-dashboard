@@ -1204,16 +1204,17 @@ const colorMap={};let colorIdx=0;
 function getMopColor(n){if(!colorMap[n]){colorMap[n]=MOP_COLORS[colorIdx%MOP_COLORS.length];colorIdx++;}return colorMap[n];}
 function initials(n){return n.trim().split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase();}
 let staffPhotos={};
-async function loadLocalStaffPhotos(){
+async function loadStaffPhotos(base='out/staff-photos'){
   staffPhotos={};
+  if(!['out/staff-photos','assets/staff-photos'].includes(base))return;
   try{
-    const response=await fetch('out/staff-photos/index.json',{cache:'no-store'});
+    const response=await fetch(base+'/index.json',{cache:'no-store'});
     if(!response.ok)return;
     const data=await response.json();if(data.version!==1)return;
     for(const [id,path] of Object.entries(data.photos||{})){
-      if(/^[1-9]\d*$/.test(id)&&typeof path==='string'&&new RegExp('^out/staff-photos/'+id+'-[a-f0-9]{12}\\.(jpg|png|webp)$').test(path))staffPhotos[id]=path;
+      if(/^[1-9]\d*$/.test(id)&&typeof path==='string'&&new RegExp('^'+base+'/'+id+'-[a-f0-9]{12}\\.(jpg|png|webp)$').test(path))staffPhotos[id]=path;
     }
-  }catch(e){/* Без локального снимка остаются инициалы. */}
+  }catch(e){/* Без снимка фотографий остаются инициалы. */}
 }
 function staffPhotoPath(name){
   const ids=new Set(allRows.filter(r=>isStatRow(r)&&r[COL.responsible]===name).map(r=>r._managerId).filter(id=>/^[1-9]\d*$/.test(id)));
@@ -1645,12 +1646,13 @@ async function loadData(id,sheet){
   if(['localhost','127.0.0.1'].includes(window.location?.hostname)&&new URLSearchParams(window.location.search).get('preview')==='local'){
     const response=await fetch('out/legacy-pulse-feed.json',{cache:'no-store'});
     if(!response.ok)throw new Error('Локальный снимок не подготовлен');
-    const feed=await response.json();await loadLocalStaffPhotos();return adaptPulseRows(feed.rows.map(r=>r.map(String)));
+    const feed=await response.json();await loadStaffPhotos();return adaptPulseRows(feed.rows.map(r=>r.map(String)));
   }
   const url=`https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(sheet)}`;
   const resp=await fetch(url,{cache:'no-store'});
   if(!resp.ok)throw new Error('HTTP '+resp.status);
   const text=await resp.text();
+  await loadStaffPhotos('assets/staff-photos');
   return adaptPulseRows(parseCSV(text));
 }
 function parseCSV(text){
@@ -3901,7 +3903,7 @@ init();
       <li>Встречи фильтруются по собственным филиалу, источнику и консультанту. В блоке каналов есть Общая / С агентом / Без агента: связь встречи берётся из текущей карточки договора, включая договоры без оплаты; неизвестные связи отдельно. При отборе по группе, услуге, товару, типу CRM или агенту встречи не ограничиваются, конверсия недоступна. ЗП не рассчитывается при отборе части продаж, кроме выбора менеджера. План по выбранному товару задаётся отдельно по месяцам; он не меняет план для расчёта ЗП.</li>
 
       <li><b>Графики</b>: доступны дни, месяцы и годы. Во «Всей динамике» отдельные режимы сделок, суммы, среднего чека, конверсии и стоимости, каждый со своей единицей измерения. Нажатие на легенду скрывает или возвращает ряд.</li>
-      <li><b>Рейтинг</b>: имя изолирует сотрудника на графиках, остальная часть строки открывает карточку с расчётом ЗП и оплатами клиентов. Фотографии в локальной версии привязаны к ID сотрудника; без фотографии остаются инициалы.</li>
+      <li><b>Рейтинг</b>: имя изолирует сотрудника на графиках, остальная часть строки открывает карточку с расчётом ЗП и оплатами клиентов. Фотографии привязаны к ID сотрудника; без фотографии остаются инициалы.</li>
       <li><b>Значки в шапке</b>: вопросик открывает справку, шестерёнка - настройки. Планы по месяцам, товарные планы и даты начала работы общие на опубликованном сайте и хранятся в Firebase. Сохранение требует подтверждения сервера; без связи недоступно. Локальный просмотр меняет настройки только в этом браузере. Вид графиков и фильтры остаются личными.</li>
     </ul>
 

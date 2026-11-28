@@ -25,12 +25,16 @@ run('allRows.pop();');
 
 (async()=>{
   run('fetch=async()=>({ok:true,json:async()=>({version:1,photos:{96200:'+JSON.stringify(path)+',66682:"https://example.test/photo.jpg",94100:"out/staff-photos/96200-123456abcdef.jpg"}})});');
-  await run('loadLocalStaffPhotos()');assert.deepEqual(json('staffPhotos'),{'96200':path});
-  run('fetch=async()=>({ok:false});');await run('loadLocalStaffPhotos()');assert.deepEqual(json('staffPhotos'),{});
-  run('fetch=async()=>{throw Error("offline")};');await run('loadLocalStaffPhotos()');assert.deepEqual(json('staffPhotos'),{});
-  // The public load path must never request the local image index.
-  run('window.location={hostname:"olegelis.github.io"};let photoCalls=[];fetch=async url=>{photoCalls.push(url);return {ok:true,text:async()=>""}};adaptPulseRows=()=>[];');
+  await run('loadStaffPhotos()');assert.deepEqual(json('staffPhotos'),{'96200':path});
+  run('fetch=async()=>({ok:false});');await run('loadStaffPhotos()');assert.deepEqual(json('staffPhotos'),{});
+  run('fetch=async()=>{throw Error("offline")};');await run('loadStaffPhotos()');assert.deepEqual(json('staffPhotos'),{});
+  // Public photos are a separate approved asset bundle, never the local CRM cache.
+  const publishedPath=path.replace('out/','assets/');
+  run('window.location={hostname:"olegelis.github.io"};let photoCalls=[];fetch=async url=>{photoCalls.push(url);return {ok:true,text:async()=>"",json:async()=>({version:1,photos:{96200:'+JSON.stringify(publishedPath)+',66682:"out/staff-photos/66682-123456abcdef.jpg"}})}};adaptPulseRows=()=>[];');
   await run('loadData("test","test")');
-  assert.equal(json('photoCalls').length,1);assert.ok(json('photoCalls')[0].startsWith('https://docs.google.com/'));
-  console.log('Staff photos: exact CRM ID, rating/card image, initials/error fallback, ambiguous names, local paths only, missing cache, public isolation and unchanged numbers passed');
+  assert.equal(json('photoCalls').length,2);assert.ok(json('photoCalls')[0].startsWith('https://docs.google.com/'));
+  assert.equal(json('photoCalls')[1],'assets/staff-photos/index.json');
+  assert.deepEqual(json('staffPhotos'),{'96200':publishedPath});
+  assert.equal(run('staffPhotoPath('+JSON.stringify(name)+')'),publishedPath);
+  console.log('Staff photos: exact CRM ID, rating/card image, initials/error fallback, ambiguous names, scoped paths, missing cache, public assets and unchanged numbers passed');
 })().catch(e=>{console.error(e);process.exitCode=1;});

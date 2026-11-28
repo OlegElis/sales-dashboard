@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
-from sync_staff_photos import manager_ids, photo_extension, sync_photos, check_photo_url, encoded_photo_url
+from sync_staff_photos import manager_ids, photo_extension, sync_photos, check_photo_url, encoded_photo_url, prepare_public_photos
 
 
 class PhotosTest(unittest.TestCase):
@@ -36,6 +36,24 @@ class PhotosTest(unittest.TestCase):
             self.assertNotIn("https:", text)
             self.assertNotIn("Не сохранять", text)
             self.assertTrue((Path(tmp) / Path(json.loads(text)["photos"]["96200"]).name).is_file())
+
+    def test_public_bundle_only_selected_verified_photos(self):
+        class Client:
+            def list_all(self, method, params, project):
+                return [project({"ID": "96200", "PERSONAL_PHOTO": "https://cdn-ru.bitrix24.ru/private"})]
+        with tempfile.TemporaryDirectory() as tmp:
+            source, target = Path(tmp) / "local", Path(tmp) / "public"
+            sync_photos(Client(), ["96200"], source, lambda url: b"\xff\xd8\xffpicture")
+            (source / "unrelated.json").write_text('{"private":true}')
+            self.assertEqual(prepare_public_photos(source, target)["prepared"], 1)
+            index = json.loads((target / "index.json").read_text())
+            self.assertEqual(set(index), {"version", "photos"})
+            self.assertEqual(len(list(target.iterdir())), 2)
+            photo = Path(index["photos"]["96200"]).name
+            self.assertEqual((target / photo).read_bytes(), (source / photo).read_bytes())
+            (source / photo).write_bytes(b"\xff\xd8\xffchanged")
+            with self.assertRaises(ValueError):
+                prepare_public_photos(source, target)
 
 
 if __name__ == "__main__":

@@ -571,14 +571,15 @@ console.log('Agent channel modes, unknown meetings, unchanged totals, BFL branch
   ctx.input=initial;
   run('allRows=adaptPulseRows(input);allMops=["Тестовый Сотрудник","Второй Сотрудник"];periodMops=[...allMops];selectedMops=new Set(["Тестовый Сотрудник"]);activeMop="Тестовый Сотрудник";activeYear=2026;activeMonths=new Set([10]);chartYears=new Set([2025,2026]);');
   document.querySelector=()=>null;
-  let calls=0;
+  let calls=0,photoIndexCalls=0;
   ctx.fetch=async()=>{calls++;return {ok:true,text:async()=>makeCsv([initial.at(-1)])};};
   await run('checkForSourceUpdate()');
   assert.equal(calls,1,'Unchanged metadata does not download all records');
   const fresh=initial.map(r=>{r=[...r];r[16]='27.11.2026 18:00:00 (UTC+3)';return r;});
-  ctx.fetch=async url=>{calls++;return {ok:true,text:async()=>makeCsv(url.includes('&tq=')?[fresh.at(-1)]:fresh)};};
+  ctx.fetch=async url=>{if(url==='assets/staff-photos/index.json'){photoIndexCalls++;return {ok:false};}calls++;return {ok:true,text:async()=>makeCsv(url.includes('&tq=')?[fresh.at(-1)]:fresh)};};
   await run('checkForSourceUpdate()');
   assert.equal(calls,3,'Changed metadata fetches one complete snapshot');
+  assert.equal(photoIndexCalls,1,'The separate photo index is refreshed without affecting the CRM snapshot');
   assert.equal(run('pulseSnapshot.stamp'),'27.11.2026 18:00:00 (UTC+3)');
   assert.deepEqual(Array.from(run('selectedMops')),['Тестовый Сотрудник']);
   assert.equal(run('activeMop'),'Тестовый Сотрудник');
