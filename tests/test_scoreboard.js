@@ -1,0 +1,33 @@
+const fs=require('node:fs'),assert=require('node:assert/strict');
+const {dashboard}=require('./dashboard_fixture');
+const html=fs.readFileSync('dashboard.html','utf8'),{run,json,element}=dashboard(html);
+const reset='Object.values(segmentFilters).forEach(s=>s.clear());activeYears.clear();activeYear=2026;activeMonths=new Set([11]);activeDay=null;activeMop=null;selectedMops=new Set(allMops);';
+run(reset+'render();');
+assert.equal(element('board-deals').textContent,100);assert.equal(element('board-deals-plan').textContent,': 100');
+assert.equal(element('board-sum').textContent,'22,6');assert.equal(element('board-sum-plan').textContent,': 22,5');
+assert.equal(element('board-time').textContent,2);assert.equal(element('board-result').textContent,'107');assert.equal(element('board-delta').textContent,'(+7)');
+assert.equal(element('board-pace').textContent,'≈ 24,2 млн · темп 3,6 / день');assert.equal(element('board-live').hidden,false);
+let model=json('heartbeatModel()');assert.equal(model.items.length,30);assert.equal(model.plan,100/30);
+assert.equal(model.items.reduce((n,i)=>n+i.value,0),100);assert.equal(model.items[24].value,10);
+assert.equal(model.items[27].today,true);assert.equal(model.items[28].future,true);assert.equal(model.items[29].future,true);
+const series=json('monthSalesSeries(2026,11)');
+model.items.forEach((item,i)=>assert.equal(item.value,series.dailyDeals[i+1]||0));
+for(const width of [762,938,1418]){
+ const svg=run('heartbeatSvg(heartbeatModel(),'+width+')');
+ const peaks=[...svg.matchAll(/H[\d.]+L([\d.]+),[\d.]+L/g)].map(m=>Number(m[1]));
+ assert.equal(peaks.length,28);peaks.forEach((x,i)=>assert.ok(Math.abs(x-(i+.5)*width/30)<1e-7));
+ assert.match(svg,/pulse-future/);assert.match(svg,/план в день/);
+}
+assert.deepEqual(json('[dayColor(0,true,10),dayColor(3,true,10),dayColor(6,true,10),dayColor(9,true,10)]'),['#e24b4a','#ef9f27','#97c459','#5dcaa5']);
+run('activeDay=10;render();');assert.equal(element('board-live').hidden,true);assert.equal(element('board-deals').textContent,30);
+run('selectWholeMonth();');assert.equal(element('board-live').hidden,false);assert.equal(element('board-deals').textContent,100);
+run('activeMonths=new Set([10]);render();');assert.equal(element('board-live').hidden,true);assert.equal(element('board-time-label').textContent,'ВЫПОЛНЕНИЕ, %');assert.equal(element('board-result-label').textContent,'СР. ЧЕК');assert.equal(element('board-deals').textContent,129);
+run('activeMonths=new Set([9,10]);render();');assert.equal(json('heartbeatModel().items').length,2);assert.equal(element('board-deals').textContent,231);
+run('selectWholeYear();');assert.equal(json('heartbeatModel().items').length,12);assert.equal(element('board-deals').textContent,1133);
+run('activeYears=new Set([2025,2026]);render();');assert.equal(json('heartbeatModel().items').length,24);
+run(reset+'segmentFilters.managers.add("1774");render();');assert.equal(run('heartbeatModel().items.reduce((n,i)=>n+i.value,0)'),run('scoreboardState.totalDeals'));
+run(reset+'segmentFilters.products.add("ВКИ");render();');assert.equal(element('board-deals-plan').textContent,'нет плана');assert.equal(run('heartbeatModel().plan'),null);
+assert.match(html,/@media\(prefers-reduced-motion:reduce\)\{.pulse-path,.pulse-today\{animation:none/);
+assert.equal((html.match(/id="day-btns"/g)||[]).length,1);assert.equal((html.match(/id="header-selection"/g)||[]).length,1);
+assert.doesNotMatch(html,/<input[^>]+id="id-search-input"/);assert.match(html,/function searchById/);
+console.log('Scoreboard: November controls, closed/current/day/month/year/multi-year/filter modes, shared daily totals, exact pulse grid, future days and reduced-motion rule passed');

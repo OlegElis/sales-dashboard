@@ -672,6 +672,9 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-h
 .cockpit .cockpit-header{display:grid;grid-template-columns:330px minmax(0,1fr);align-items:stretch;gap:18px;background:#1a1a18;color:#f1efe8;border:0;border-radius:14px;padding:14px 18px;margin:0 0 10px}
 .scoreboard-main{border-right:1px solid #3d3d3a;padding-right:18px}.scoreboard-title{display:flex;align-items:center;gap:8px}.scoreboard-title h1{font-size:15px;font-weight:600;letter-spacing:.08em;margin:0;white-space:nowrap}.live-label{display:inline-flex;align-items:center;gap:4px;border:1px solid #f09595;border-radius:4px;padding:2px 4px;color:#f09595;font-size:9px}.live-label[hidden]{display:none}.live-label i{width:5px;height:5px;border-radius:50%;background:currentColor;animation:pulse-blink 1.8s infinite}.scoreboard-source{font-size:11px;color:#b4b2a9;line-height:1.5;margin:7px 0 0}.scoreboard-main .cockpit-source{font-size:11px;color:#f09595;min-height:0}.scoreboard-main .cockpit-source:has(.ok){display:none}.scoreboard-main #supd{display:none}.scoreboard-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px;margin-top:14px}.score-label{display:block;font:inherit;font-size:10px;color:#b4b2a9;letter-spacing:.04em;background:none;border:0;padding:0;margin:0 0 2px;text-align:left}.score-label:is(button){cursor:pointer}.score-number{display:flex;align-items:baseline;gap:6px;white-space:nowrap;font-variant-numeric:tabular-nums;line-height:1.2}.score-number strong{font-size:34px;font-weight:600;letter-spacing:-.03em}.score-number>span{font-size:17px;color:#888780}.score-caption{font-size:11px;line-height:1.4;color:#b4b2a9;margin-top:2px}.scoreboard-detail{min-width:0;display:flex;flex-direction:column;justify-content:center}.scoreboard-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}#heartbeat-caption{font-size:11px;color:#b4b2a9;line-height:1.4;max-width:160px}.cockpit-header .cockpit-controls{gap:5px;flex-shrink:0}.cockpit-header .cockpit-controls>.cfg-btn,.cockpit-header .cockpit-menu>summary{display:flex;align-items:center;justify-content:center;gap:6px;height:38px;min-height:38px;padding:0 10px;font-size:14px;font-weight:500;border-radius:10px;background:#2c2c2a;border:1px solid #4a4a47;color:#f1efe8;line-height:1.2}.cockpit-header .cockpit-controls>.cfg-btn:hover,.cockpit-header .cockpit-menu>summary:hover{background:#3a3a37}.cockpit-header .cockpit-menu>summary::after{content:'';width:5px;height:5px;border-right:1px solid currentColor;border-bottom:1px solid currentColor;transform:rotate(45deg);margin:0 2px 3px 4px;color:inherit}.cockpit-header .cockpit-menu>summary::marker{content:''}.cockpit-header .cockpit-controls>.settings-control{background:#f1efe8;color:#1a1a18}.cockpit-header .cockpit-controls>.settings-control:hover{background:white}.control-icon{width:18px;height:18px;flex:none}.control-divider{height:22px;width:1px;background:#3d3d3a;margin:0 3px}.period-menu,.filter-panel-body{color:var(--text)}.heartbeat-area{min-height:64px}.cockpit-header .header-selection{flex:none;max-height:none;min-width:0;margin-top:6px}.cockpit-header .selected-filter-chips button{background:#2c2c2a;border-color:#4a4a47;color:#f1efe8}.cockpit-header .segment-note{color:#b4b2a9!important}.scoreboard-grid .score-met{color:#97c459}.scoreboard-grid .score-behind{color:#ef9f27}
 @keyframes pulse-blink{50%{opacity:.3}}@media(prefers-reduced-motion:reduce){.live-label i{animation:none}}
+
+.heartbeat-calendar{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;row-gap:3px;min-width:0}.heartbeat-area{grid-column:1;grid-row:1;height:66px;min-width:0}.heartbeat-area svg{display:block;width:100%;height:66px;overflow:visible}.heartbeat-area text{font-size:10px;fill:#f1efe8}.heartbeat-area .pulse-zero{fill:#888780;font-size:9px}.pulse-path{fill:none;stroke:#f09595;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke;animation:pulse-draw 3s ease-out}.pulse-future{fill:none;stroke:#5f5e5a;stroke-width:1;stroke-dasharray:4 4}.pulse-plan{stroke:#3d3d3a;stroke-dasharray:3 3}.heartbeat-area .pulse-plan-label{fill:#b4b2a9;font-size:9px}.pulse-today{fill:#f09595;stroke:#1a1a18;stroke-width:1;animation:pulse-blink 1.8s infinite}.heartbeat-calendar .cockpit-days{display:contents}.heartbeat-calendar .day-btns{grid-column:1;grid-row:2;display:grid;grid-auto-flow:unset;gap:0;min-width:0}.heartbeat-calendar .pulse-day{min-width:0;padding:0 2px;box-sizing:border-box}.heartbeat-calendar .dbtn{width:100%;min-width:0;height:34px;padding:1px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;border:1px solid #3d3d3a;border-top-width:3px;background:#2c2c2a;color:#f1efe8;font:inherit;cursor:pointer;border-radius:4px;position:relative}.heartbeat-calendar .dbtn-num{font-size:11px}.heartbeat-calendar .dbtn-dow{font-size:9px;color:#b4b2a9;opacity:1}.heartbeat-calendar .weekend{color:#f09595}.heartbeat-calendar .dbtn.active{background:#4a4a47;box-shadow:0 0 0 1px #f09595}.heartbeat-calendar .dbtn.today{outline:1.5px solid #f1efe8;outline-offset:1px;box-shadow:none}.heartbeat-calendar .dbtn-future{opacity:.35}.heartbeat-calendar .dbtn-today-mark{display:none}.heartbeat-calendar #whole-month{grid-column:2;grid-row:2;height:34px;padding:4px 8px;background:#2c2c2a;color:#f1efe8;border:1px solid #4a4a47;border-radius:7px;font-size:10px;white-space:nowrap}.heartbeat-months{grid-column:1/-1;grid-row:2;display:grid;gap:0;text-align:center;font-size:10px;color:#b4b2a9;min-width:0}.heartbeat-months:empty{display:none}.heartbeat-months .future{opacity:.35}.month-mode .heartbeat-area{grid-column:1/-1}.month-mode .cockpit-days>*{display:none}.month-mode .heartbeat-months span{overflow:hidden;text-overflow:ellipsis}
+@keyframes pulse-draw{from{stroke-dasharray:1;stroke-dashoffset:1}to{stroke-dasharray:1;stroke-dashoffset:0}}@media(prefers-reduced-motion:reduce){.pulse-path,.pulse-today{animation:none}}
 </style>
 </head>
 <body class="cockpit">
@@ -1008,7 +1011,9 @@ function sourceSignature(meta){return JSON.stringify([meta[16],meta[17],String(m
     <div class="status-pill" id="online-pill" style="display:none" title="Сейчас на сайте"><span class="dot"></span><b id="online-count">0</b></div>
   </nav>
     </div>
+    <div class="heartbeat-calendar" id="heartbeat-calendar">
     <div class="heartbeat-area" id="heartbeat-area"></div>
+    <div id="heartbeat-months" class="heartbeat-months"></div>
 <div class="days-row cockpit-days no-print"><div class="day-btns" id="day-btns"></div><button type="button" class="mbtn" id="whole-month" onclick="selectWholeMonth()" title="С начала месяца по доступную дату">Весь месяц</button></div>  <div class="header-selection no-print" id="header-selection"><div id="selected-filter-chips" class="selected-filter-chips no-print"></div><div class="segment-note" id="segment-note"></div></div>
   </div>
   <div class="print-only print-meta" id="print-meta"><span id="print-date" class="print-date"></span><span id="print-period" class="print-period"></span><span id="print-generated" class="print-generated"></span></div>
@@ -1809,6 +1814,66 @@ function buildMonthBtns(){
   updatePeriodDesc();
 }
 
+function monthSalesSeries(y,m){
+  const dailyDeals={},dailySum={},dailyGroups={},dailyAgents={};
+  filteredStatRows().forEach(r=>{
+    if(!isPaidRow(r))return;
+    if(isTechMop(r[COL.responsible]))return;
+    const chartMops=activeMop?new Set([activeMop]):selectedMops;
+    if(!chartMops.has(r[COL.responsible]))return;
+    const dp=parseDate(r[COL.datePaid]);
+    if(!dp||dp.getFullYear()!==y||dp.getMonth()+1!==m)return;
+    const day=dp.getDate();
+    dailyDeals[day]=(dailyDeals[day]||0)+1;
+    dailySum[day]=(dailySum[day]||0)+parseSum(r[COL.sum]);
+    countGroup(dailyGroups,dailyAgents,day,r);
+  });
+
+  return {dailyDeals,dailySum,dailyGroups,dailyAgents};
+}
+function dayColor(count,isPast,maxCount){
+  if(!isPast)return '#3d3d3a';
+  if(!count)return '#e24b4a';
+  const fraction=count/Math.max(1,maxCount);
+  return fraction<.5?'#ef9f27':fraction<.8?'#97c459':'#5dcaa5';
+}
+function heartbeatModel(){
+  const now=new Date(),single=singlePeriodMonth(),months=periodMonths(),todayKey=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
+  let plan=null,items;
+  if(single){
+    const {y,m}=months[0],count=daysInMonth(y,m),series=monthSalesSeries(y,m),key=y+'-'+String(m).padStart(2,'0');
+    const target=displayTotalPlan();plan=target===null?null:target/count;
+    items=Array.from({length:count},(_,i)=>{const d=i+1,date=new Date(y,m-1,d);return {key:key+'-'+String(d).padStart(2,'0'),label:String(d),value:series.dailyDeals[d]||0,future:date>now,today:key===todayKey&&d===now.getDate(),excluded:activeDay!==null&&d>activeDay};});
+  }else{
+    items=months.map(({y,m})=>{const key=y+'-'+String(m).padStart(2,'0'),series=monthSalesSeries(y,m);return {key,label:MONTHS_RU[m-1].slice(0,3)+(periodYears().length>1?' '+String(y).slice(2):''),value:Object.values(series.dailyDeals).reduce((a,b)=>a+b,0),future:new Date(y,m-1,1)>now,today:key===todayKey};});
+  }
+  return {single,items,plan};
+}
+function heartbeatSvg(model,width){
+  const {items,plan}=model,base=51,max=Math.max(1,...items.filter(i=>!i.future).map(i=>i.value),plan||0),scale=40/max,step=width/Math.max(1,items.length);
+  let drawing='',future='',labels='',dots='';
+  items.forEach((item,i)=>{
+    const x=(i+.5)*step,left=i*step,right=(i+1)*step,amp=item.value*scale,half=Math.min(7,step*.27),peak=base-amp;
+    if(item.future){future+=`M${left},${base}H${right}`;return;}
+    drawing+=`M${left},${base}H${x-half}L${x},${peak}L${x+half*.55},${base+Math.min(5,amp*.15)}L${x+half},${base}H${right}`;
+    const show=item.value>0&&(plan===null||plan===0||item.value>=2*plan);
+    if(show)labels+=`<text x="${x}" y="${Math.max(9,peak-4)}" text-anchor="middle">${item.value}</text>`;
+    if(item.value===0)labels+=`<text class="pulse-zero" x="${x}" y="63" text-anchor="middle">0</text>`;
+    if(item.today)dots+=`<circle class="pulse-today" cx="${x}" cy="${peak}" r="3"/>`;
+  });
+  const line=plan===null?'':`<line class="pulse-plan" x1="0" y1="${base-plan*scale}" x2="${width}" y2="${base-plan*scale}"/><text class="pulse-plan-label" x="${width-3}" y="${Math.max(10,base-plan*scale-3)}" text-anchor="end">план в день</text>`;
+  return `<svg role="img" aria-label="Пульс продаж: ${model.single?'по дням':'по месяцам'}" viewBox="0 0 ${width} 66" preserveAspectRatio="none"><title>${htmlText(items.map(i=>i.label+': '+(i.future?'будущий период':i.value+' сделок')).join('; '))}</title>${line}<path class="pulse-path" d="${drawing}" pathLength="1"/><path class="pulse-future" d="${future}"/>${labels}${dots}</svg>`;
+}
+function renderHeartbeat(){
+  const host=document.getElementById('heartbeat-area'),model=heartbeatModel();
+  const calendar=document.getElementById('heartbeat-calendar');calendar.classList.toggle('month-mode',!model.single);
+  host.innerHTML=heartbeatSvg(model,Math.max(1,host.getBoundingClientRect().width||1000));
+  document.getElementById('heartbeat-months').innerHTML=model.single?'':model.items.map(i=>`<span class="${i.future?'future':''}" title="${i.key}">${htmlText(i.label)}</span>`).join('');
+  document.getElementById('heartbeat-months').style.gridTemplateColumns='repeat('+model.items.length+',minmax(0,1fr))';
+}
+let heartbeatResizeFrame=null;
+window.addEventListener('resize',()=>{if(heartbeatResizeFrame!==null&&typeof cancelAnimationFrame==='function')cancelAnimationFrame(heartbeatResizeFrame);heartbeatResizeFrame=requestAnimationFrame(()=>{heartbeatResizeFrame=null;renderHeartbeat();});});
+
 function buildDayBtns(){
   const wrap=document.getElementById('day-btns');
   wrap.innerHTML='';
@@ -1821,47 +1886,15 @@ function buildDayBtns(){
   const todayDay=isCurrentMonth?today.getDate():null;
   const lastPast=isCurrentMonth?today.getDate():mdays;
 
-  // считаем сделки по дням для подкраски
-  const dailyCounts={};
-  filteredStatRows().forEach(r=>{
-    if(!isPaidRow(r))return;
-    if(!selectedMops.has(r[COL.responsible]))return;
-    const dp=parseDate(r[COL.datePaid]);
-    if(!dp||dp.getFullYear()!==y||dp.getMonth()+1!==m)return;
-    const d=dp.getDate();
-    dailyCounts[d]=(dailyCounts[d]||0)+1;
-  });
+  const dailyCounts=monthSalesSeries(y,m).dailyDeals;
   const maxCount=Math.max(1,...Object.values(dailyCounts));
-
-  // цвет по кол-ву сделок: 0→красный, max→зелёный, градиент
-  function dayColor(count,isPast){
-    if(!isPast)return{bg:'var(--s2)',color:'var(--t3)'};
-    if(count===0)return{bg:'#FCEBEB',color:'#A32D2D'};
-    const t=count/maxCount; // 0..1
-    // интерполяция: красный(252,91,91) = жёлтый(250,200,50) = зелёный(90,180,80)
-    let r,g,b;
-    if(t<0.5){
-      const tt=t*2;
-      r=Math.round(252+(250-252)*tt);
-      g=Math.round(91+(200-91)*tt);
-      b=Math.round(91+(50-91)*tt);
-    }else{
-      const tt=(t-0.5)*2;
-      r=Math.round(250+(90-250)*tt);
-      g=Math.round(200+(180-200)*tt);
-      b=Math.round(50+(80-50)*tt);
-    }
-    const bg=`rgba(${r},${g},${b},0.25)`;
-    const border=`rgba(${r},${g},${b},0.6)`;
-    return{bg,border,color:'var(--text)'};
-  }
-
+  wrap.style.gridTemplateColumns='repeat('+mdays+',minmax(0,1fr))';
   for(let d=1;d<=mdays;d++){
     const isPast=d<=lastPast;
     const isToday=d===todayDay;
     const count=dailyCounts[d]||0;
-    const col=dayColor(count,isPast);
-    const btn=document.createElement('div');
+    const col=dayColor(count,isPast,maxCount);
+    const btn=document.createElement('button');btn.type='button';
     let cls='dbtn';
     if(!isPast)cls+=' dbtn-future';
     if(d===activeDay)cls+=' active';
@@ -1871,17 +1904,17 @@ function buildDayBtns(){
     const DOW_RU=['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
     const isWeekend=dow===0||dow===6;
     btn.innerHTML=`<span class="dbtn-num">${d}</span><span class="dbtn-dow${isWeekend?' weekend':''}">${DOW_RU[dow]}</span>`;
-    btn.style.background=col.bg;
-    btn.style.color=col.color;
-    if(col.border)btn.style.borderColor=col.border;
-    if(count>0&&isPast)btn.title=count+' сд.';
+    btn.style.borderTopColor=col;
+    btn.title=d+' '+MONTHS_RU_GEN[m-1]+': '+count+' сделок. Отбор с начала месяца по этот день.';
+    btn.setAttribute('aria-label',btn.title);
+    btn.setAttribute('aria-pressed',String(d===activeDay));
     btn.onclick=()=>{
       activeDay=(activeDay===d)?null:d;
       buildDayBtns();render();
     };
     // Обёртка: кнопка + стрелка «сегодня» снизу (не увеличивает кнопку)
     const dayWrap=document.createElement('div');
-    dayWrap.style.cssText='display:inline-flex;flex-direction:column;align-items:center;';
+    dayWrap.className='pulse-day';dayWrap.dataset.day=d;
     dayWrap.appendChild(btn);
     const mark=document.createElement('span');
     mark.className='dbtn-today-mark';
@@ -2478,6 +2511,7 @@ function render({preserveMops=false}={}){
   document.getElementById('ranking-isolation').innerHTML=activeMop?'<button class="text-button" onclick="activeMop=null;render()">'+htmlText(shortMopName(activeMop))+' ×</button>':'';
   buildDayBtns();
   renderChart();
+  renderHeartbeat();
 }
 
 let myChartDaily=null;
@@ -2777,20 +2811,7 @@ function renderDailyChart(){
   const autoDay=isCurrentMonth?today.getDate():mdays;
   const daysPassed=activeDay??autoDay;
 
-  // Сделки и сумма по дням
-  const dailyDeals={},dailySum={},dailyGroups={},dailyAgents={};
-  filteredStatRows().forEach(r=>{
-    if(!isPaidRow(r))return;
-    if(isTechMop(r[COL.responsible]))return;
-    const chartMops=activeMop?new Set([activeMop]):selectedMops;
-    if(!chartMops.has(r[COL.responsible]))return;
-    const dp=parseDate(r[COL.datePaid]);
-    if(!dp||dp.getFullYear()!==y||dp.getMonth()+1!==m)return;
-    const day=dp.getDate();
-    dailyDeals[day]=(dailyDeals[day]||0)+1;
-    dailySum[day]=(dailySum[day]||0)+parseSum(r[COL.sum]);
-    countGroup(dailyGroups,dailyAgents,day,r);
-  });
+  const {dailyDeals,dailySum,dailyGroups,dailyAgents}=monthSalesSeries(y,m);
 
   // Накопленный факт
   const factArr=[];

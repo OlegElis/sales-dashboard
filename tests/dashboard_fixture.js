@@ -1,0 +1,28 @@
+const vm=require('node:vm');
+const feed=JSON.parse(require('node:fs').readFileSync(process.env.PULSE_FEED||'out/legacy-pulse-feed.json','utf8'));
+function dashboard(source,date='2026-11-28T10:00:00+07:00'){
+  class Element{
+    constructor(){this.style={};this.dataset={};this.children=[];this.value='';this.textContent='';this.attrs={};this.classList={add(){},remove(){},toggle(){},contains(){return false;}};}
+    set innerHTML(value){this._html=value;this.children=[];}get innerHTML(){return this._html||'';}
+    appendChild(el){this.children.push(el);return el;}append(...els){els.forEach(el=>this.appendChild(el));}
+    replaceChildren(...els){this.children=[];this.append(...els);}showModal(){this.open=true;}close(){this.open=false;}
+    addEventListener(){}setAttribute(key,value){this.attrs[key]=value;}getAttribute(key){return this.attrs[key]??null;}removeAttribute(key){delete this.attrs[key];}
+    querySelector(){return new Element();}querySelectorAll(){return [];}getContext(){return {};}
+    getBoundingClientRect(){return {width:1440,height:900,top:0,bottom:900};}
+  }
+  const nodes=new Map(),element=id=>{if(!nodes.has(id))nodes.set(id,new Element());return nodes.get(id);};
+  const document={getElementById:element,createElement:()=>new Element(),querySelectorAll:()=>[],querySelector:()=>null,addEventListener(){},body:new Element()};
+  class FixedDate extends Date{constructor(...args){super(...(args.length?args:[Date.parse(date)]));}static now(){return Date.parse(date);}}
+  const ctx={document,window:{addEventListener(){},devicePixelRatio:1},Date:FixedDate,localStorage:{getItem(){return null;},setItem(){}},setTimeout(){},setInterval(){},requestAnimationFrame(){},console,
+    Chart:function(el,config){this.config=config;this.data=config.data;this.destroy=()=>{};this.update=()=>{};this.resize=()=>{};},input:feed.rows.map(r=>r.map(String)),capture:{}};
+  vm.createContext(ctx);const run=code=>vm.runInContext(code,ctx),json=code=>JSON.parse(run('JSON.stringify('+code+')'));
+  const scripts=[...source.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(m=>m[1]);scripts.forEach(s=>new vm.Script(s));
+  run(scripts.find(s=>s.includes('const SHEET_ID')));
+  let main=scripts.find(s=>s.includes('function renderDynVolume')).replace(/\ninit\(\);\s*$/,'');
+  main=main.replace('  // Топ-метрики',`  capture={totalDeals,totalSum,totalZP,totalMeetings,totalSameDayDeals,totalAvg,meetingCoverage,
+    plan:{...PLAN,total:PLAN_TOTAL},channels:{meetDir,dealDir,sdDir},managers:mopResults.map(({name,d,conv,zp,bd})=>({name,d,conv,zp,bd}))};
+  // Топ-метрики`);
+  run(main);run('allRows=adaptPulseRows(input);allMops=[...new Set(allRows.filter(isStatRow).map(r=>r[COL.responsible]))];');
+  return {run,json,element,nodes};
+}
+module.exports={dashboard};
