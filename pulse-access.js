@@ -15,21 +15,45 @@
   if(typeof module!=='undefined'&&module.exports){module.exports=api;return;}
   const state=root.PulseAccess={mode:mode(root.location),ready:false,admin:false,user:null,version:0};
   let auth,db,disposers=[],settingsOff=null,accessOff=null,presenceOff=null,presenceTimer=null,ownPresence=null;
+  let canSignIn=false,loginView='idle',leaveTimer=null;
   const el=id=>document.getElementById(id);
   const text=(id,value)=>{const node=el(id);if(node)node.textContent=value;};
   const listen=(ref,cb,error)=>{ref.on('value',cb,error);const off=()=>ref.off('value',cb);disposers.push(off);return off;};
   const privateRef=path=>db.ref('pulsePrivate/'+path);
+  function showLoginState(view='idle',message=''){
+    loginView=view;
+    el('login-screen').dataset.state=view;
+    el('login-btn').disabled=!canSignIn||view==='pending'||view==='success';
+    el('login-btn').setAttribute('aria-busy',String(view==='pending'));
+    text('login-button-label',view==='pending'?'Входим…':state.mode==='preview'?'Открыть локальный срез':'Войти через Google');
+    el('login-state').hidden=!message;
+    text('login-error',message);
+    el('login-switch').hidden=view!=='denied';
+    el('login-advice').hidden=view!=='denied';
+  }
+  function hideLogin(version){
+    showLoginState('success');
+    const screen=el('login-screen');screen.classList.add('login-leaving');
+    const finish=()=>{
+      if(!state.ready||version!==state.version)return;
+      screen.style.display='none';screen.classList.remove('login-leaving');
+      el('auth-logout').focus({preventScroll:true});
+    };
+    if(root.matchMedia?.('(prefers-reduced-motion: reduce)').matches)finish();
+    else leaveTimer=setTimeout(finish,300);
+  }
   function errorText(error){
-    if(error?.code==='auth/popup-closed-by-user')return 'Вход отменён. Можно попробовать снова.';
+    if(['auth/popup-closed-by-user','auth/cancelled-popup-request','auth/network-request-failed'].includes(error?.code))return 'Вход не завершён. Попробуйте ещё раз';
     if(error?.code==='auth/popup-blocked')return 'Браузер заблокировал окно Google. Разрешите всплывающее окно для Пульса.';
     if(error?.code==='auth/unauthorized-domain')return 'Этот адрес ещё не подключён ко входу Google. Сообщите администратору.';
     return 'Не удалось подтвердить вход или доступ. Данные закрыты. Проверьте соединение и повторите.';
   }
-  function lock(message='Войдите через Google, чтобы открыть Пульс.'){
+  function lock(message='',view=message?'warning':'idle'){
     state.ready=false;state.admin=false;state.version++;
+    clearTimeout(leaveTimer);leaveTimer=null;
     document.body.classList.add('auth-locked');
-    el('login-screen').style.display='flex';el('login-btn').disabled=false;
-    text('login-error',message);text('auth-account','');
+    el('login-screen').style.display='flex';el('login-screen').classList.remove('login-leaving');
+    showLoginState(view,message);text('auth-account','');
     el('settings-button').hidden=true;
     settingsOff?.();settingsOff=null;accessOff?.();accessOff=null;
     presenceOff?.();presenceOff=null;clearInterval(presenceTimer);presenceTimer=null;
@@ -44,7 +68,7 @@
     const version=state.version;
     text('auth-account',user.email||'Локальный просмотр');el('settings-button').hidden=!admin;
     el('auth-logout').title='Выйти: '+(user.email||'Локальный просмотр');
-    el('login-screen').style.display='none';document.body.classList.remove('auth-locked');
+    document.body.classList.remove('auth-locked');hideLogin(version);
     text('access-status',state.mode==='preview'?'Локальный срез: список доступа здесь не меняется. Для проверки используйте локальный Firebase.':'');
     if(state.mode!=='preview'){
       window.saveSettingsToFirebase=patch=>{
@@ -124,16 +148,15 @@
   state.logout=async()=>{
     if(state.mode==='preview'){lock();return;}
     cleanup();state.user=null;
-    try{await auth?.signOut();}catch{ text('login-error','Отчёт закрыт. Для завершения входа закройте эту вкладку.'); }
+    try{await auth?.signOut();}catch{showLoginState('warning','Отчёт закрыт. Для завершения выхода закройте эту вкладку.');}
   };
   async function boot(){
     el('access-form').addEventListener('submit',addEmployee);
     el('auth-logout').onclick=state.logout;
     el('login-switch').onclick=state.logout;
     if(state.mode==='preview'){
-      el('login-btn').textContent='Открыть локальный срез';
-      el('login-btn').disabled=false;
-      text('login-error','Локальная разработка. Это не проверка Google-входа. Данные никуда не отправляются.');
+      canSignIn=true;showLoginState();el('login-btn').querySelector('img').hidden=true;
+      text('login-hint','Локальный просмотр. Это не проверка Google-входа.');
       el('login-btn').onclick=()=>grant({uid:'local-preview',email:'Локальный просмотр'},true);
       el('access-add').disabled=true;return;
     }
@@ -147,14 +170,15 @@
       firebase.initializeApp(config);auth=firebase.auth();db=firebase.database();
       if(state.mode==='emulator'){auth.useEmulator('http://127.0.0.1:9099',{disableWarnings:true});db.useEmulator('127.0.0.1',9000);}
       await auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
-      el('login-btn').disabled=false;el('login-btn').onclick=async()=>{
-        el('login-btn').disabled=true;text('login-error','Ожидаем вход через Google...');
+      canSignIn=true;showLoginState();el('login-btn').onclick=async()=>{
+        if(loginView==='pending'||state.ready)return;
+        showLoginState('pending');
         try{const provider=new firebase.auth.GoogleAuthProvider();provider.setCustomParameters({prompt:'select_account'});await auth.signInWithPopup(provider);}
-        catch(error){text('login-error',errorText(error));}
-        finally{el('login-btn').disabled=false;}
+        catch(error){if(!state.ready)showLoginState('warning',errorText(error));}
       };
       auth.onAuthStateChanged(async user=>{
         cleanup();state.user=user;if(!user)return;
+        showLoginState('pending');
         const version=state.version;
         try{
           const token=await user.getIdTokenResult();
@@ -166,7 +190,7 @@
           listen(privateRef('access/'+key),async snapshot=>{
             if(state.user?.uid!==user.uid)return;
             if(snapshot.val()?.enabled===true){await grant(user,false);}
-            else{lock('Доступ для '+user.email+' не предоставлен. Обратитесь к администратору.');}
+            else{lock(user.email+' нет в списке доступа','denied');}
           },()=>lock('Не удалось подтвердить доступ. Данные закрыты.'));
         }catch(error){if(version===state.version)lock(errorText(error));}
       });

@@ -23,7 +23,7 @@
 .login-live i{font-style:normal;animation:sbBlink 1.4s infinite}
 .login-btn{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:44px;padding:0 12px;background:#fff;border:1px solid #747775;border-radius:10px;color:#1F1F1F;font:500 14px/20px 'Google Sans',Arial,sans-serif;cursor:pointer}
 .login-btn:hover:not(:disabled){background:#f8faff;box-shadow:0 1px 3px rgba(0,0,0,.18)}
-.login-btn img{width:20px;height:20px;flex-shrink:0}
+.login-btn img{width:20px;height:auto;flex-shrink:0}
 .login-btn:disabled{cursor:wait}
 .login-btn:focus-visible,#login-switch:focus-visible{outline:3px solid #7FE3FF;outline-offset:4px}
 .login-spinner{display:none;width:16px;height:16px;flex-shrink:0;border:2px solid #c4c7c5;border-top-color:#1F1F1F;border-radius:50%;animation:loginSpin .8s linear infinite}
