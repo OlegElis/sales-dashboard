@@ -12,8 +12,8 @@ function loginFixture({search='',hostname='olegelis.github.io',reduced=false}={}
   const ref=path=>({once:async()=>{reads.push(path);return{val:()=>values[path]??null};},on(_,cb){reads.push(path);listeners.set(path,cb);cb({val:()=>values[path]??null,forEach(){}});},off(){listeners.delete(path);},set:async()=>{},update:async()=>{},remove:async()=>{},onDisconnect:()=>({remove:async()=>{}})});
   const auth={setPersistence:async()=>{},useEmulator(){},onAuthStateChanged(cb){authCallback=cb;cb(null);},signInWithPopup:()=>{popupCalls++;return popup();},signOut:async()=>authCallback(null)};
   const firebase={initializeApp(){},auth:Object.assign(()=>auth,{Auth:{Persistence:{SESSION:'session'}},GoogleAuthProvider:class{setCustomParameters(){}}}),database:Object.assign(()=>({ref,useEmulator(){}}),{ServerValue:{TIMESTAMP:1}})};
-  const ctx={document:{readyState:'complete',getElementById:el,createElement:()=>new Element(),body:new Element()},location:{hostname,search},firebase,PULSE_FIREBASE_CONFIG:{projectId:'test'},URLSearchParams,crypto:webcrypto,TextEncoder,
-    settingsSync:{},receiveSharedSettings(){},updateSettingsStatus(){},init:async()=>{inits++;},clearProtectedView:()=>{clears++;},matchMedia:()=>({matches:reduced}),
+  const ctx={document:{readyState:'complete',getElementById:el,createElement:()=>new Element(),querySelectorAll:()=>[],body:new Element()},location:{hostname,search},firebase,PULSE_FIREBASE_CONFIG:{projectId:'test'},URLSearchParams,crypto:webcrypto,TextEncoder,
+    settingsSync:{},receiveSharedSettings(){},updateSettingsStatus(){},rememberProtectedMarkup(){},loadSettings(){},init:async()=>{inits++;},clearProtectedView:()=>{clears++;},matchMedia:()=>({matches:reduced}),
     setInterval(){return 0;},clearInterval(){},setTimeout(fn,ms){const t={fn,ms};timers.push(t);return t;},clearTimeout(t){if(t)t.cancelled=true;},console};
   ctx.window=ctx;vm.createContext(ctx);vm.runInContext(fs.readFileSync('pulse-access.js','utf8'),ctx);
   const flush=async()=>{for(let i=0;i<12;i++)await Promise.resolve();};

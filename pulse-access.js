@@ -52,6 +52,7 @@
     state.ready=false;state.admin=false;state.version++;
     clearTimeout(leaveTimer);leaveTimer=null;
     document.body.classList.add('auth-locked');
+    document.querySelectorAll('body > :not(#login-screen):not(script)').forEach(node=>{node.inert=true;});
     el('login-screen').style.display='flex';el('login-screen').classList.remove('login-leaving');
     showLoginState(view,message);text('auth-account','');
     el('settings-button').hidden=true;
@@ -68,7 +69,9 @@
     const version=state.version;
     text('auth-account',user.email||'Локальный просмотр');el('settings-button').hidden=!admin;
     el('auth-logout').title='Выйти: '+(user.email||'Локальный просмотр');
-    document.body.classList.remove('auth-locked');hideLogin(version);
+    document.body.classList.remove('auth-locked');
+    document.querySelectorAll('body > :not(#login-screen):not(script)').forEach(node=>{node.inert=false;});
+    hideLogin(version);
     text('access-status',state.mode==='preview'?'Локальный срез: список доступа здесь не меняется. Для проверки используйте локальный Firebase.':'');
     if(state.mode!=='preview'){
       window.saveSettingsToFirebase=patch=>{
@@ -151,13 +154,14 @@
     try{await auth?.signOut();}catch{showLoginState('warning','Отчёт закрыт. Для завершения выхода закройте эту вкладку.');}
   };
   async function boot(){
+    rememberProtectedMarkup();
     el('access-form').addEventListener('submit',addEmployee);
     el('auth-logout').onclick=state.logout;
     el('login-switch').onclick=state.logout;
     if(state.mode==='preview'){
       canSignIn=true;showLoginState();el('login-btn').querySelector('img').hidden=true;
       text('login-hint','Локальный просмотр. Это не проверка Google-входа.');
-      el('login-btn').onclick=()=>grant({uid:'local-preview',email:'Локальный просмотр'},true);
+      el('login-btn').onclick=()=>{loadSettings();return grant({uid:'local-preview',email:'Локальный просмотр'},true);};
       el('access-add').disabled=true;return;
     }
     if(state.mode==='emulator')text('login-hint','Локальный Firebase. Тестовые аккаунты, без обращения к рабочей базе.');

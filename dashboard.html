@@ -842,7 +842,6 @@ function getSeniorityBonus(name,periodDays,monthDays){
   const bonus=years>0?Math.round(years*2000/monthDays*periodDays):0;
   return{bonus,years,daysToNext,startDate:ds};
 }
-loadSettings();
 const COL = {
   id:0, clientName:3, sum:5, direction:7, responsible:8, responsibleText:9,
   dateCreated:17, datePaid:20, dealStage:30, stage:31, dealLink:34
@@ -1907,7 +1906,7 @@ function renderHeartbeat(){
   const mp=document.createElementNS(NS,'mpath');mp.setAttribute('href','#pulse-line');mo.appendChild(mp);dot.appendChild(mo);
 }
 let heartbeatResizeFrame=null;
-window.addEventListener('resize',()=>{if(heartbeatResizeFrame!==null&&typeof cancelAnimationFrame==='function')cancelAnimationFrame(heartbeatResizeFrame);heartbeatResizeFrame=requestAnimationFrame(()=>{heartbeatResizeFrame=null;renderHeartbeat();});});
+window.addEventListener('resize',()=>{if(window.PulseAccess&&!window.PulseAccess.ready)return;if(heartbeatResizeFrame!==null&&typeof cancelAnimationFrame==='function')cancelAnimationFrame(heartbeatResizeFrame);heartbeatResizeFrame=requestAnimationFrame(()=>{heartbeatResizeFrame=null;if(window.PulseAccess&&!window.PulseAccess.ready)return;renderHeartbeat();});});
 
 function buildDayBtns(){
   const wrap=document.getElementById('day-btns');
@@ -3278,9 +3277,9 @@ function applySettings(){
 document.addEventListener('keydown',e=>{ if(e.key==='Escape')closeSettings(); });
 
 async function init(preserveSelection=false){
+  if(!window.PulseAccess?.ready)return;
   renderDirectionLabels();
   buildYearBtns();buildMonthBtns();buildDayBtns();
-  if(!window.PulseAccess?.ready)return;
   const accessVersion=window.PulseAccess.version;
   try{
     document.getElementById('stxt').textContent='Загрузка...';
@@ -3306,13 +3305,31 @@ async function init(preserveSelection=false){
     console.error(e);
   }
 }
+// Remember only the empty, original markup. No private values are cached here.
+const protectedMarkup=new Map();
+function rememberProtectedMarkup(){
+  if(protectedMarkup.size)return;
+  for(const selector of ['#page-grid','.scoreboard-grid','#heartbeat-area','#heartbeat-months','#day-btns','#segment-filters','#selected-filter-chips','#segment-note','#board-stamp','#unit-cost-method','#product-plan-summary','#dyn-legend','#dyn-year-btns','#day-modal-title','#day-modal-sub','#day-payment-note','#zp-period','#zp-av','#zp-payment-note','#id-result-sub','#product-plan-editor','#s-year-btns','#s-month-btns','#s-plan-tag']){
+    const node=document.querySelector(selector);if(node)protectedMarkup.set(selector,node.innerHTML);
+  }
+}
 function clearProtectedView(){
   allRows=[];allMops=[];periodMops=[];selectedMops.clear();activeMop=null;pulseSnapshot=null;staffPhotos={};
   salaryManagers=[];activeSalary=null;
+  scoreboardState=null;dealsAdjusted=null;dealsForecast=null;settingsFormBase=null;
+  pulseTechnicalNames.clear();Object.keys(colorMap).forEach(key=>delete colorMap[key]);colorIdx=0;
+  Object.values(segmentFilters).forEach(values=>values.clear());
+  myChart?.destroy();myChart=null;myChartDaily?.destroy();myChartDaily=null;
   settings={planDefault:{...PLAN_DEFAULT},planMonths:{},productPlans:{},startDates:{...START_DATES_DEFAULT}};applyPlanToGlobals(settings.planDefault);
   document.querySelectorAll('dialog[open]').forEach(node=>node.close());
   document.querySelectorAll('.open').forEach(node=>node.classList.remove('open'));
   for(const id of ['rtbody','day-deals-wrap','day-meetings-wrap','zp-deals-tbody','zp-conv-detail','zp-detail-rows','zp-formula-table','zp-salary-stack','zp-stack-legend','zp-deal-summary','zp-calculation-note','zp-name','zp-total','zp-gap','id-result-body','access-list']){const node=document.getElementById(id);if(node)node.innerHTML='';}
+  for(const [selector,markup] of protectedMarkup){const node=document.querySelector(selector);if(node){node.innerHTML=markup;node.removeAttribute('title');}}
+  document.querySelectorAll('#settings-panel input').forEach(node=>{node.value='';});
+  for(const id of ['zp-prev','zp-next']){const node=document.getElementById(id);if(node)node.removeAttribute('title');}
+  document.getElementById('zp-tab-deals').textContent='Сделки';
+  document.getElementById('filters-label').textContent='Фильтры (0)';
+  document.getElementById('online-pill').style.display='none';
   textProtectedStatus();
 }
 function textProtectedStatus(){const node=document.getElementById('supd');if(node)node.textContent='Войдите через Google';}
@@ -4013,7 +4030,7 @@ document.addEventListener('DOMContentLoaded',renderDirectionLabels);
   </div>
 </div>
 
-<!-- The access module is loaded before the SDK, and fails closed if it is unavailable. -->
+<!-- Data loading starts only after the access module confirms the account. -->
 <script src="firebase-config.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
