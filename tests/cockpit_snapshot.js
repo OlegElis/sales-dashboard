@@ -19,11 +19,12 @@ class FixedDate extends Date{constructor(...args){super(...(args.length?args:[fi
 const ctx={document,window:{addEventListener(){},devicePixelRatio:1},Date:FixedDate,localStorage:{getItem(){return null;},setItem(){}},setTimeout(){},setInterval(){},requestAnimationFrame(){},console,
   Chart:function(el,config){this.config=config;this.data=config.data;this.destroy=()=>{};this.update=()=>{};this.resize=()=>{};},input:feed.rows.map(r=>r.map(String)),capture:{}};
 ctx.openPulseModal=id=>{element(id).showModal();element(id).classList.add('open');};ctx.closePulseModal=id=>{element(id).close();element(id).classList.remove('open');};
-ctx.fixtureStartDates=JSON.parse(fs.readFileSync('out/google-access/settings-source.json','utf8')).startDates;
 vm.createContext(ctx);
 const scripts=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
 const run=s=>vm.runInContext(s,ctx);
 run(scripts.find(s=>s.includes('const SHEET_ID')));
+ctx.fixtureStartDates=JSON.parse(fs.readFileSync('out/google-access/settings-source.json','utf8')).startDates;
+run('settings.startDates={...fixtureStartDates};');
 let main=scripts.find(s=>s.includes('function renderDynVolume')).replace(/\ninit\(\);\s*$/,'');
 assert.ok(main.includes('  // Топ-метрики'));
 main=main.replace('  // Топ-метрики',`  capture.rating={totalDeals,totalSum,totalZP,totalMeetings,totalSameDayDeals,totalAvg,meetingCoverage,
@@ -37,7 +38,7 @@ run(`const originalBranch=renderBranchSummary;renderBranchSummary=(deals,meeting
   // Presentation may hide series or crop months, but this comparison captures every original point.
   const originalMonthlyView=typeof monthlyViewConfig==='function'?monthlyViewConfig:null;
   if(originalMonthlyView)monthlyViewConfig=(config)=>config;
-  settings.startDates={...fixtureStartDates};allRows=adaptPulseRows(input);allMops=[...new Set(allRows.filter(isStatRow).map(r=>r[COL.responsible]))];`);
+  allRows=adaptPulseRows(input);allMops=[...new Set(allRows.filter(isStatRow).map(r=>r[COL.responsible]))];`);
 const cleanChart=chart=>({labels:chart.data.labels,series:chart.data.datasets.map(d=>({label:d.label,data:d.data}))});
 const result={sourceHash:crypto.createHash('sha256').update(JSON.stringify(feed.rows.map(r=>r.slice(0,29)))).digest('hex'),asOf:'2026-11-27T21:00:00+07:00',periods:{}};
 for(const [key,months] of [['november',[11]],['year',[]]]){

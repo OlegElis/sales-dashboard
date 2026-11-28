@@ -2,7 +2,6 @@
 window.PULSE_FIREBASE_CONFIG = {
     apiKey: "AIzaSyCg7wKzgAnwd3qWHlz6nBaL1ffuxMSnLTI",
     authDomain: "pulse-op-2ffe2.firebaseapp.com",
-    databaseURL: "https://pulse-op-2ffe2-default-rtdb.europe-west1.firebasedatabase.app",
     projectId: "pulse-op-2ffe2",
     storageBucket: "pulse-op-2ffe2.firebasestorage.app",
     messagingSenderId: "280252649380",

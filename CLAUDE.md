@@ -10,14 +10,14 @@ There is no build step, no package manager, no framework. The entire application
 
 ## Development
 
-To develop: open `dashboard.html` directly in a browser, or use a local HTTP server (required for Google Sheets CSV fetch due to CORS on some setups):
+To develop: open `dashboard.html` directly in a browser, or use a local HTTP server (required for Google OAuth and Sheets API):
 
 ```bash
-python -m http.server 8080
-# then open http://localhost:8080/dashboard.html
+python3 -m http.server 8137
+# then open http://127.0.0.1:8137/dashboard.html?preview=local
 ```
 
-To deploy: commit and push to `main` — GitHub Pages serves the file automatically.
+Deploy only after Oleg explicitly requests a push. Check repository visibility and outgoing commits first; verify remote files afterwards.
 
 ## Architecture
 
@@ -26,15 +26,17 @@ To deploy: commit and push to `main` — GitHub Pages serves the file automatica
 All CSS, HTML, and JavaScript live in one file in this order:
 
 1. **`<style>`** — CSS variables, layout (`.page-grid` 2×2 CSS Grid), component styles. Uses CSS custom properties (`--bg`, `--green`, `--amber`, `--red`, `--blue`, etc.) for theming.
-2. **Google login** - `pulse-access.js`, private RTDB allowlist and fail-closed data loading. See `docs/PRIVATE_ACCESS.md`.
-3. **Config `<script>`** - Google Sheets constants (`SHEET_ID`, `SHEET_NAME`), plan defaults (`PLAN`, `PLAN_TOTAL`), shared Firebase `settings` with a local cache (`SETTINGS_KEY = 'opora_settings_v3'`), salary calculation helpers.
+2. **Google login** - `pulse-access.js`, Google OAuth drive.file + Picker and fail-closed direct Sheets loading. See `docs/GOOGLE_ACCESS_STEPS.md`.
+3. **Config `<script>`** - Google Sheets constants (`SHEET_ID`, `SHEET_NAME`), plan defaults (`PLAN`, `PLAN_TOTAL`), read-only shared settings from Настройки_Пульса (local preview may use `opora_settings_v3`), salary calculation helpers.
 4. **Main HTML** - statistics toolbar with segment filters, calendar, stats strip, manager rating table and charts.
 5. **Main `<script>`** — all application logic (data loading, rendering, modals, charts).
 6. **Modal HTML** — day modal, ZP (salary) modal, settings panel injected at the bottom of `<body>`.
 
 ### Data flow (approved release, 27.11.2026)
 
-Local protected version: Firebase pulsePrivate/snapshot -> adaptPulseRows -> allRows -> render.
+Local protected version: Google Auth -> Picker grant -> Sheets API -> per-user IndexedDB cache -> adaptPulseRows -> allRows -> render.
+Revision and settings are read before cache use. Never show cached data on a fresh page without online permission.
+No RTDB requests. Shared plans and hire dates are edited manually by the owner in Sheets.
 Published version still uses Google Sheets until an explicitly approved migration.
 Oleg approved publishing this version on 27.11.2026. RawData_BFL remains intact.
 Future pushes require a new explicit request.
@@ -108,12 +110,12 @@ The 14-month miniature uses HTML bars and opens the existing month list.
 
 - **Day modal** (`openDayModal`) — conducted meetings + accepted sales on a specific day
 - **ZP modal** (`openZpModal`) — full salary breakdown + conversion detail tables (last 3 months of meetings/deals per manager)
-- **Settings panel** (`openSettings`) - owner-only, access list and monthly plan targets
+- **Settings panel** (`openSettings`) - read-only shared plans and a link to the owner-edited settings sheet
 
 ## Current status
 
 See HANDOFF.md. Automatic upload follows each verified local refresh.
-Local preview skips Firebase presence/settings writes.
+No Firebase presence or settings writes exist in the new version.
 Oleg accepted this copy and approved release on 27.11.2026. Verify all remote
 files and the actual Pages response after pushing; automatic uploads are separate.
 
@@ -121,12 +123,17 @@ Validation:
 
 ```bash
 node tests/test_pulse_source.js
-node tests/cockpit_snapshot.js
-node tests/test_unit_redesign.js
+node tests/test_google_sheets.js
+node tests/test_google_regression.js
+node tests/test_login_states.js
+node tests/test_login_data.js
+node tests/test_google_access_browser.js
 git diff --check
 ```
 
 Optionally set PULSE_FEED to the ignored output of b24-rawdata/legacy_export.py
 and PULSE_CSV to the actual Google CSV to reconcile every month.
+
+Fixed 27 November numeric tests need their matching historical input; do not rewrite their baselines to hide data drift. Google regression compares before/after on the same current feed and settings. Test data lives in ignored out/.
 
 Fixed-date payroll and activity tests use the accepted private controls in `out/cockpit/staff-controls.json`. Set `PULSE_STAFF_CONTROLS` to use another copy of the same fixture.

@@ -1,0 +1,7 @@
+// Public identifiers only. Fill the Picker key after the owner's console setup.
+// The Picker key does not read Sheets; every Sheets request uses a user OAuth token.
+window.PULSE_GOOGLE_CONFIG={
+  sheetId:'15jO2Z5AYdp-9qmd79XCVNQBIwvR3KZPxWVgJP5zV8-0',
+  dataSheet:'RawData_Pulse_B24',revisionSheet:'_Pulse_Revision',settingsSheet:'Настройки_Пульса',
+  projectNumber:'280252649380',pickerApiKey:'',ownerEmail:'o017ev@gmail.com'
+};
