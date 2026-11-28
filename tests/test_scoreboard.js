@@ -13,12 +13,23 @@ assert.equal(model.items[27].today,true);assert.equal(model.items[28].future,tru
 const series=json('monthSalesSeries(2026,11)');
 model.items.forEach((item,i)=>assert.equal(item.value,series.dailyDeals[i+1]||0));
 for(const width of [762,938,1418]){
- const svg=run('heartbeatSvg(heartbeatModel(),'+width+')');
- const peaks=[...svg.matchAll(/H[\d.]+L([\d.]+),[\d.]+L/g)].map(m=>Number(m[1]));
- assert.equal(peaks.length,28);peaks.forEach((x,i)=>assert.ok(Math.abs(x-(i+.5)*width/30)<1e-7));
- assert.match(svg,/pulse-future/);assert.match(svg,/план в день/);
+ const step=(width+3)/30,w=step-3;
+ const cells=Array.from({length:30},(_,i)=>({l:i*step,c:i*step+w/2,r:i*step+w,w}));
+ const g=json('heartbeatGeometry(heartbeatModel(),'+JSON.stringify(cells)+')');
+ assert.equal(g.peaks.length,28);g.peaks.forEach(([x],i)=>assert.ok(Math.abs(x-cells[i].c)<1e-7));
+ assert.equal(g.peaks[24][1],8,'The maximum peak is exactly 30 px above baseline 38');
+ assert.equal(g.tx,cells[27].c);assert.equal(g.planY,28);
 }
-assert.deepEqual(json('[dayColor(0,true,10),dayColor(3,true,10),dayColor(6,true,10),dayColor(9,true,10)]'),['#e24b4a','#ef9f27','#97c459','#5dcaa5']);
+assert.deepEqual(json('[dayColor(0,true),dayColor(1,true),dayColor(2,true),dayColor(4,true),dayColor(6,true),dayColor(9,false)]'),['#FF5A5A','#FF5A5A','#FFB547','#A8E07A','#4FE0B0','transparent']);
+let svg=element('heartbeat-area').children[0];
+assert.equal(svg.attrs.viewBox,'0 0 1440 46');
+assert.equal(svg.attrs.preserveAspectRatio,'none','Printing with CSS zoom must not add SVG side margins');
+let comet=svg.children.find(e=>e.attrs.class==='pulse-comet');
+assert.equal(comet.attrs.stroke,'#FF5A5A');assert.equal(comet.attrs['stroke-width'],2.6);assert.equal(comet.animation.options.duration,4000);
+assert.equal(comet.attrs['stroke-dasharray'],'120 1120');assert.equal(svg.children.find(e=>e.attrs.class==='pulse-motion-dot').children[0].attrs.dur,'4s');
+run("window.matchMedia=()=>({matches:true});renderHeartbeat();");
+assert.ok(!element('heartbeat-area').children[0].children.some(e=>e.attrs.class==='pulse-comet'||e.attrs.class==='pulse-motion-dot'));
+run('window.matchMedia=undefined;');
 run('activeDay=10;render();');assert.equal(element('board-live').hidden,true);assert.equal(element('board-deals').textContent,30);
 run('selectWholeMonth();');assert.equal(element('board-live').hidden,false);assert.equal(element('board-deals').textContent,100);
 run('activeMonths=new Set([10]);render();');assert.equal(element('board-live').hidden,true);assert.equal(element('board-time-label').textContent,'ВЫПОЛНЕНИЕ, %');assert.equal(element('board-result-label').textContent,'СР. ЧЕК');assert.equal(element('board-deals').textContent,129);
@@ -27,7 +38,9 @@ run('selectWholeYear();');assert.equal(json('heartbeatModel().items').length,12)
 run('activeYears=new Set([2025,2026]);render();');assert.equal(json('heartbeatModel().items').length,24);
 run(reset+'segmentFilters.managers.add("1774");render();');assert.equal(run('heartbeatModel().items.reduce((n,i)=>n+i.value,0)'),run('scoreboardState.totalDeals'));
 run(reset+'segmentFilters.products.add("ВКИ");render();');assert.equal(element('board-deals-plan').textContent,'нет плана');assert.equal(run('heartbeatModel().plan'),null);
-assert.match(html,/@media\(prefers-reduced-motion:reduce\)\{.heartbeat-intro .pulse-path,.pulse-today\{animation:none/);
+assert.match(html,/@media\(prefers-reduced-motion:reduce\)\{.pulse-today\{animation:none!important/);
+assert.equal((html.match(/function renderHeartbeat\(/g)||[]).length,1);assert.doesNotMatch(html,/id="heartbeat-caption"/);
+for(const cls of ['sb-row1','sb-row2','sb-primary'])assert.match(html,new RegExp('class="[^"]*'+cls));
 assert.equal((html.match(/id="day-btns"/g)||[]).length,1);assert.equal((html.match(/id="header-selection"/g)||[]).length,1);
 assert.doesNotMatch(html,/<input[^>]+id="id-search-input"/);assert.match(html,/function searchById/);
 console.log('Scoreboard: November controls, closed/current/day/month/year/multi-year/filter modes, shared daily totals, exact pulse grid, future days and reduced-motion rule passed');

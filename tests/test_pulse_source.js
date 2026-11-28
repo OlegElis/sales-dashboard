@@ -4,7 +4,7 @@ assert.equal((html.match(/id="segment-filters"/g)||[]).length,1);
 assert.ok(/<details class="cockpit-menu" id="filter-panel">[\s\S]*?<div class="segment-filters" id="segment-filters"/.test(html), "All filters share the header panel");
 assert.doesNotMatch(html,/vtab-portfolio|id="portfolio-section"|function renderPortfolio|function switchView/);
 class Element {
-  constructor(){this.style={};this.dataset={};this.children=[];this.value='';this.textContent='';this.innerHTML='';this.classList={add(){},remove(){},toggle(){},contains(){return false;}};}
+  constructor(){this.style={setProperty(k,v){this[k]=v;}};this.dataset={};this.children=[];this.value='';this.textContent='';this.innerHTML='';this.classList={add(){},remove(){},toggle(){},contains(){return false;}};}
   appendChild(el){this.children.push(el);return el;}
   showModal(){this.open=true;} close(){this.open=false;}
   addEventListener(){} setAttribute(){} removeAttribute(){}

@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Эталон шапки «Пульс» - Стадион вечером</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ===== ЭТАЛОН ШАПКИ. Копировать значения 1:1 ===== */
+body{margin:0;padding:10px 18px;background:#F5F4F0;font-family:Inter,sans-serif}
+
+/* 1. Фон «Стадион вечером»: точки табло + два прожектора + ночное небо */
+header.cockpit-header{
+  display:flex;flex-direction:column;gap:6px;
+  padding:10px 16px 10px;border-radius:14px;color:#fff;position:relative;overflow:hidden;
+  background:
+    radial-gradient(rgba(255,255,255,.07) 1px, transparent 1.6px) 0 0/7px 7px,
+    radial-gradient(ellipse 55% 150% at 10% -50%, rgba(170,200,255,.32), transparent 60%),
+    radial-gradient(ellipse 45% 150% at 90% -60%, rgba(170,200,255,.26), transparent 60%),
+    linear-gradient(180deg,#16263f 0%,#0d1828 100%);
+}
+
+/* 2. Строка 1: название + источник слева, кнопки справа */
+.sb-row1{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.sb-title-wrap{display:flex;align-items:center;gap:12px;min-width:0}
+.scoreboard-title{font-size:15px;font-weight:700;letter-spacing:.08em;color:#fff;white-space:nowrap}
+.sb-live{font-size:10px;font-weight:600;letter-spacing:.1em;color:#FFC2C2;border:1px solid #FF8A8A;border-radius:4px;padding:1px 6px}
+.sb-live i{font-style:normal;animation:sbBlink 1.4s infinite}
+.scoreboard-source{font-size:12px;color:#C9D6EA;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.cockpit-controls{display:flex;align-items:center;gap:8px}
+.sb-btn{height:38px;padding:0 14px;border-radius:10px;font:500 14px Inter,sans-serif;display:inline-flex;align-items:center;gap:8px;cursor:pointer;
+  background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.20);color:#fff}
+.sb-btn:hover{background:rgba(255,255,255,.18)}
+.sb-btn svg{width:18px;height:18px;color:#C9D6EA}
+.sb-btn.sb-chev::after{content:'';width:6px;height:6px;border-right:1.6px solid #C9D6EA;border-bottom:1.6px solid #C9D6EA;transform:rotate(45deg);margin:-3px 0 0 2px}
+.sb-btn.sb-primary{background:#F1EFE8;border-color:#F1EFE8;color:#1A1A18}
+.sb-btn.sb-primary svg{color:#1A1A18}
+.sb-sep{width:1px;height:24px;background:rgba(255,255,255,.22);margin:0 2px}
+
+/* 3. Строка 2: счёт слева, пульс + дни справа */
+.sb-row2{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 22px;align-items:end}
+.scoreboard-grid{display:grid;grid-template-columns:repeat(4,auto);gap:0 24px;padding-right:22px;border-right:1px solid rgba(255,255,255,.16);align-self:stretch;align-content:end;font-variant-numeric:tabular-nums}
+.sb-k{font-size:10px;font-weight:500;letter-spacing:.1em;color:#C9D6EA;text-transform:uppercase}
+.sb-v{font-size:28px;font-weight:700;line-height:1.1;color:#fff;white-space:nowrap;letter-spacing:-.01em}
+.sb-v span{font-size:15px;font-weight:500;color:#9FB2CC}
+.sb-v.met{color:#A8E07A}.sb-v.met span{color:#A8E07A}
+.sb-v.miss{color:#FFC46B}.sb-v.miss span{color:#FFC46B}
+.sb-sub{font-size:11px;color:#C9D6EA;white-space:nowrap}
+
+/* 4. Пульс */
+#heartbeat-area{position:relative;height:46px}
+#heartbeat-area svg{position:absolute;inset:0;width:100%;height:46px;overflow:visible}
+
+/* 5. Дни - заметные */
+.days-row{display:flex;align-items:center;gap:8px;margin-top:2px}
+#day-btns{flex:1;display:grid;grid-template-columns:repeat(30,minmax(0,1fr));gap:3px}
+.dbtn{height:34px;border-radius:7px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;
+  background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);border-top:3px solid var(--lvl,transparent)}
+.dbtn:hover{background:rgba(255,255,255,.22)}
+.dbtn-num{font-size:13px;font-weight:700;line-height:1;color:#fff}
+.dbtn-dow{font-size:10px;line-height:1;color:#C9D6EA}
+.dbtn-dow.weekend{color:#FF9C9C}
+.dbtn.today{background:#fff;border-color:#fff;border-top-color:var(--lvl)}
+.dbtn.today .dbtn-num{color:#0d1828}.dbtn.today .dbtn-dow{color:#4a5d78}
+.dbtn.active{outline:2px solid #7FE3FF;outline-offset:1px}
+.dbtn.future{opacity:.4;border-top-color:transparent}
+#whole-month{height:34px;padding:0 12px;border-radius:8px;font:500 12px Inter,sans-serif;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.20);color:#fff;cursor:pointer;white-space:nowrap}
+
+@keyframes sbBlink{0%,100%{opacity:1}50%{opacity:.25}}
+@media (prefers-reduced-motion: reduce){.sb-live i{animation:none}}
+</style>
+</head>
+<body>
+<header class="cockpit-header">
+  <div class="sb-row1">
+    <div class="sb-title-wrap">
+      <span class="scoreboard-title">ПУЛЬС · ОТДЕЛ ПРОДАЖ</span>
+      <span class="sb-live"><i>●</i> LIVE</span>
+      <span class="scoreboard-source">ГК ОПОРА · БФЛ · рук. Кривчикова М.И. · срез 27.11.2026, 16:56 НСК</span>
+    </div>
+    <nav class="cockpit-controls">
+      <button class="sb-btn sb-chev">2026</button>
+      <button class="sb-btn sb-chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M16 3v4M8 3v4M4 11h16"/></svg>Ноябрь 2026</button>
+      <button class="sb-btn sb-chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v2.2a2 2 0 0 1-.6 1.4L15 12v7l-6 2v-8.5L4.5 7.6A2 2 0 0 1 4 6.2z"/></svg>Фильтры (0)</button>
+      <span class="sb-sep"></span>
+      <button class="sb-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 17v.01"/><path d="M12 13.5a2 2 0 1 0-1.9-2.6"/></svg>Справка</button>
+      <button class="sb-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 17h2a2 2 0 0 0 2-2v-4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h2"/><path d="M17 9V5a2 2 0 0 0-2-2H9a2 2 0 0 0-2 2v4"/><rect x="7" y="13" width="10" height="8" rx="2"/></svg>Печать</button>
+      <button class="sb-btn sb-primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 4.3c.4-1.8 2.9-1.8 3.4 0a1.7 1.7 0 0 0 2.6 1.1c1.5-.9 3.3.8 2.4 2.4a1.7 1.7 0 0 0 1 2.6c1.8.4 1.8 2.9 0 3.4a1.7 1.7 0 0 0-1 2.6c.9 1.5-.8 3.3-2.4 2.4a1.7 1.7 0 0 0-2.6 1c-.4 1.8-2.9 1.8-3.4 0a1.7 1.7 0 0 0-2.6-1c-1.5.9-3.3-.8-2.4-2.4a1.7 1.7 0 0 0-1-2.6c-1.8-.4-1.8-2.9 0-3.4a1.7 1.7 0 0 0 1-2.6c-.9-1.5.8-3.3 2.4-2.4c1 .6 2.3.1 2.6-1.1z"/><circle cx="12" cy="12" r="3"/></svg>Настройки</button>
+    </nav>
+  </div>
+  <div class="sb-row2">
+    <div class="scoreboard-grid">
+      <div><div class="sb-k">Сделки</div><div class="sb-v">100<span> : 100</span></div></div>
+      <div><div class="sb-k">Сумма, млн</div><div class="sb-v">22,6<span> : 22,5</span></div></div>
+      <div><div class="sb-k">До финиша</div><div class="sb-v">2<span> дн.</span></div></div>
+      <div><div class="sb-k">Прогноз</div><div class="sb-v met">107<span> (+7)</span></div><div class="sb-sub">≈ 24,2 млн · темп 3,6 / день</div></div>
+    </div>
+    <div id="heartbeat-calendar">
+      <div id="heartbeat-area"><svg aria-hidden="true"></svg></div>
+      <div class="days-row">
+        <div id="day-btns"></div>
+        <button id="whole-month">Весь месяц</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<script>
+/* ===== Данные-пример (в дашборде брать из существующих расчётов) ===== */
+const DAYS_IN_MONTH = 30, TODAY = 28, FIRST_DOW = 0;           // 1 ноября 2026 - воскресенье
+const DEALS = [2,3,2,2,2,6,1,4,2,6,5,4,6,3,2,3,5,9,6,4,2,0,2,2,10,4,3]; // по дням до сегодня
+const PLAN_PER_DAY = 100 / DAYS_IN_MONTH;
+const DOW = ['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
+
+/* Цвет уровня дня - те же пороги, что у dayColor */
+function levelColor(n){ return n>=6?'#4FE0B0':n>=4?'#A8E07A':n>=2?'#FFB547':'#FF5A5A'; }
+
+/* ===== Дни ===== */
+const box = document.getElementById('day-btns');
+for(let d=1; d<=DAYS_IN_MONTH; d++){
+  const dow = DOW[(FIRST_DOW + d - 1) % 7], we = dow==='Сб'||dow==='Вс';
+  const n = DEALS[d-1], future = d > TODAY;
+  const el = document.createElement('div');
+  el.className = 'dbtn' + (d===TODAY?' today':'') + (future?' future':'');
+  if(n!==undefined) el.style.setProperty('--lvl', levelColor(n));
+  el.title = future ? d+' ноября' : d+' ноября: '+(n??0)+' сд.';
+  el.innerHTML = '<span class="dbtn-num">'+d+'</span><span class="dbtn-dow'+(we?' weekend':'')+'">'+dow+'</span>';
+  box.appendChild(el);
+}
+
+/* ===== Пульс с бегущим красным импульсом ===== */
+function renderHeartbeat(){
+  const area = document.getElementById('heartbeat-area'), svg = area.querySelector('svg');
+  const ar = area.getBoundingClientRect(), W = ar.width, H = 46, BASE = 38, MAXH = 30;
+  svg.setAttribute('viewBox','0 0 '+W+' '+H); svg.innerHTML = '';
+  const cells = [...document.querySelectorAll('#day-btns .dbtn')];
+  const maxN = Math.max(...DEALS, 1), k = MAXH / maxN;
+  const X = i => { const r = cells[i].getBoundingClientRect(); return { l:r.left-ar.left, c:r.left-ar.left+r.width/2, r:r.right-ar.left, w:r.width }; };
+  let d = 'M'+X(0).l+' '+BASE, lastX = X(0).l; const labels = [];
+  DEALS.forEach((n,i)=>{ const x = X(i), h = n*k;
+    d += ' L'+(x.c-x.w*.22)+' '+BASE+' L'+(x.c-x.w*.07)+' '+(BASE-h)+' L'+(x.c+x.w*.08)+' '+(BASE+h*.22)+' L'+(x.c+x.w*.22)+' '+BASE+' L'+x.r+' '+BASE;
+    lastX = x.r;
+    if(n >= PLAN_PER_DAY*2) labels.push([x.c, BASE-h-3, n]);
+    if(n === 0) labels.push([x.c, BASE+9, 0]);
+  });
+  const tx = X(TODAY-1).c, endX = X(cells.length-1).r, NS = 'http://www.w3.org/2000/svg';
+  const add = (tag, attrs, style) => { const e = document.createElementNS(NS, tag); for(const a in attrs) e.setAttribute(a, attrs[a]); if(style) Object.assign(e.style, style); svg.appendChild(e); return e; };
+  // линия дневного плана
+  const gy = BASE - PLAN_PER_DAY*k;
+  add('line', {x1:0, x2:endX, y1:gy, y2:gy, stroke:'rgba(255,255,255,.18)', 'stroke-dasharray':'2 4'});
+  add('text', {x:endX, y:gy-3, 'text-anchor':'end', 'font-size':10, fill:'#C9D6EA'}).textContent = 'план в день';
+  // будущее - пунктир
+  add('path', {d:'M'+lastX+' '+BASE+' L'+endX+' '+BASE, stroke:'rgba(255,255,255,.25)', 'stroke-dasharray':'3 3'});
+  // основная линия (приглушённая)
+  const line = add('path', {id:'pulse-line', d: d+' L'+tx+' '+BASE, fill:'none', stroke:'#FF8A8A', 'stroke-width':1.6, 'stroke-linejoin':'round', opacity:.55});
+  // подписи
+  labels.forEach(([x,y,n]) => add('text', {x, y, 'text-anchor':'middle', 'font-size':10, 'font-weight':600, fill:'#fff'}).textContent = n);
+  // точка «сегодня»
+  add('circle', {cx:tx, cy:BASE, r:4, fill:'#FF5A5A'}, {animation:'sbBlink 1.4s infinite'});
+  // бегущий импульс
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const len = line.getTotalLength(), SEG = 120, DUR = 4000;
+  const comet = add('path', {d: line.getAttribute('d'), fill:'none', stroke:'#FF5A5A', 'stroke-width':2.6, 'stroke-linecap':'round', 'stroke-linejoin':'round', 'stroke-dasharray': SEG+' '+(len+SEG)},
+                    {filter:'drop-shadow(0 0 3px #FF6B6B) drop-shadow(0 0 7px #E24B4A)'});
+  comet.animate([{strokeDashoffset: SEG}, {strokeDashoffset: SEG-len}], {duration: DUR, iterations: Infinity, easing: 'linear'});
+  const dot = add('circle', {r:3.2, fill:'#fff'}, {filter:'drop-shadow(0 0 4px #FF6B6B) drop-shadow(0 0 8px #E24B4A)'});
+  const mo = document.createElementNS(NS,'animateMotion'); mo.setAttribute('dur', DUR/1000+'s'); mo.setAttribute('repeatCount','indefinite'); mo.setAttribute('calcMode','paced');
+  const mp = document.createElementNS(NS,'mpath'); mp.setAttribute('href','#pulse-line'); mo.appendChild(mp); dot.appendChild(mo);
+}
+renderHeartbeat();
+addEventListener('resize', renderHeartbeat);
+</script>
+</body>
+</html>

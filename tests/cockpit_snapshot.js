@@ -3,7 +3,7 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const file=process.env.PULSE_FEED||'out/legacy-pulse-feed.json';
 const html=fs.readFileSync('dashboard.html','utf8'),feed=JSON.parse(fs.readFileSync(file,'utf8'));
 class Element{
-  constructor(){this.style={};this.dataset={};this.children=[];this.value='';this.textContent='';this.attrs={};this.classList={add(){},remove(){},toggle(){},contains(){return false;}};}
+  constructor(){this.style={setProperty(k,v){this[k]=v;}};this.dataset={};this.children=[];this.value='';this.textContent='';this.attrs={};this.classList={add(){},remove(){},toggle(){},contains(){return false;}};}
   set innerHTML(v){this._html=v;this.children=[];} get innerHTML(){return this._html||'';}
   appendChild(v){this.children.push(v);return v;} append(...v){v.forEach(x=>this.appendChild(x));}
   replaceChildren(...v){this.children=[];this.append(...v);}
