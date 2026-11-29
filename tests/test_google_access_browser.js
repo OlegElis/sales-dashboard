@@ -43,6 +43,9 @@ const authMock=`(()=>{
    const req=route.request(),url=new URL(req.url());requests.push(req.method());count++;
    assert.equal(req.method(),'GET');assert.equal(req.headers().authorization,'Bearer test-token');assert.ok(!url.searchParams.has('key'));
    if(denied||onceDenied||unauthorized){onceDenied=false;return route.fulfill({status:unauthorized?401:403,contentType:'application/json',body:JSON.stringify({error:{status:'PERMISSION_DENIED'}})});}
+   if(!url.pathname.endsWith('/values:batchGet')){
+     return route.fulfill({json:{sheets:['_Pulse_Revision','Настройки_Пульса','RawData_Pulse_B24'].map(title=>({properties:{title}}))}});
+   }
    const ranges=url.searchParams.getAll('ranges');let values;
    if(ranges[0].includes('_Pulse_Revision'))values=[{values:meta},{values:settings}];
    else{const [,start,end]=ranges[0].match(/!A(\d+):AG(\d+)/);active++;maxActive=Math.max(maxActive,active);await new Promise(r=>setTimeout(r,30));active--;values=[{values:matrix.slice(+start-1,+end)}];}
@@ -61,14 +64,18 @@ const authMock=`(()=>{
   assert.equal(count,0);assert.equal(await page.evaluate(()=>allRows.length),0);assert.equal(await cacheCount(),0);
   await page.keyboard.press('Tab');assert.equal(await page.evaluate(()=>document.activeElement.id),'login-btn');
   await page.screenshot({path:'out/google-access/login-desktop.png'});
-  await login();console.log('Browser: report loaded');assert.equal(count,9);assert.equal(maxActive,4);assert.equal(await cacheCount(),1);
+  await login();console.log('Browser: report loaded');assert.equal(count,11);assert.equal(maxActive,4);assert.equal(await cacheCount(),1);
   assert.deepEqual(await page.evaluate(()=>testAuth.scopes),[S.SCOPE]);assert.equal(await visible('#google-session-banner'),false);
   const first=await totals();assert.equal(first.deals,expected.deals);assert.equal(first.sum,expected.sum);
   await page.evaluate(()=>openSettings());
   assert.equal(await page.locator('#s-save-btn').count(),0); // No legacy write button id.
-  assert.equal(await page.locator('#settings-panel input:not(:disabled)').count(),0);
-  await page.evaluate(()=>closeSettings());
-  const beforeCache=count;await page.evaluate(()=>init(true));assert.equal(count,beforeCache+1);assert.deepEqual(await totals(),first);
+  assert.equal(await page.locator('#salary-settings').isVisible(),false);
+  assert.equal(await page.locator('#plans-button').isVisible(),false);
+  await page.getByRole('button',{name:'Открыть планы'}).click();
+  assert.equal(await page.locator('#plans-dialog').isVisible(),true);
+  assert.equal(await page.locator('#plans-save').isVisible(),false);
+  await page.keyboard.press('Escape');
+  const beforeCache=count;await page.evaluate(()=>init(true));assert.equal(count,beforeCache+2);assert.deepEqual(await totals(),first);
   await page.clock.setSystemTime(new Date('2026-11-28T13:01:00+07:00'));
   const beforeFocus=count;await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
   await page.waitForFunction(()=>!document.getElementById('google-session-banner').hidden);

@@ -1,0 +1,44 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs');
+const {dashboard}=require('./dashboard_fixture');
+const app=dashboard(fs.readFileSync('dashboard.html','utf8'),'2026-11-29T12:18:11+07:00');
+const {run,element:el,json}=app;
+const owner={ready:true,admin:true,version:2,mode:'google'};
+function button(dataset){return el('plans-dialog').emit('click',{target:{closest:()=>({dataset})}});}
+function action(action){return button({action});}
+const detail=el('plans-detail');
+detail.querySelector=selector=>selector==='[aria-invalid="true"]'?null:{};
+run('installPlans();receiveSharedSettings('+fs.readFileSync('out/google-access/settings-source.json','utf8')+');activeYear=2026;activeMonths=new Set([11]);selectedMops=new Set(allMops);');
+run('window.PulseAccess='+JSON.stringify(owner)+';openPlans()');
+assert.equal(el('plans-save').hidden,false);
+assert.match(detail.innerHTML,/Архивный план/);
+(async()=>{
+  await action('activate');assert.match(detail.innerHTML,/Поровну/);
+  run(`const draft=editMonth();draft.department.products.БФЛ={total:17,separate:17,check:200};draft.department.collection=105;planMark();
+       const manager=planRoster(planEditor.key,draft).find(name=>!NO_ZP_MOPS.has(name));renderPlanEditor();`);
+  await action('equal');assert.equal(run('PulsePlans.department(draft,planRoster(planEditor.key,draft)).deals'),17);
+  await button({person:run('manager')});assert.match(detail.innerHTML,/Убрать/);
+  await button({mode:'managers'});assert.match(detail.innerHTML,/Сделать личный план/);
+  await action('personal');assert.match(detail.innerHTML,/Вернуть к шаблону/);
+  await action('personal');assert.equal(run('PulsePlans.personal(draft,manager)===draft.template'),true);
+  run('prompt=()=>"Новый Менеджер";');
+  await action('add-person');assert.equal(run('planRoster(planEditor.key,draft).includes("Новый Менеджер")'),true);
+  await action('forward');el('plans-through').value='2027-01';await action('copy-through');
+  assert.deepEqual(json("Array.from(planEditor.dirty).sort()"),['2026-11','2026-12','2027-01']);
+  assert.equal(run("editMonth('2027-01')!==draft"),true);
+  await button({shift:'1'});await action('copy-previous');
+  assert.equal(run("editMonth('2026-12').mode"),'managers');
+  run(`window.PulseAccess.saveConfig=async()=>{const e=Error('Google отказал в записи. Введённые значения остались в окне.');e.code='write-denied';throw e;};`);
+  await el('plans-save').emit('click');assert.match(el('plans-error').textContent,/отказал.*остались/);assert.equal(run('planEditor.dirty.size'),3);
+  assert.equal(run("editMonth('2026-11').department.products.БФЛ.total"),17);
+  assert.equal(el('plans-save').disabled,false);
+  run("window.PulseAccess.saveConfig=async(title,base,next)=>{if(title!=='Планы')throw Error('Sheet');return next;}");
+  await el('plans-save').emit('click');assert.equal(el('plans-status').textContent,'Сохранено');assert.equal(run('planEditor.dirty.size'),0);
+  assert.equal(run("salesMonths['2027-01'].department.products.БФЛ.total"),17);
+  run('window.PulseAccess.admin=false;openPlans();');
+  assert.equal(el('plans-save').hidden,true);assert.equal(el('plans-footer-actions').hidden,true);assert.equal(el('plans-modes').hidden,true);
+  assert.equal(el('plans-add-person').hidden,true);assert.match(detail.innerHTML,/<input[^>]+disabled/);
+  const old=el('plans-status').textContent;await button({mode:'department'});assert.equal(el('plans-status').textContent,old);
+  run('openSettings()');assert.equal(el('salary-settings').hidden,true);
+  console.log('Editor: owner and reader controls, allocation, mode switch, personal/template, copying, write failure retains draft and successful retry verified');
+})().catch(e=>{console.error(e);process.exitCode=1;});
