@@ -34,7 +34,7 @@
     notice();document.body.classList.add('auth-locked');
     document.querySelectorAll('body > :not(#login-screen):not(script)').forEach(node=>{node.inert=true;});
     el('login-screen').style.display='flex';el('login-screen').classList.remove('login-leaving');
-    el('settings-button').hidden=true;text('auth-account','');showLoginState(view,message);
+    el('settings-button').hidden=true;el('plans-button').hidden=true;text('auth-account','');showLoginState(view,message);
     settingsSync.ready=false;settingsSync.connected=false;
     if(typeof clearProtectedView==='function')clearProtectedView();
   }
@@ -61,14 +61,19 @@
   }
   function acceptSettings(value){
     const signature=JSON.stringify(value);settingsSync.connected=true;
-    if(signature!==settingsSignature){settingsSignature=signature;receiveSharedSettings({...value,productPlans:productPlansForFirebase(value.productPlans)});}
+    if(signature===settingsSignature)return;
+    try{receiveSharedSettings({...value,productPlans:productPlansForFirebase(value.productPlans)});}
+    catch(error){throw new PulseSheets.SheetsError('settings',error.message);}
+    settingsSignature=signature;
   }
   async function grant(value){
-    const first=!state.ready;feed=value;state.revision=value.revision;state.ready=true;state.admin=state.user.email?.toLowerCase()===config.ownerEmail;
+    acceptSettings(value.settings);
+    const first=!state.ready;feed=value;state.revision=value.revision;state.ready=true;state.admin=state.user.emailVerified&&state.user.email?.toLowerCase()===config.ownerEmail;
     if(first)state.version++;
-    text('auth-account',state.user.email);el('settings-button').hidden=false;
-    el('auth-logout').title='Выйти: '+state.user.email;notice();acceptSettings(value.settings);
+    text('auth-account',state.user.email);el('settings-button').hidden=false;el('plans-button').hidden=!state.admin;
+    el('auth-logout').title='Выйти: '+state.user.email;notice();
     document.body.classList.remove('auth-locked');document.querySelectorAll('body > :not(#login-screen):not(script)').forEach(node=>{node.inert=false;});
+    el('settings-panel').inert=!el('settings-panel').classList.contains('open');
     await init(!first);if(!state.ready)return;
     const version=state.version,screen=el('login-screen');screen.classList.add('login-leaving');
     const finish=()=>{if(state.ready&&version===state.version){screen.style.display='none';screen.classList.remove('login-leaving');}};
@@ -123,9 +128,10 @@
     finally{busy=false;el('google-resume').disabled=false;showLoginState(el('login-screen').dataset.state,el('login-error').textContent||'');}
   }
   state.saveConfig=async(title,base,next)=>{
-    if(!state.ready||!state.admin||state.user?.email?.toLowerCase()!==config.ownerEmail)throw Error('Для записи войдите как владелец таблицы.');
+    if(!planStore||!state.ready||!state.admin||!state.user?.emailVerified||state.user.email?.toLowerCase()!==config.ownerEmail)throw Error('Для записи войдите как владелец таблицы.');
     return planStore.save(title,base,next,name=>root.confirm('Разрешить Пульсу записать настройки в лист «'+name+'»? Перед первой записью рядом будет создана датированная копия.'));
   };
+  state.resume=signIn;
   state.checkToken=()=>state.mode==='preview'||!!reader?.checkToken();
   state.readSnapshot=async()=>{
     if(!state.ready)throw new PulseSheets.SheetsError('denied','Сначала войдите через Google.');
@@ -153,7 +159,7 @@
       canSignIn=true;showLoginState();el('login-btn').querySelector('img').hidden=true;text('login-hint','Локальный просмотр. Это не проверка Google-входа.');
       el('login-btn').onclick=async()=>{
         try{const response=await fetch('out/google-access/settings-source.json',{cache:'no-store'});if(response.ok)receiveSharedSettings(await response.json());}catch{}
-        loadSettings();state.ready=true;state.admin=true;state.user={uid:'preview',email:'Локальный просмотр'};state.version++;text('auth-account','Локальный просмотр');el('settings-button').hidden=false;document.body.classList.remove('auth-locked');document.querySelectorAll('body > :not(#login-screen):not(script)').forEach(n=>{n.inert=false;});el('login-screen').style.display='none';await init();};return;
+        loadSettings();state.ready=true;state.admin=true;state.user={uid:'preview',email:'Локальный просмотр'};state.version++;text('auth-account','Локальный просмотр');el('settings-button').hidden=false;el('plans-button').hidden=false;document.body.classList.remove('auth-locked');document.querySelectorAll('body > :not(#login-screen):not(script)').forEach(n=>{n.inert=false;});el('settings-panel').inert=true;el('login-screen').style.display='none';await init();};return;
     }
     try{
       if(!root.firebase?.auth||!root.PULSE_FIREBASE_CONFIG||!root.PulseSheets||!config)throw Error('Configuration missing');

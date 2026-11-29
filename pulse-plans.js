@@ -27,6 +27,7 @@
     }
     demand(p.collection===null||count(p.collection),'Сбор задаётся в целых тысячах рублей.');
     for(const key of ['conv1','conv24'])demand(p[key]===null||Number.isFinite(p[key])&&p[key]>=0&&p[key]<=100,'Конверсия должна быть от 0 до 100%.');
+    sum(p);
     return p;
   }
   function sum(p){
@@ -49,11 +50,13 @@
       }
     }
     for(const [n,r] of Object.entries(out.products))r.check=r.separate?turnover[n]/r.separate/1000:0;
-    out.collection=plans.length&&plans.every(p=>p.collection!==null)?plans.reduce((a,p)=>a+p.collection,0):null;
+    const withCollection=plans.filter(p=>p.collection!==null);
+    out.collection=withCollection.length?withCollection.reduce((a,p)=>a+p.collection,0):null;
     for(const k of ['conv1','conv24']){
-      if(!plans.length||plans.some(p=>p[k]===null))continue;
-      const weights=plans.map(p=>sum(p).deals),total=weights.reduce((a,b)=>a+b,0);
-      out[k]=plans.reduce((a,p,i)=>a+p[k]*(total?weights[i]:1),0)/(total||plans.length);
+      const withTarget=plans.filter(p=>p[k]!==null);
+      if(!withTarget.length)continue;
+      const weights=withTarget.map(p=>sum(p).deals),total=weights.reduce((a,b)=>a+b,0);
+      out[k]=withTarget.reduce((a,p,i)=>a+p[k]*(total?weights[i]:1),0)/(total||withTarget.length);
     }
     return out;
   }
@@ -73,6 +76,16 @@
     for(let i=0;i<rest;i++)shares[order[i]]++;
     return shares;
   }
+  function apportionWithin(n,weights,capacities){
+    const shares=capacities.map(()=>0);
+    while(n>0){
+      const available=capacities.map((_,i)=>i).filter(i=>shares[i]<capacities[i]);
+      demand(available.length,'Не хватает места для отдельных договоров.');
+      const parts=apportion(n,available.map(i=>weights[i]));
+      available.forEach((i,j)=>{const value=Math.min(parts[j],capacities[i]-shares[i]);shares[i]+=value;n-=value;});
+    }
+    return shares;
+  }
   function allocate(m,names,weight=()=>1,remainder=false){
     const included=names.filter(n=>participates(m,n)),chosen=included.filter(n=>!remainder||!m.members[n]?.allocated);
     demand(chosen.length,'Нет менеджеров для раскладки.');
@@ -82,8 +95,9 @@
     for(const [n,r] of Object.entries(m.department.products)){
       const prior=used.products[n]||line(),alone=r.separate-prior.separate,inside=r.total-r.separate-prior.total+prior.separate;
       demand(alone>=0&&inside>=0,'Распределено больше плана по товару «'+n+'». Исправьте личные планы.');
-      const separate=apportion(alone,chosen.map(name=>weight(name,n,'separate'))),embedded=apportion(inside,chosen.map(name=>weight(name,n,'embedded')));
-      drafts.forEach((p,i)=>{p.products[n]={total:separate[i]+embedded[i],separate:separate[i],check:r.check};});
+      const totals=apportion(alone+inside,chosen.map(name=>weight(name,n,'total')));
+      const separate=alone===alone+inside?totals:apportionWithin(alone,chosen.map(name=>weight(name,n,'separate')),totals);
+      drafts.forEach((p,i)=>{p.products[n]={total:totals[i],separate:separate[i],check:r.check};});
     }
     if(m.department.collection!==null){
       const left=m.department.collection-retained.reduce((a,p)=>a+(p.collection??0),0);

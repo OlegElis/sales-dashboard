@@ -25,7 +25,6 @@
   function same(a,b){return signature(a)===signature(b);}
   function stale(){throw Error('Лист изменился после открытия. Черновик сохранён в окне. Откройте свежие значения и сверьте изменения.');}
   function value(v){return {userEnteredValue:typeof v==='number'?{numberValue:v}:{stringValue:v}};}
-  const activeRows=(title,settings)=>title===SALES?settings?.plansGrid||[]:settings?.salaryGrid||[];
   function attach(reader,Sheets){
     const url='https://sheets.googleapis.com/v4/spreadsheets/'+encodeURIComponent(reader.config.sheetId);
     function owner(){
@@ -33,39 +32,51 @@
     }
     async function request(path,method,body,epoch,write=false){
       reader.valid(epoch);if(!reader.checkToken())throw new Sheets.SheetsError('expired','Сессия Google истекла. Нажмите «Продолжить работу».');
-      await reader.reserve(epoch);reader.valid(epoch);if(write)owner();
+      await reader.reserve(epoch);reader.valid(epoch);
+      if(!reader.checkToken())throw new Sheets.SheetsError('expired','Сессия Google истекла. Нажмите «Продолжить работу».');
+      if(write)owner();
       const control=new AbortController();reader.controllers.add(control);const timer=setTimeout(()=>control.abort(),30000);
       try{
         const response=await reader.fetch(url+path,{method,credentials:'omit',cache:'no-store',signal:control.signal,
           headers:{Authorization:'Bearer '+reader.token,...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});
         reader.valid(epoch);
         if(response.status===401){reader.token='';reader.onExpired();throw new Sheets.SheetsError('expired','Сессия истекла. Продолжите работу через Google.');}
-        if(response.status===403||response.status===404)throw new Sheets.SheetsError(write?'write-denied':'denied',write?'Google отказал в записи. Проверьте доступ владельца. Введённые значения остались в окне.':'Нет доступа к таблице.');
-        if(!response.ok)throw new Sheets.SheetsError(write?'write-failed':'network',write?'Google не подтвердил запись. Проверьте соединение и повторите сохранение.':'Google не подтвердил чтение настроек.');
+        if(response.status===403||response.status===404){
+          if(write)throw new Sheets.SheetsError('write-denied','Google отказал в записи. Проверьте доступ владельца. Введённые значения остались в окне.');
+          const e=await response.json(),reasons=JSON.stringify([e.error?.details,e.error?.errors]);
+          if(/SERVICE_DISABLED|accessNotConfigured|API_KEY_SERVICE_BLOCKED/.test(reasons))throw new Sheets.SheetsError('setup','В проекте Google не включён нужный API.');
+          if(/ACCESS_TOKEN_SCOPE_INSUFFICIENT|insufficientPermissions/.test(reasons))throw new Sheets.SheetsError('scope','Разрешение на таблицу не предоставлено. Повторите вход.');
+          throw new Sheets.SheetsError('denied','Нет доступа к таблице.');
+        }
+        if(!response.ok)throw new Sheets.SheetsError(write?'write-failed':'network',write?'Google не подтвердил запись. Проверьте, не изменился ли лист, и повторите сохранение.':'Google не подтвердил чтение настроек.');
         const result=await response.json();reader.valid(epoch);return result;
       }catch(e){reader.valid(epoch);if(e instanceof Sheets.SheetsError)throw e;throw new Sheets.SheetsError('network','Нет ответа Google. Повторите после восстановления связи.');}
       finally{clearTimeout(timer);reader.controllers.delete(control);}
     }
-    // A lookup with no matching sheet is optional. The two mandatory A1 ranges still prove online access.
+    const range=title=>"'"+title+"'!A:D";
+    async function list(epoch,write=false){
+      const fields=write?'sheets(properties(sheetId,title,index),developerMetadata(metadataId,metadataKey,metadataValue))':'sheets(properties(title))';
+      const book=await request('?fields='+encodeURIComponent(fields),'GET',null,epoch);
+      return book.sheets||[];
+    }
+    // Discover optional sheets by exact title, including ones prepared by the owner in Sheets.
     reader.readControls=async function(epoch){
-      const c=reader.config,ranges=[`'${c.revisionSheet}'!A1:G2`,`'${c.settingsSheet}'!A1:D2000`];
-      const result=await request('/values:batchGetByDataFilter','POST',{valueRenderOption:'UNFORMATTED_VALUE',dataFilters:[
-        ...ranges.map(a1Range=>({a1Range})),{developerMetadataLookup:{metadataKey:MARK,locationType:'SHEET',visibility:'DOCUMENT'}}]},epoch);
-      const byTitle=new Map();
-      for(const v of result.valueRanges||[]){
-        const cell=v.valueRange||{},title=String(cell.range||'').split('!')[0].replace(/^'|'$/g,'').replace(/''/g,"'");
-        if([c.revisionSheet,c.settingsSheet,SALES,PAY].includes(title))byTitle.set(title,cell.values||[]);
-      }
-      const settings=Sheets.parseSettings(byTitle.get(c.settingsSheet));
-      settings.plansGrid=records(byTitle.get(SALES));settings.salaryGrid=records(byTitle.get(PAY));
-      return {meta:Sheets.parseMeta(byTitle.get(c.revisionSheet),c.dataSheet),settings};
+      const c=reader.config,sheets=await list(epoch);
+      const titles=[SALES,PAY].filter(title=>sheets.some(s=>s.properties.title===title));
+      const [meta,old,...values]=await reader.batch([`'${c.revisionSheet}'!A1:G2`,`'${c.settingsSheet}'!A1:D2000`,...titles.map(range)],epoch);
+      const settings=Sheets.parseSettings(old);
+      settings.plansGrid=records(values[titles.indexOf(SALES)]);
+      settings.salaryGrid=records(values[titles.indexOf(PAY)]);
+      return {meta:Sheets.parseMeta(meta,c.dataSheet),settings};
     };
     async function save(title,base,next,confirmFirst){
       target(title);owner();checkRows(base);checkRows(next);
       const epoch=reader.epoch;
-      const info=await request('?fields=sheets(properties(sheetId,title,index),developerMetadata(metadataId,metadataKey,metadataValue))','GET',null,epoch);
-      const sheets=info.sheets||[],tab=sheets.find(x=>x.properties.title===title);
-      const grid=tab?(await reader.batch([`'${title}'!A:D`],epoch))[0]:[];
+      const sheets=await list(epoch,true),tab=sheets.find(x=>x.properties.title===title);
+      if(tab&&(!Number.isInteger(tab.properties.sheetId)||sheets.filter(s=>s.properties.sheetId===tab.properties.sheetId).length!==1)){
+        throw Error('Не удалось однозначно определить лист для записи.');
+      }
+      const grid=tab?(await reader.batch([range(title)],epoch))[0]:[];
       const previous=records(grid);
       const markers=tab?.developerMetadata||[],managed=markers.some(m=>m.metadataKey===MARK&&m.metadataValue===title);
       if(managed&&same(previous,next))return next;
@@ -79,7 +90,8 @@
         const date=new Intl.DateTimeFormat('ru-RU',{timeZone:'Asia/Novosibirsk',day:'2-digit',month:'2-digit',year:'numeric'}).format(new Date());
         const baseName=title+'_до_'+date;let backup=baseName,i=2;
         while(sheets.some(s=>s.properties.title===backup))backup=baseName+'_'+i++;
-        requests.push({duplicateSheet:{sourceSheetId:sheetId,newSheetId:newId(),newSheetName:backup,insertSheetIndex:(tab?.properties.index??sheets.length)+1}});
+        const index=tab?.properties.index??sheets.length;
+        requests.push({duplicateSheet:{sourceSheetId:sheetId,newSheetId:newId(),newSheetName:backup,...(index<sheets.length-1?{insertSheetIndex:index+1}:{})}});
       }
       const generation=Math.max(0,...markers.filter(m=>m.metadataKey===VERSION).map(m=>Number(m.metadataValue)||0))+1;
       // The same expected version produces the same unique metadata ID. A concurrent save fails atomically.
@@ -100,11 +112,11 @@
       }
       if(newRows.length)requests.push({appendCells:{sheetId,rows:newRows,fields:'userEnteredValue'}});
       await request(':batchUpdate','POST',{requests},epoch,true);
-      const verified=records((await reader.batch([`'${title}'!A:D`],epoch))[0]);
+      const verified=records((await reader.batch([range(title)],epoch))[0]);
       if(!same(verified,next))throw Error('Google вернул другие значения при проверке. Введённые значения остались в окне.');
       return verified;
     }
     return {save};
   }
-  return {SALES,PAY,HEADER,MARK,VERSION,records,checkRows,same,activeRows,attach};
+  return {SALES,PAY,HEADER,MARK,VERSION,records,checkRows,same,attach};
 });

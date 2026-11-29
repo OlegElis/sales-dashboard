@@ -2,13 +2,21 @@
 'use strict';
 const planEditor={key:'',name:'Отдел',drafts:{},base:[],dirty:new Set(),saving:false};
 const planEl=id=>document.getElementById(id);
+let rosterRows,rosterByMonth=new Map();
 function planRoster(key,m){
-  const names=new Set(Object.keys(m?.members||{})),since=relativeMonth(key,-3);
-  for(const r of allRows){
-    if(!isStatRow(r))continue;
-    const date=parseDate(r[isPaidRow(r)?COL.datePaid:COL.dateCreated]);
-    if(date){const k=monthKey(date.getFullYear(),date.getMonth()+1);if(k>=since&&k<=key)names.add(r[COL.responsible]);}
+  if(rosterRows!==allRows){
+    rosterRows=allRows;rosterByMonth=new Map();
+    for(const row of allRows){
+      if(!isStatRow(row))continue;
+      const date=parseDate(row[isPaidRow(row)?COL.datePaid:COL.dateCreated]);
+      if(!date)continue;
+      const month=monthKey(date.getFullYear(),date.getMonth()+1);
+      if(!rosterByMonth.has(month))rosterByMonth.set(month,new Set());
+      rosterByMonth.get(month).add(row[COL.responsible]);
+    }
   }
+  const names=new Set(Object.keys(m?.members||{}));
+  for(let offset=0;offset<=3;offset++)for(const name of rosterByMonth.get(relativeMonth(key,-offset))||[])names.add(name);
   return [...names].filter(n=>n&&!isTechMop(n)&&n!=='Не указан').sort((a,b)=>a.localeCompare(b,'ru'));
 }
 function salesByProduct(rows){
@@ -23,14 +31,15 @@ function historyWeights(key,count){
   const from=relativeMonth(key,-count),to=relativeMonth(key,-1),groups=new Map();
   for(const r of allRows){
     if(!isPaidRow(r)||isTechMop(r[COL.responsible]))continue;
-    const d=parseDate(r[COL.datePaid]),k=monthKey(d.getFullYear(),d.getMonth()+1),n=r[COL.responsible];
+    const d=parseDate(r[COL.datePaid]);if(!d)continue;
+    const k=monthKey(d.getFullYear(),d.getMonth()+1),n=r[COL.responsible];
     if(k>=from&&k<=to){if(!groups.has(n))groups.set(n,[]);groups.get(n).push(r);}
   }
   const byName=new Map([...groups].map(([n,rows])=>[n,salesByProduct(rows)])),owners=pulseSnapshot?.collections?.owners||{};
   return (n,product,field)=>field==='collection'?(owners[n]||[]).reduce((s,[d,,minor])=>s+(d.slice(0,7)>=from&&d.slice(0,7)<=to?minor:0),0):byName.get(n)?.[product]?.[field]||0;
 }
 function editMonth(key=planEditor.key){return planEditor.drafts[key]??=PulsePlans.copy(salesMonths[key]||PulsePlans.month());}
-function planMark(){planEditor.dirty.add(planEditor.key);planEl('plans-error').textContent='';}
+function planMark(){planEditor.dirty.add(planEditor.key);planEl('plans-error').textContent='';planEl('plans-resume').hidden=true;}
 function planAvatar(n,size,state){
   const dept=n==='Отдел',color=dept?{bg:'#e5edf7',tc:'#315b88'}:getMopColor(n);
   return '<span class="plan-avatar '+state+'" style="--avatar:'+size+'px;background:'+color.bg+';color:'+color.tc+'">'+(dept?'ОП':staffAvatarContent(n))+'</span>';
@@ -45,15 +54,21 @@ function planNumbers(t){return fmt(t.deals)+' сд. · '+boardNumber(t.amount/1e
 function editRights(){return payrollOwner()&&!planEditor.saving;}
 function clearPlanEditor(){
   if(planEl('plans-forward'))planEl('plans-forward').hidden=true;
+  if(planEl('plans-resume'))planEl('plans-resume').hidden=true;
   planEditor.drafts={};planEditor.dirty.clear();planEditor.base=[];planEditor.name='Отдел';planEditor.key='';planEditor.saving=false;
   for(const id of ['plans-list','plans-detail','plans-score','plans-error','plans-status','plans-period']){const node=planEl(id);if(node)node.textContent='';}
 }
+function clearPlansProtectedView(){
+  clearPlanEditor();rosterRows=null;rosterByMonth.clear();
+}
 function openPlans(){
   if(!window.PulseAccess?.ready)return;
-  clearPlanEditor();closeSettings();planEditor.key=monthKey(activeYear,singlePeriodMonth()?[...activeMonths][0]:new Date().getMonth()+1);
+  const fromSettings=planEl('settings-panel').classList.contains('open');
+  clearPlanEditor();closeSettings();if(fromSettings)planEl('settings-button').focus();
+  planEditor.key=monthKey(activeYear,singlePeriodMonth()?[...activeMonths][0]:new Date().getMonth()+1);
   planEditor.base=salesGrid;renderPlanEditor();openPulseModal('plans-dialog');
 }
-function renderPlanEditor(){
+function renderPlanEditor(keepFields=false){
   const m=editMonth(),names=planRoster(planEditor.key,m),all=['Отдел',...names],selected=planEditor.name,owner=payrollOwner();
   if(!all.includes(selected))planEditor.name='Отдел';
   const dept=PulsePlans.department(m,names),current=planEditor.name,isDept=current==='Отдел',canEdit=editRights(),p=isDept?(m.mode==='department'?m.department:m.template):PulsePlans.personal(m,current);
@@ -62,6 +77,9 @@ function renderPlanEditor(){
   planEl('plans-score').innerHTML=[['Сделки',dept.deals],['Сумма, млн ₽',boardNumber(dept.amount/1e6,2)],['Ср. чек, тыс. ₽',fmtAvg(dept)],['Сбор, тыс. ₽',dept.plan.collection??'–'],
     ...Object.entries(dept.plan.products).filter(([n])=>n!=='БФЛ').sort((a,b)=>b[1].total-a[1].total).slice(0,2).map(([n,v])=>[n+', шт.',v.total])]
     .map(([k,v])=>'<div><small>'+htmlText(k)+'</small><strong>'+htmlText(String(v))+'</strong></div>').join('');
+  planEl('plans-modes').hidden=!owner;
+  planEl('plans-read-mode').hidden=owner;
+  planEl('plans-read-mode').textContent=m.archive?'Архив':PulsePlans.modes[m.mode];
   for(const btn of planEl('plans-modes').querySelectorAll('button')){btn.setAttribute('aria-pressed',String(btn.dataset.mode===m.mode));btn.disabled=!canEdit;}
   const row=n=>{
     const state=planStatus(m,n),entry=n==='Отдел'?dept:PulsePlans.personal(m,n),t=n==='Отдел'?dept:entry?PulsePlans.sum(entry):null;
@@ -75,7 +93,8 @@ function renderPlanEditor(){
   const state=planStatus(m,current),isPersonal=state==='личный',enabled=canEdit&&(isDept||isPersonal),included=isDept||PulsePlans.participates(m,current);
   const action=(id,label)=>'<button type="button" class="plan-action" data-action="'+id+'">'+label+'</button>';
   const visiblePlan=p||PulsePlans.blank(),t=isDept&&m.mode==='managers'?PulsePlans.sum(m.template):p?PulsePlans.sum(p):null;
-  const head='<div class="plan-detail-head">'+planAvatar(current,44,isPersonal||isDept?'own':state==='шаблон'?'inherited':'unset')+'<div><h3>'+htmlText(current)+'</h3><p>'+(isDept&&m.mode==='managers'?'Шаблон менеджера · ':'')+(t?planNumbers(t)+' · чек '+fmtAvg(t)+' тыс. ₽':state)+'</p></div></div>';
+  const summary=(isDept&&m.mode==='managers'?'Шаблон менеджера · ':'')+(t?planNumbers(t)+' · чек '+fmtAvg(t)+' тыс. ₽':state);
+  const head='<div class="plan-detail-head">'+planAvatar(current,44,isPersonal||isDept?'own':state==='шаблон'?'inherited':'unset')+'<div><h3>'+htmlText(current)+'</h3><p>'+summary+'</p></div></div>';
   let controls='';
   if(!isDept)controls='<div class="plan-tools"><label><input data-participates type="checkbox" '+(included?'checked ':'')+(canEdit?'':'disabled')+'> В плане</label>'+
     (included&&canEdit?action('personal',m.mode==='department'?(isPersonal?'Убрать':'Задать план'):(isPersonal?'Вернуть к шаблону':'Сделать личный план')):'')+'</div>';
@@ -94,13 +113,22 @@ function renderPlanEditor(){
     const present=names.filter(n=>PulsePlans.participates(m,n)&&m.members[n]?.allocated),distributed=PulsePlans.aggregate(present.map(n=>m.members[n].allocated));
     const assigned=PulsePlans.sum(distributed).deals,byProduct=Object.entries(visiblePlan.products).map(([n,r])=>htmlText(n)+' '+(distributed.products[n]?.total||0)+' из '+r.total).join(' · ');
     const collection=distributed.collection??present.reduce((a,n)=>a+(m.members[n].allocated.collection||0),0);
-    const pending=assigned!==dept.deals||Object.entries(visiblePlan.products).some(([n,r])=>(distributed.products[n]?.total||0)!==r.total)||collection!==(visiblePlan.collection||0);
+    const pending=assigned!==dept.deals||Object.entries(visiblePlan.products).some(([n,r])=>(distributed.products[n]?.total||0)!==r.total||(distributed.products[n]?.separate||0)!==r.separate)||collection!==(visiblePlan.collection||0);
     dist='<div class="plan-dist"><b>Распределено '+assigned+' из '+dept.deals+' сделок</b><p>'+byProduct+(visiblePlan.collection===null?'':' · сбор '+fmt(collection)+' из '+fmt(visiblePlan.collection)+' тыс. ₽')+'</p>'+
       (canEdit?'<div class="plan-tools">'+action('equal','Поровну')+action('last','По доле прошлого месяца')+action('quarter','По доле 3 месяцев')+action('clear','Убрать раскладку')+
         (pending&&names.some(n=>PulsePlans.participates(m,n)&&!m.members[n]?.allocated)?action('remainder','Разложить остаток поровну между теми, у кого не задан'):'')+'</div>':'')+'</div>';
   }
-  planEl('plans-detail').innerHTML=head+controls+(p||isDept?table+metrics+dist:'<p class="plan-empty">'+(included?'Индивидуальный план не задан.':'Сотрудник исключён из плана месяца.')+'</p>');
-  if(typeof showArchivedPlan==='function')showArchivedPlan(m,names);
+  const detail=planEl('plans-detail');
+  if(keepFields){
+    detail.querySelector('.plan-detail-head p').textContent=summary;
+    for(const row of detail.querySelectorAll('tr[data-product]')){
+      const v=visiblePlan.products[row.dataset.product];
+      if(row.dataset.product==='БФЛ')row.querySelector('[data-field="separate"]').value=v.separate;
+      row.querySelector('[data-embedded]').textContent=fmt(v.total-v.separate);
+    }
+    const distribution=detail.querySelector('.plan-dist');if(distribution)distribution.outerHTML=dist;
+  }else detail.innerHTML=head+controls+(p||isDept?table+metrics+dist:'<p class="plan-empty">'+(included?'Индивидуальный план не задан.':'Сотрудник исключён из плана месяца.')+'</p>');
+  if(m.archive)showArchivedPlan(m,names);
 }
 function showArchivedPlan(m,names){
   if(!m.archive)return;
@@ -128,18 +156,21 @@ function editPlanTarget(m){
   return PulsePlans.participates(m,planEditor.name)?member?.[m.mode==='department'?'allocated':'personal']:null;
 }
 function changePlanField(input){
-  if(!editRights())return;
+  if(!editRights()||(!input.dataset.metric&&!input.dataset.field))return;
   const m=editMonth(),dest=editPlanTarget(m);if(!dest)return;
-  const metric=input.dataset.metric,field=input.dataset.field,name=input.closest('tr')?.dataset.product;
-  if(!metric&&!field)return;
-  const candidate=PulsePlans.copy(dest),raw=input.value,number=raw===''?null:Number(raw);
-  if(metric)candidate[metric]=number;else{
-    candidate.products[name][field]=number;
-    if(name==='БФЛ'&&field==='total')candidate.products[name].separate=number;
-  }
+  const detail=planEl('plans-detail'),fields=detail.querySelectorAll('input[data-field]:enabled,input[data-metric]:enabled');
+  const candidate=PulsePlans.copy(dest);
   try{
-    if(input.validity.badInput)throw Error('Введите число.');
-    PulsePlans.checkPlan(candidate);Object.assign(dest,candidate);planMark();renderPlanEditor();
+    for(const field of fields){
+      if(field.validity.badInput)throw Error('Введите число.');
+      const number=field.value===''?null:Number(field.value);
+      if(field.dataset.metric)candidate[field.dataset.metric]=number;
+      else candidate.products[field.closest('tr').dataset.product][field.dataset.field]=number;
+    }
+    candidate.products.БФЛ.separate=candidate.products.БФЛ.total;
+    PulsePlans.checkPlan(candidate);
+    for(const field of fields)field.removeAttribute('aria-invalid');
+    Object.assign(dest,candidate);planMark();renderPlanEditor(true);
   }catch(e){input.setAttribute('aria-invalid','true');planEl('plans-error').textContent=e.message;planEl('plans-save').disabled=true;}
 }
 function editorHasInvalid(){return !!planEl('plans-detail').querySelector('[aria-invalid="true"]');}
@@ -160,7 +191,7 @@ function installPlans(){
     if(b.dataset.shift){planNavigate(relativeMonth(planEditor.key,Number(b.dataset.shift)));return;}
     if(b.dataset.person){if(editorHasInvalid())return;planEditor.name=b.dataset.person;renderPlanEditor();return;}
     if(!editRights()||editorHasInvalid())return;
-    if(b.dataset.mode){if(m.archive)return;planOperation(()=>{m.mode=b.dataset.mode;});return;}
+    if(b.dataset.mode){if(m.archive||m.mode===b.dataset.mode)return;planOperation(()=>{m.mode=b.dataset.mode;});return;}
     const action=b.dataset.action;if(!action)return;
     if(action==='activate'){planOperation(()=>{delete m.archive;});return;}
     if(action==='add-person'){
@@ -169,20 +200,23 @@ function installPlans(){
     }
     if(action==='copy-previous'){
       const source=relativeMonth(planEditor.key,-1);
-      if(!salesMonths[source]&&!planEditor.dirty.has(source)&&!(typeof archivedFor==='function'&&archivedFor(source))){planEl('plans-error').textContent='За прошлый месяц план ещё не задан.';return;}
+      if(!salesMonths[source]&&!planEditor.dirty.has(source)){planEl('plans-error').textContent='За прошлый месяц план ещё не задан.';return;}
       planOperation(()=>{planEditor.drafts[planEditor.key]=PulsePlans.copy(editMonth(source));});return;
     }
     if(action==='forward'){planEl('plans-forward').hidden=false;planEl('plans-through').min=relativeMonth(planEditor.key,1);planEl('plans-through').value=relativeMonth(planEditor.key,1);return;}
     if(action==='copy-through'){
       const until=planEl('plans-through').value;if(!PulsePlans.period.test(until)||until<=planEditor.key){planEl('plans-error').textContent='Выберите месяц после текущего.';return;}
       const keys=[];for(let k=relativeMonth(planEditor.key,1);k<=until;k=relativeMonth(k,1))keys.push(k);
-      if(keys.some(k=>salesMonths[k]||planEditor.dirty.has(k)||typeof archivedFor==='function'&&archivedFor(k))&&!confirm('Заменить существующие планы до '+until+' в черновике?'))return;
+      if(keys.some(k=>salesMonths[k]||planEditor.dirty.has(k))&&!confirm('Заменить существующие планы до '+until+' в черновике?'))return;
       planOperation(()=>{for(const k of keys){planEditor.drafts[k]=PulsePlans.copy(m);planEditor.dirty.add(k);}planEl('plans-forward').hidden=true;});return;
     }
     planOperation(()=>{
       if(action==='personal'){
         const member=m.members[n]??={},k=m.mode==='department'?'allocated':'personal';
-        if(member[k])delete member[k];else member[k]=m.mode==='managers'?PulsePlans.copy(m.template):PulsePlans.blank();
+        if(member[k])delete member[k];
+        else if(m.mode==='managers')member[k]=PulsePlans.copy(m.template);
+        else member[k]={...PulsePlans.blank(),conv1:m.department.conv1,conv24:m.department.conv24,
+          products:Object.fromEntries(Object.entries(m.department.products).map(([product,value])=>[product,{...PulsePlans.line(),check:value.check}]))};
       }else if(action==='remove'){delete editPlanTarget(m).products[b.closest('tr').dataset.product];}
       else if(action==='clear'){for(const v of Object.values(m.members))delete v.allocated;}
       else if(['equal','last','quarter','remainder'].includes(action)){
@@ -194,8 +228,9 @@ function installPlans(){
     const input=e.target,m=editMonth();if(!editRights())return;
     if(input.hasAttribute('data-participates')){planOperation(()=>{(m.members[planEditor.name]??={}).included=input.checked;});return;}
     if(input.hasAttribute('data-add-product')){if(input.value)planOperation(()=>{editPlanTarget(m).products[input.value]=PulsePlans.line();});return;}
-    changePlanField(input);
   });
+  detail.addEventListener('input',e=>changePlanField(e.target));
+  planEl('plans-resume').addEventListener('click',()=>window.PulseAccess.resume());
   planEl('plans-save').addEventListener('click',async()=>{
     if(!editRights()||!planEditor.dirty.size||editorHasInvalid())return;
     const version=window.PulseAccess.version;
@@ -206,7 +241,7 @@ function installPlans(){
       const written=await saveConfigRows('Планы',planEditor.base,rows);
       if(version!==window.PulseAccess.version)return;
       loadSalesGrid(written);planEditor.base=written;planEditor.dirty.clear();planEl('plans-error').textContent='';render({preserveMops:true});
-    }catch(e){if(version===window.PulseAccess.version)planEl('plans-error').textContent=e.message;}
+    }catch(e){if(version===window.PulseAccess.version){planEl('plans-error').textContent=e.message;planEl('plans-resume').hidden=e.code!=='expired';}}
     finally{if(version===window.PulseAccess.version){planEditor.saving=false;renderPlanEditor();}}
   });
 }
