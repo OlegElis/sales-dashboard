@@ -753,6 +753,31 @@ const NO_ZP_MOPS = new Set(['Кривчикова Мария Ивановна'])
 // SETTINGS
 const SETTINGS_KEY='opora_settings_v3';
 const PLAN_DEFAULT={deals:16,avgCheck:225000,conv1:25,conv24:65,total:100};
+const ZP_DEFAULT=Object.freeze({deals:16,avgCheck:225000,conv1:25,conv24:65});
+const SALARY_LABELS={deals:'Сделки, шт.',avgCheck:'Средний чек, ₽',conv1:'Конверсия OFBFL, %',conv24:'Конверсия AG/R/OP, %'};
+let ZP_PARAMS=Object.create(null);
+function monthKey(y,m){return String(y)+'-'+String(m).padStart(2,'0');}
+function relativeMonth(key,offset){
+  const [y,m]=key.split('-').map(Number),date=new Date(y,m-1+offset,1);
+  return monthKey(date.getFullYear(),date.getMonth()+1);
+}
+function salaryParamsFor(key){return ZP_PARAMS[key]||ZP_DEFAULT;}
+// One-way bootstrap from the read-only pre-migration sheet. Sales plans use another store.
+function importSalaryArchive(legacy){
+  const archive=Object.create(null),months=new Set(Object.keys(legacy.planMonths||{}));
+  for(let y=2021;y<=2026;y++)for(let m=1;m<=12;m++)if(monthKey(y,m)<='2026-11')months.add(monthKey(y,m));
+  for(const key of months){
+    const old={...ZP_DEFAULT,...legacy.planDefault,...legacy.planMonths?.[key]};
+    archive[key]=Object.fromEntries(Object.keys(ZP_DEFAULT).map(field=>[field,old[field]]));
+  }
+  return archive;
+}
+function validSalaryParams(params){
+  return Object.keys(ZP_DEFAULT).every(k=>Number.isSafeInteger(params[k])&&params[k]>=(k.startsWith('conv')?0:1)&&params[k]<=(k.startsWith('conv')?100:1e9));
+}
+function refreshSalaryParams(legacy,overrides={}){
+  ZP_PARAMS=Object.assign(importSalaryArchive(legacy),overrides);
+}
 // planDefault всегда из кода - в localStorage только planMonths и startDates
 const START_DATES_DEFAULT={}; // Personal dates arrive only with authorized settings.
 let settings={ planDefault:{...PLAN_DEFAULT}, planMonths:{}, productPlans:{}, startDates:{...START_DATES_DEFAULT} };
@@ -771,6 +796,7 @@ function updateSettingsStatus(){
 function receiveSharedSettings(value){
   const data=value||{};
   settings={planDefault:{...PLAN_DEFAULT,...data.planDefault},planMonths:data.planMonths||{},startDates:{...START_DATES_DEFAULT,...data.startDates},productPlans:productPlansForFirebase(data.productPlans||{},true)};
+  refreshSalaryParams(settings,data.salaryMonths);
   settingsSync.ready=true;settingsSync.error='';settingsSync.updatedAt=data.updatedAt||null;
   cacheSettings();applyPlanToGlobals(settings.planDefault);updateSettingsStatus();
   if(typeof allRows!=='undefined'&&allRows.length)render({preserveMops:true});
@@ -813,6 +839,8 @@ function loadSettings(){
       if(p.planDefault)settings.planDefault={...PLAN_DEFAULT,...p.planDefault};
     }
   }catch(e){}
+  refreshSalaryParams(settings);
+  try{Object.assign(ZP_PARAMS,JSON.parse(localStorage.getItem('pulse_preview_zp')||'{}'));}catch{}
   applyPlanToGlobals(settings.planDefault);
 }
 function saveSettings(next=settings,onSaved=()=>{}){
@@ -1638,7 +1666,7 @@ function calcConversions(rows,mopName,year,month){
   return{conv1:conversionValue(p1,c1,available),conv24:conversionValue(p24,c24,available),c1,c24,p1,p24,available,month:{y:year,m:month},meet1,meet24,deal1,deal24};
 }
 
-function calcZP(deals,sumTotal,conv1,conv24,periodDays,monthDays,seniorityBonus=0,seniorityYears=0,seniorityDaysToNext=null,seniorityStartDate=null,convRaw=null){
+function calcZP(deals,sumTotal,conv1,conv24,periodDays,monthDays,seniorityBonus=0,seniorityYears=0,seniorityDaysToNext=null,seniorityStartDate=null,convRaw=null,params=ZP_DEFAULT){
   const bd=[]; // breakdown: {label,formula,amount,cls}
   function row(label,formula,amount,cls){bd.push({label,formula,amount,cls});}
 
@@ -1661,7 +1689,7 @@ function calcZP(deals,sumTotal,conv1,conv24,periodDays,monthDays,seniorityBonus=
   }
 
   // KPI сделки
-  const diff=deals-PLAN.deals;
+  const diff=deals-params.deals;
   let kpiD;
   const sign=n=>n>0?'+'+n:String(n);
   if(deals===0){
@@ -1670,10 +1698,10 @@ function calcZP(deals,sumTotal,conv1,conv24,periodDays,monthDays,seniorityBonus=
   } else if(diff>=0){
     kpiD=72000+diff*5000;
     const extra=diff>0?` + ${diff}×5 000`:'' ;
-    row('KPI (сделки)',`${deals} сд. (${sign(diff)} к плану ${PLAN.deals}) = 72 000${extra}`,kpiD,'pg');
+    row('KPI (сделки)',`${deals} сд. (${sign(diff)} к плану ${params.deals}) = 72 000${extra}`,kpiD,'pg');
   } else {
     kpiD=Math.max(0,72000+diff*4500);
-    row('KPI (сделки)',`${deals} сд. (${sign(diff)} к плану ${PLAN.deals}) = 72 000 + (${diff})×4 500 = ${fmt(72000+diff*4500)}${kpiD===0?' = мин. 0':''}`,kpiD,diff<-4?'pr':'pa');
+    row('KPI (сделки)',`${deals} сд. (${sign(diff)} к плану ${params.deals}) = 72 000 + (${diff})×4 500 = ${fmt(72000+diff*4500)}${kpiD===0?' = мин. 0':''}`,kpiD,diff<-4?'pr':'pa');
   }
   zp+=kpiD;
 
@@ -1683,7 +1711,7 @@ function calcZP(deals,sumTotal,conv1,conv24,periodDays,monthDays,seniorityBonus=
   // Конверсии и чек - только если есть сделки
   if(deals>0){
     // Конв. #1
-    const dc1=conv1-PLAN.conv1;
+    const dc1=conv1-params.conv1;
     const src1=convRaw&&convRaw.c1>0?` [${convRaw.p1} сд / ${convRaw.c1} встр]`:'';
     let kC1raw;
     if(conv1<15){
@@ -1691,16 +1719,16 @@ function calcZP(deals,sumTotal,conv1,conv24,periodDays,monthDays,seniorityBonus=
       row('Конв. #1',`${conv1}%${src1} < 15% (порог) = 0`,0,'pr');
     } else if(dc1<0){
       kC1raw=Math.max(0,18000+dc1*1800);
-      row('Конв. #1',`${conv1}%${src1} (${sign(dc1)} к плану ${PLAN.conv1}%) = (18 000 + (${dc1})×1 800) ÷ ${monthDays} × ${periodDays}`,Math.round(kC1raw*dayK),'pa');
+      row('Конв. #1',`${conv1}%${src1} (${sign(dc1)} к плану ${params.conv1}%) = (18 000 + (${dc1})×1 800) ÷ ${monthDays} × ${periodDays}`,Math.round(kC1raw*dayK),'pa');
     } else {
       kC1raw=18000+dc1*750;
-      row('Конв. #1',`${conv1}%${src1} (${sign(dc1)} к плану ${PLAN.conv1}%) = (18 000 + ${dc1}×750) ÷ ${monthDays} × ${periodDays}`,Math.round(kC1raw*dayK),'pg');
+      row('Конв. #1',`${conv1}%${src1} (${sign(dc1)} к плану ${params.conv1}%) = (18 000 + ${dc1}×750) ÷ ${monthDays} × ${periodDays}`,Math.round(kC1raw*dayK),'pg');
     }
     const kC1=Math.round(kC1raw*dayK);
     zp+=kC1;
 
     // Конв. #2-4 (план 65%, порог 45%, штраф 900/ед, бонус 750/ед)
-    const dc24=conv24-PLAN.conv24;
+    const dc24=conv24-params.conv24;
     const src24=convRaw&&convRaw.c24>0?` [${convRaw.p24} сд / ${convRaw.c24} встр]`:'';
     let kC24raw;
     if(conv24<45){
@@ -1708,17 +1736,17 @@ function calcZP(deals,sumTotal,conv1,conv24,periodDays,monthDays,seniorityBonus=
       row('Конв. #2-4',`${conv24}%${src24} < 45% (порог) = 0`,0,'pr');
     } else if(dc24<0){
       kC24raw=Math.max(0,18000+dc24*900);
-      row('Конв. #2-4',`${conv24}%${src24} (${sign(dc24)} к плану ${PLAN.conv24}%) = (18 000 + (${dc24})×900) ÷ ${monthDays} × ${periodDays}`,Math.round(kC24raw*dayK),'pa');
+      row('Конв. #2-4',`${conv24}%${src24} (${sign(dc24)} к плану ${params.conv24}%) = (18 000 + (${dc24})×900) ÷ ${monthDays} × ${periodDays}`,Math.round(kC24raw*dayK),'pa');
     } else {
       kC24raw=18000+dc24*750;
-      row('Конв. #2-4',`${conv24}%${src24} (${sign(dc24)} к плану ${PLAN.conv24}%) = (18 000 + ${dc24}×750) ÷ ${monthDays} × ${periodDays}`,Math.round(kC24raw*dayK),'pg');
+      row('Конв. #2-4',`${conv24}%${src24} (${sign(dc24)} к плану ${params.conv24}%) = (18 000 + ${dc24}×750) ÷ ${monthDays} × ${periodDays}`,Math.round(kC24raw*dayK),'pg');
     }
     const kC24=Math.round(kC24raw*dayK);
     zp+=kC24;
 
     // Средний чек (план 225к, штраф 168/тыс, бонус 1000/тыс)
     const avg=Math.round(sumTotal/deals);
-    const davg=Math.round((avg-PLAN.avgCheck)/1000);
+    const davg=Math.round((avg-params.avgCheck)/1000);
     let kAvg;
     const AVG_MIN=150000;
     let kAvgRaw;
@@ -1727,10 +1755,10 @@ function calcZP(deals,sumTotal,conv1,conv24,periodDays,monthDays,seniorityBonus=
       row('Ср. чек',`${fmtK(avg)} < 150 тыс. (порог) = 0`,0,'pr');
     } else if(davg<0){
       kAvgRaw=12000+davg*160;
-      row('Ср. чек',`${fmtK(avg)} (${sign(davg)} тыс. к плану ${fmtK(PLAN.avgCheck)}) = (12 000 + (${davg})×160) ÷ ${monthDays} × ${periodDays}`,Math.round(kAvgRaw*dayK),'pa');
+      row('Ср. чек',`${fmtK(avg)} (${sign(davg)} тыс. к плану ${fmtK(params.avgCheck)}) = (12 000 + (${davg})×160) ÷ ${monthDays} × ${periodDays}`,Math.round(kAvgRaw*dayK),'pa');
     } else {
       kAvgRaw=12000+davg*1000;
-      row('Ср. чек',`${fmtK(avg)} (${sign(davg)} тыс. к плану ${fmtK(PLAN.avgCheck)}) = (12 000 + ${davg}×1 000) ÷ ${monthDays} × ${periodDays}`,Math.round(kAvgRaw*dayK),'pg');
+      row('Ср. чек',`${fmtK(avg)} (${sign(davg)} тыс. к плану ${fmtK(params.avgCheck)}) = (12 000 + ${davg}×1 000) ÷ ${monthDays} × ${periodDays}`,Math.round(kAvgRaw*dayK),'pg');
     }
     kAvg=Math.round(kAvgRaw*dayK);
     zp+=kAvg;
@@ -2287,9 +2315,9 @@ function render({preserveMops=false}={}){
       }
     }
     const{bonus:senBonus,years:senYears,daysToNext:senDays,startDate:senStart}=isSingleMonth?getSeniorityBonus(name,effectiveDays,mdays):{bonus:0,years:0,daysToNext:null,startDate:null};
-    const{zp,pills,bd}=(!isSingleMonth||payrollSegmented()||!d.deals||NO_ZP_MOPS.has(name)||!conv.available)?{zp:null,pills:[],bd:[]}:calcZP(d.deals,d.sum,conv.conv1,conv.conv24,effectiveDays,mdays,senBonus,senYears,senDays,senStart,conv);
+    const{zp,pills,bd}=(!isSingleMonth||payrollSegmented()||!d.deals||NO_ZP_MOPS.has(name)||!conv.available)?{zp:null,pills:[],bd:[]}:calcZP(d.deals,d.sum,conv.conv1,conv.conv24,effectiveDays,mdays,senBonus,senYears,senDays,senStart,conv,salaryParamsFor(monthKey(y,m)));
     if(isSingleMonth&&zp!==null)totalZP+=zp;
-    mopResults.push({name,d,conv,zp,pills,bd,rows:d.rows,calculation:isSingleMonth?{effectiveDays,mdays,senBonus,senYears,senDays,senStart}:null});
+    mopResults.push({name,d,conv,zp,pills,bd,rows:d.rows,calculation:isSingleMonth?{params:salaryParamsFor(monthKey(y,m)),effectiveDays,mdays,senBonus,senYears,senDays,senStart}:null});
   });
 
   // Сортировка по сделкам убыв
@@ -3225,8 +3253,38 @@ function resetMonthPlan(){
   return saveSettings(next,()=>{buildSettingsPlanBtns();loadPlanFields();render({preserveMops:true});});
 }
 
+function payrollOwner(){return !!(window.PulseAccess?.ready&&window.PulseAccess.admin);}
+function salaryFields(key,values=salaryParamsFor(key)){
+  const el=id=>document.getElementById(id);
+  el('salary-month').value=key;
+  for(const k of Object.keys(SALARY_LABELS))el('salary-'+k).value=values[k];
+  el('salary-status').textContent='';
+}
+function editSalarySettings(){
+  const section=document.getElementById('salary-settings');section.hidden=!payrollOwner();
+  if(section.hidden)return;
+  salaryFields(monthKey(activeYear,singlePeriodMonth()?[...activeMonths][0]:new Date().getMonth()+1));
+}
+async function saveSalarySettings(){
+  if(!payrollOwner())return;
+  const el=id=>document.getElementById(id),key=el('salary-month').value;
+  const params=Object.fromEntries(Object.keys(SALARY_LABELS).map(k=>[k,el('salary-'+k).value===''?NaN:Number(el('salary-'+k).value)]));
+  if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(key)||!validSalaryParams(params)){el('salary-status').textContent='Проверьте месяц и четыре числовых параметра.';return;}
+  const version=window.PulseAccess.version;
+  el('salary-save').disabled=true;
+  try{
+    if(settingsLocalOnly()){
+      const changes=JSON.parse(localStorage.getItem('pulse_preview_zp')||'{}');changes[key]=params;
+      localStorage.setItem('pulse_preview_zp',JSON.stringify(changes));
+    }else await window.PulseAccess.saveSalaryMonth(key,params);
+    if(!payrollOwner()||version!==window.PulseAccess.version)return;
+    ZP_PARAMS[key]=params;el('salary-status').textContent='Сохранено';render({preserveMops:true});
+  }catch(error){if(version===window.PulseAccess.version)el('salary-status').textContent=error.message;}
+  finally{el('salary-save').disabled=false;}
+}
 function openSettings(){
   if(!window.PulseAccess?.ready)return;
+  editSalarySettings();
   sPlanYear=activeYear;
   sPlanMonth=activeMonths.size===1?[...activeMonths][0]:0;
   buildSettingsPlanBtns();
@@ -3315,7 +3373,7 @@ function rememberProtectedMarkup(){
 }
 function clearProtectedView(){
   allRows=[];allMops=[];periodMops=[];selectedMops.clear();activeMop=null;pulseSnapshot=null;staffPhotos={};
-  salaryManagers=[];activeSalary=null;
+  salaryManagers=[];activeSalary=null;ZP_PARAMS=Object.create(null);document.getElementById("salary-settings").hidden=true;
   scoreboardState=null;dealsAdjusted=null;dealsForecast=null;settingsFormBase=null;
   pulseTechnicalNames.clear();Object.keys(colorMap).forEach(key=>delete colorMap[key]);colorIdx=0;
   Object.values(segmentFilters).forEach(values=>values.clear());
@@ -3460,11 +3518,12 @@ try{const saved=sessionStorage.getItem('pulse_salary_tab');if(['calculation','de
 function salaryRecalculate(entry,change={}){
   const c=entry.calculation;if(!c)return null;
   return calcZP(change.deals??entry.d.deals,change.sum??entry.d.sum,change.conv1??entry.conv.conv1,change.conv24??entry.conv.conv24,
-    c.effectiveDays,c.mdays,c.senBonus,c.senYears,c.senDays,c.senStart,entry.conv);
+    c.effectiveDays,c.mdays,c.senBonus,c.senYears,c.senDays,c.senStart,entry.conv,c.params);
 }
 function salaryPlanDetails(entry){
   if(entry.zp===null||!entry.calculation)return null;
-  const changes={'KPI (сделки)':{deals:PLAN.deals},'Конв. #1':{conv1:PLAN.conv1},'Конв. #2-4':{conv24:PLAN.conv24},'Ср. чек':{sum:PLAN.avgCheck*entry.d.deals}};
+  const params=entry.calculation.params;
+  const changes={'KPI (сделки)':{deals:params.deals},'Конв. #1':{conv1:params.conv1},'Конв. #2-4':{conv24:params.conv24},'Ср. чек':{sum:params.avgCheck*entry.d.deals}};
   const rows=entry.bd.map(row=>{
     const target=changes[row.label]?salaryRecalculate(entry,changes[row.label]).bd.find(r=>r.label===row.label)?.amount:row.amount;
     return {...row,gap:Math.max(0,(target??row.amount)-row.amount)};
@@ -3476,7 +3535,7 @@ function salaryPlanDetails(entry){
   const kpiNow=entry.bd.find(r=>r.label==='KPI (сделки)')?.amount||0;
   const needed=(plan,meetings,deals)=>meetings>0?Math.max(0,Math.ceil(plan/100*meetings-deals)):null;
   return {rows,gap,potential:entry.zp+gap,avg,checkStep:checkNext-checkNow,kpiStep:kpiNext-kpiNow,
-    needed1:needed(PLAN.conv1,entry.conv.c1,entry.conv.p1),needed24:needed(PLAN.conv24,entry.conv.c24,entry.conv.p24),
+    needed1:needed(params.conv1,entry.conv.c1,entry.conv.p1),needed24:needed(params.conv24,entry.conv.c24,entry.conv.p24),
     threshold1:needed(15,entry.conv.c1,entry.conv.p1),threshold24:needed(45,entry.conv.c24,entry.conv.p24)};
 }
 function salaryUnavailable(entry){
@@ -3485,12 +3544,13 @@ function salaryUnavailable(entry){
     !entry.d.deals?'В выбранном периоде нет продаж. Расчёт ЗП не выполняется.':!entry.conv.available?'Нет полного трёхмесячного окна встреч для расчёта ЗП.':'Расчёт за этот период недоступен.';
 }
 function salaryInfluence(row,entry,plan){
+  const params=entry.calculation.params;
   const c=entry.calculation,d=entry.d,v=entry.conv;
   if(row.label==='Оклад')return `${c.effectiveDays} из ${c.mdays} дней`;
   if(row.label==='Надбавка за стаж')return c.senYears>0?`${c.senYears} лет × 2 000`:`первый год · до надбавки ${c.senDays??'-'} дн.`;
-  if(row.label==='KPI (сделки)')return `${d.deals} сделки, ${d.deals>=PLAN.deals?'план +'+(d.deals-PLAN.deals):'до плана '+(PLAN.deals-d.deals)} · ${d.deals>=PLAN.deals?'следующая':'следующая до плана'} +${fmt(plan.kpiStep)} ₽`;
-  if(row.label==='Ср. чек')return `${fmt(plan.avg/1000)} тыс. из ${fmt(PLAN.avgCheck/1000)} · +1 тыс. к чеку = +${fmt(plan.checkStep)} ₽`;
-  const first=row.label==='Конв. #1',value=first?v.conv1:v.conv24,target=first?PLAN.conv1:PLAN.conv24,threshold=first?15:45;
+  if(row.label==='KPI (сделки)')return `${d.deals} сделки, ${d.deals>=params.deals?'план +'+(d.deals-params.deals):'до плана '+(params.deals-d.deals)} · ${d.deals>=params.deals?'следующая':'следующая до плана'} +${fmt(plan.kpiStep)} ₽`;
+  if(row.label==='Ср. чек')return `${fmt(plan.avg/1000)} тыс. из ${fmt(params.avgCheck/1000)} · +1 тыс. к чеку = +${fmt(plan.checkStep)} ₽`;
+  const first=row.label==='Конв. #1',value=first?v.conv1:v.conv24,target=first?params.conv1:params.conv24,threshold=first?15:45;
   const needed=first?plan.needed1:plan.needed24,until=first?plan.threshold1:plan.threshold24;
   return `${value}% из ${target}% · `+(value<threshold?`до порога ${threshold}% нужно ~${until??'-'}, сейчас 0 ₽`:needed===null?'нет встреч для оценки':needed>0?`нужно ещё ~${needed} сделок ${first?'OFBFL':'AG/R/OP'}`:'план выполнен');
 }
@@ -3510,11 +3570,12 @@ function navigateSalary(direction){
 }
 function renderSalaryCalculation(entry){
   const detail=salaryPlanDetails(entry),c=entry.calculation;
+  const params=c?.params||ZP_DEFAULT;
   const subtitle=document.getElementById('period-desc').textContent||MONTHS_RU[([...activeMonths][0]||1)-1]+' '+activeYear;
   document.getElementById('zp-period').textContent=subtitle+(c?` · ${c.effectiveDays} из ${c.mdays} дней · стаж на ${new Date().toLocaleDateString('ru-RU')}`:'');
   document.getElementById('zp-gap').textContent=detail?(detail.gap?`+${fmt(detail.gap)} до плана`:'все составляющие на плане'):'';
   const avg=entry.d.deals?Math.round(entry.d.sum/entry.d.deals):null;
-  const metrics=[['Сделки',entry.d.deals,PLAN.deals,PLAN.deals*.75,''],['Ср. чек',avg===null?null:Math.round(avg/1000),PLAN.avgCheck/1000,150,'тыс. ₽'],['OFBFL',entry.conv.conv1,PLAN.conv1,15,'%'],['AG/R/OP',entry.conv.conv24,PLAN.conv24,45,'%']];
+  const metrics=[['Сделки',entry.d.deals,params.deals,params.deals*.75,''],['Ср. чек',avg===null?null:Math.round(avg/1000),params.avgCheck/1000,150,'тыс. ₽'],['OFBFL',entry.conv.conv1,params.conv1,15,'%'],['AG/R/OP',entry.conv.conv24,params.conv24,45,'%']];
   document.getElementById('zp-detail-rows').innerHTML=metrics.map(([label,value,plan,threshold,unit])=>{
     const cls=conversionClass(value,plan,threshold),max=Math.max(plan*1.5,value||0,1);
     return `<div class="zp-metric ${cls}"><span>${label}</span><strong>${value===null?'-':fmt(value)} <small>/ ${fmt(plan)} ${unit}</small></strong>${rankingMeter(value,plan,max,cls,'deals')}</div>`;
@@ -4020,6 +4081,17 @@ document.addEventListener('DOMContentLoaded',renderDirectionLabels);
       <button onclick="resetMonthPlan()" style="font-size:10px;color:var(--t3);background:none;border:none;cursor:pointer;padding:2px 0;text-decoration:underline;" id="s-reset-btn">Сбросить к умолчанию</button>
     </div>
 
+    <section id="salary-settings" class="s-section" hidden>
+      <h3 class="s-section-title">Параметры ЗП на месяц</h3>
+      <label class="s-row">Месяц <input type="month" id="salary-month" onchange="if(this.value)salaryFields(this.value)"></label>
+      <label class="s-row">Сделки, шт. <input class="s-input" id="salary-deals" type="number" min="1"></label>
+      <label class="s-row">Средний чек, ₽ <input class="s-input" id="salary-avgCheck" type="number" min="1"></label>
+      <label class="s-row">Конверсия OFBFL, % <input class="s-input" id="salary-conv1" type="number" min="0" max="100"></label>
+      <label class="s-row">Конверсия AG/R/OP, % <input class="s-input" id="salary-conv24" type="number" min="0" max="100"></label>
+      <button class="cfg-btn" type="button" onclick="const k=document.getElementById('salary-month').value;if(k)salaryFields(k,salaryParamsFor(relativeMonth(k,-1)))">Как в прошлом месяце</button>
+      <button class="s-save" id="salary-save" type="button" onclick="saveSalarySettings()">Сохранить параметры ЗП</button>
+      <p id="salary-status" role="status"></p>
+    </section>
     <button class="s-save" id="settings-save" onclick="applySettings()">Сохранить для всех</button>
     <div class="s-hint" id="settings-sync-status" role="status">Загружаем настройки из таблицы</div>
   </div>
