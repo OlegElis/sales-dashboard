@@ -36,7 +36,9 @@ All CSS, HTML, and JavaScript live in one file in this order:
 
 Local protected version: Google Auth -> Picker grant -> Sheets API -> per-user IndexedDB cache -> adaptPulseRows -> allRows -> render.
 Revision and settings are read before cache use. Never show cached data on a fresh page without online permission.
-No RTDB requests. Shared plans and hire dates are edited manually by the owner in Sheets.
+Hire dates and legacy settings come from Настройки_Пульса. The owner can edit
+sales plans and monthly payroll targets through the UI. See pulse-plan-store.js
+for the two writable sheet names and the dated backup created on first save.
 Published version still uses Google Sheets until an explicitly approved migration.
 Oleg approved publishing this version on 27.11.2026. RawData_BFL remains intact.
 Future pushes require a new explicit request.
@@ -61,7 +63,9 @@ remains limited to employees with sales in the selected period, as before.
 
 ### Salary calculation (`calcZP`)
 
-Called only in single-month mode. Components:
+Called only in single-month mode using that month's ZP_PARAMS. New months default
+to 16 deals, 25% / 65% and 225,000 ₽. Historical payroll uses the archived values.
+Components:
 - **Оклад**: 30,000 ₽ prorated by working days
 - **Надбавка за стаж**: 2,000 ₽/year prorated, based on `settings.startDates`
 - **KPI (сделки)**: 72,000 ₽ base ± 5,000/deal above plan, −4,500/deal below
@@ -110,7 +114,9 @@ The 14-month miniature uses HTML bars and opens the existing month list.
 
 - **Day modal** (`openDayModal`) — conducted meetings + accepted sales on a specific day
 - **ZP modal** (`openZpModal`) — full salary breakdown + conversion detail tables (last 3 months of meetings/deals per manager)
-- **Settings panel** (`openSettings`) - read-only shared plans and a link to the owner-edited settings sheet
+- **Plans** (`openPlans`) - department allocations, manager templates and personal plans. Employees open the read-only view from Settings.
+- **Goods** - separate contracts and included products by department or manager. The trustee deposit stays in the contract amount.
+- **Settings panel** (`openSettings`) - shared sheet link and the owner's monthly payroll fields
 
 ## Current status
 

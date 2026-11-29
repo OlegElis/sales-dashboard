@@ -2140,15 +2140,16 @@ function rankingMeter(value,plan,max,cls,kind='conversion'){
   if(value===null||!(plan>0)||!(max>0))return '';
   return `<span class="ranking-meter ${kind}" title="${value} / план ${plan}"><i class="${cls}" style="width:${Math.max(0,Math.min(100,value/max*100))}%"></i><b style="left:${Math.min(100,plan/max*100)}%"></b></span>`;
 }
-function rankingConversion(value,plan,threshold,max,smoothed){
+function rankingConversion(value,plan,threshold,max,smoothed,showTarget=false){
   if(plan==null)return '<span class="ranking-conversion pn">'+convText(value)+'</span>';
   const cls=conversionClass(value,plan,threshold);
-  return `<div class="ranking-conversion ${cls}" title="${smoothed?'Сглаженная конверсия за текущий + 2 предыдущих месяца':'Конверсия за выбранный период'}: ${convText(value)}; план ${plan}%; порог ${threshold}%"><span>${convText(value)}</span>${rankingMeter(value,plan,max,cls)}</div>`;
+  const label=convText(value)+(showTarget?' / '+plan.toLocaleString('ru-RU',{maximumFractionDigits:1})+'%':'');
+  return `<div class="ranking-conversion ${cls}" title="${smoothed?'Сглаженная конверсия за текущий + 2 предыдущих месяца':'Конверсия за выбранный период'}: ${convText(value)}; план ${plan}%; порог ${threshold}%"><span>${label}</span>${rankingMeter(value,plan,max,cls)}</div>`;
 }
 function rankingMoney(sum,names,target=null){
   const c=collectionTotal(names),ratio=c.value!==null&&sum>0?Math.round(c.value/sum*100):null;
   const compact=value=>fmtM(value).replace(/(\d)\.(\d)/,'$1,$2');
-  if(target!==null)return '<span title="Сумма договоров">'+compact(sum)+'</span><small class="ranking-collected">собрано '+(c.value===null?'–':fmt(c.value/1000))+' / '+fmt(target)+' тыс. ₽</small>';
+  if(target!==null)return '<span title="Сумма договоров">'+compact(sum)+'</span><small class="ranking-collected">собрано <span>'+(c.value===null?'–':fmt(c.value/1000))+' / '+fmt(target)+' тыс. ₽</span></small>';
   return `<span title="Сумма договоров: ${fmt(sum)} ₽">${compact(sum)}</span><small class="ranking-collected" title="${htmlText(c.reason)}. ${c.value===null?'':fmt(c.value)+' ₽; '}Сборы сотрудника, в том числе по старым договорам. Процент - отношение сборов к сумме договоров периода, не доля оплаты этих договоров.">собрано ${c.value===null?'-':compact(c.value)}${ratio===null?'':' · '+ratio+'%'}</small>`;
 }
 function salaryParts(breakdown){
@@ -2557,6 +2558,7 @@ function render({preserveMops=false}={}){
   renderSummaryTiles({totalDeals,totalSum,totalAvg,totalMeetings,totalSameDayDeals,totalZP,meetingCoverage,mopResults,filteredAll,meetDir,dealDir});
 
   // Отображение рейтинга использует прежние результаты расчёта.
+  document.getElementById('rtable').classList.toggle('has-sales-plans',!!periodSales);
   document.getElementById('ranking-head').innerHTML=`<tr><th rowspan="2">Менеджер</th><th rowspan="2" class="r">Сделки${periodSales?' / план':sharedManagerPlan===null?'':' · план '+sharedManagerPlan}</th><th class="r">Деньги</th><th class="r">Ср. чек${periodSales?' / план':' · план '+fmt(PLAN.avgCheck/1000)}</th><th colspan="3" class="r">Конверсия${periodSales?' / план':' · план '+PLAN.conv1+'% / '+PLAN.conv24+'%'}</th><th class="r">ЗП расчётная</th></tr><tr><th class="r">договоры · собрано</th><th class="r" title="Чек в тыс. ₽. Прочие включают внесудебное банкротство.">общий · БФЛ · прочие</th><th class="r">Встречи</th><th class="r">OFBFL</th><th class="r">AG/R/OP</th><th class="r">из чего</th></tr>`;
   const tbody=document.getElementById('rtbody');
   tbody.innerHTML='';
@@ -2576,8 +2578,8 @@ function render({preserveMops=false}={}){
         <td class="r">${rankingMoney(d.sum,[name],personal?.collection??null)}</td>
         <td class="r">${managerCheckCell(d.rows,true,rankTarget('avgCheck'),!!periodSales)}</td>
         <td class="r">${meetingCoverage?(d.meetings||0):'-'}</td>
-        <td class="r">${rankingConversion(conv.conv1,rankTarget('conv1'),15,2*rankTarget('conv1'),conv.smoothed)}</td>
-        <td class="r">${rankingConversion(conv.conv24,rankTarget('conv24'),45,100,conv.smoothed)}</td>
+        <td class="r">${rankingConversion(conv.conv1,rankTarget('conv1'),15,2*rankTarget('conv1'),conv.smoothed,!!periodSales)}</td>
+        <td class="r">${rankingConversion(conv.conv24,rankTarget('conv24'),45,100,conv.smoothed,!!periodSales)}</td>
         <td class="r">${rankingSalary(zp,bd,salaryScale)}</td>
       `;
       tr.dataset.name=name;
@@ -2609,8 +2611,8 @@ function render({preserveMops=false}={}){
       <td class="r">${rankingMoney(totalSum,mopResults.map(r=>r.name),periodSales?.collection??null)}</td>
       <td class="r">${managerCheckCell(filteredAll)}</td>
       <td class="r">${meetingCoverage?totalMeetings:'-'}</td>
-      <td class="r">${rankingConversion(avgConv1,PLAN.conv1,15,2*PLAN.conv1,isSingleMonth)}</td>
-      <td class="r">${rankingConversion(avgConv24,PLAN.conv24,45,100,isSingleMonth)}</td>
+      <td class="r">${rankingConversion(avgConv1,PLAN.conv1,15,2*PLAN.conv1,isSingleMonth,!!periodSales)}</td>
+      <td class="r">${rankingConversion(avgConv24,PLAN.conv24,45,100,isSingleMonth,!!periodSales)}</td>
       <td class="r"><span class="salary-number">${!isSingleMonth||payrollSegmented()||!mopResults.every(r=>r.conv.available)?'-':fmt(totalZP)+' ₽'}</span></td>
     `;
     tbody.appendChild(trTotal);

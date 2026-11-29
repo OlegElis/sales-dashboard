@@ -23,14 +23,16 @@ function demoMonth(){
 }
 function useFixture(data){
   const [nativeFetch,nativeDate]=[window.fetch.bind(window),Date],params=new URLSearchParams(location.search),reader=params.get('role')==='reader';
+  const clockOffset=nativeDate.parse(data.date)-nativeDate.now();
   window.Date=class extends nativeDate{
-    constructor(...args){super(...(args.length?args:[nativeDate.parse(data.date)]));}
-    static now(){return nativeDate.parse(data.date);}
+    constructor(...args){super(...(args.length?args:[nativeDate.now()+clockOffset]));}
+    static now(){return nativeDate.now()+clockOffset;}
   };
   const account={uid:reader?'plans-proof-reader':'plans-proof-owner',email:reader?'reader@example.test':'o017ev@gmail.com',emailVerified:true};
   let changed=0,failed=0,denies=params.has('deny')?1:0,callback;
+  const reads={metadata:0,controls:0,raw:0};
   function report(tables){
-    document.documentElement.dataset.fixture=JSON.stringify({changed,failed,tables:tables.map(t=>({title:t.title,rows:t.values.length}))});
+    document.documentElement.dataset.fixture=JSON.stringify({changed,failed,reads,tables:tables.map(t=>({title:t.title,rows:t.values.length}))});
   }
   const auth={
     setPersistence:async()=>{},onAuthStateChanged(fn){callback=fn;callback(null);},
@@ -56,9 +58,17 @@ function useFixture(data){
     const base='/v4/spreadsheets/plans-browser-proof';
     if(url.hostname!=='sheets.googleapis.com')return nativeFetch(input,options);
     if(!url.pathname.startsWith(base)||options.headers?.Authorization!=='Bearer fixture')throw Error('Unmocked Google request');
-    if(url.pathname===base)return ok({sheets:tables.map((t,index)=>({properties:{index,sheetId:t.id,title:t.title},developerMetadata:t.tags||[]}))});
+    if(url.pathname===base){
+      reads.metadata++;report(tables);
+      return ok({sheets:tables.map((t,index)=>({properties:{index,sheetId:t.id,title:t.title},developerMetadata:t.tags||[]}))});
+    }
     if(url.pathname===base+'/values:batchGet'){
-      const valueRanges=url.searchParams.getAll('ranges').map(range=>{
+      const ranges=url.searchParams.getAll('ranges');
+      const raw=ranges.filter(range=>range.startsWith("'RawData_Pulse_B24'!")).length;
+      reads.raw+=raw;
+      if(!raw)reads.controls++;
+      report(tables);
+      const valueRanges=ranges.map(range=>{
         const [,title,columns]=range.match(/^'([^']+)'!(.*)$/)||[];
         const t=tables.find(sheet=>sheet.title===title);
         if(!t)throw Error('Unknown range '+range);
@@ -102,7 +112,7 @@ function jsonText(value){return JSON.stringify(value).replaceAll('<','\\u003c');
     legacy,plans:[['Месяц','Кому','Товар или показатель','Значение'],...P.encode({'2026-11':demoMonth()})],
     photos:JSON.parse(fs.readFileSync('assets/staff-photos/index.json'))};
   let html=fs.readFileSync('dashboard.html','utf8')
-    .replace('<head>','<head><base href="../../"><script>('+useFixture.toString()+')('+jsonText(data)+');</script>')
+    .replace('<meta charset="UTF-8">',tag=>tag+'<base href="../../"><script>('+useFixture.toString()+')('+jsonText(data)+');</script>')
     .replace(/<script src="(?:firebase-config\.js|google-access-config\.js|https:\/\/www\.gstatic\.com\/firebasejs\/[^"]+)"><\/script>/g,'');
   for(const name of ['modal-frame.css','pulse-login.css','pulse-plans.css']){
     html=html.replace('<link rel="stylesheet" href="'+name+'">',()=>'<style>'+fs.readFileSync(name,'utf8')+'</style>');

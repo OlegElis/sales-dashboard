@@ -1,6 +1,6 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),{execFileSync}=require('node:child_process');
 const html=fs.readFileSync('dashboard.html','utf8');
-const feed=JSON.parse(fs.readFileSync(process.env.PULSE_FEED||'out/legacy-pulse-feed.json','utf8'));
+const sheetSettings=JSON.parse(fs.readFileSync('out/google-access/settings-source.json','utf8'));
 const original=execFileSync('git',['show','0105f2b:dashboard.html'],{encoding:'utf8'});
 const {dashboard}=require('./dashboard_fixture');
 const current=dashboard(html),before=dashboard(original),{run,json,element}=current;
@@ -56,7 +56,8 @@ for(const filter of ['activeMop=allMops[0];','segmentFilters.products.add("ВК�
 const scenarios=[['november',reset],['october',reset+'activeMonths=new Set([10]);'],['two-months',reset+'activeMonths=new Set([9,10]);'],['year',reset+'activeMonths.clear();'],['manager',reset+'activeMop=allMops[0];'],['product',reset+'segmentFilters.products.add("ВКИ");']];
 for(const [name,setup] of scenarios){
   const old=dashboard(original),fresh=dashboard(html);
-  for(const app of [old,fresh])app.run(setup+'render();');
+  // The historical annual target includes the December plan from the shared sheet.
+  for(const app of [old,fresh])app.run('receiveSharedSettings('+JSON.stringify(sheetSettings)+');'+setup+'render();');
   assert.deepEqual(fresh.json('capture'),old.json('capture'),name+' unchanged calculations and payroll breakdown');
   for(const chart of ['myChart','myChartDaily'])assert.deepEqual(fresh.json(chart+'.data'),old.json(chart+'.data'),name+' '+chart+' original points unchanged');
   for(const [id,node] of old.nodes)if(/^(m-|pp-|pn-|cd-|daily-title|period-desc|forecast-caption)/.test(id)){

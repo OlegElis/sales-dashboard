@@ -42,7 +42,7 @@ function editMonth(key=planEditor.key){return planEditor.drafts[key]??=PulsePlan
 function planMark(){planEditor.dirty.add(planEditor.key);planEl('plans-error').textContent='';planEl('plans-resume').hidden=true;}
 function planAvatar(n,size,state){
   const dept=n==='Отдел',color=dept?{bg:'#e5edf7',tc:'#315b88'}:getMopColor(n);
-  return '<span class="plan-avatar '+state+'" style="--avatar:'+size+'px;background:'+color.bg+';color:'+color.tc+'">'+(dept?'ОП':staffAvatarContent(n))+'</span>';
+  return '<span class="plan-avatar staff-avatar '+state+'" style="--avatar:'+size+'px;background:'+color.bg+';color:'+color.tc+'">'+(dept?'ОП':staffAvatarContent(n))+'</span>';
 }
 function planStatus(m,n){
   if(n==='Отдел')return m.mode==='managers'?'сумма планов':'план отдела';
