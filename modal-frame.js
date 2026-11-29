@@ -16,7 +16,7 @@
   }
   window.closePulseModal=function(id){
     const dialog=document.getElementById(id);if(!dialog)return;
-    if(dialog.open)dialog.close();finish(dialog);
+    if(dialog.open){if(!dialog.dispatchEvent(new Event('pulse-before-close',{cancelable:true})))return;dialog.close();}finish(dialog);
   };
   function install(){
     document.querySelectorAll('dialog.modal-shell').forEach(dialog=>{

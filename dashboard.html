@@ -706,6 +706,7 @@ body.auth-locked{overflow:hidden}
 </style>
 <link rel="stylesheet" href="modal-frame.css">
 <link rel="stylesheet" href="pulse-login.css">
+<link rel="stylesheet" href="pulse-plans.css">
 <script src="modal-frame.js" defer></script>
 </head>
 <body class="cockpit auth-locked">
@@ -813,7 +814,7 @@ function cacheSettings(){if(window.PulseAccess&&window.PulseAccess.mode!=='previ
 function updateSettingsStatus(){
   const local=settingsLocalOnly();
   const stamp=settingsSync.updatedAt?new Date(settingsSync.updatedAt).toLocaleString('ru-RU',{timeZone:'Asia/Novosibirsk',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
-  const message=local?'Локальный просмотр. Настройки таблицы здесь не меняются.':settingsSync.error||(!settingsSync.ready?'Загружаем настройки из таблицы.':'Настройки общие. Руководитель правит лист «Настройки_Пульса» в Google Таблицах.');
+  const message=local?'Локальный просмотр. Настройки таблицы здесь не меняются.':settingsSync.error||(!settingsSync.ready?'Загружаем настройки из таблицы.':'Настройки прочитаны из Google Таблиц.');
   const hint=document.getElementById('settings-sync-status'),button=document.getElementById('settings-save');
   if(hint){hint.textContent=message;hint.style.color=settingsSync.error?'var(--red)':'var(--t2)';}
   if(button){button.textContent='Сохранить локально';button.hidden=!local;button.disabled=!local;}
@@ -1035,12 +1036,13 @@ function sourceSignature(meta){return JSON.stringify([meta[16],meta[17],String(m
     <span class="sb-sep" aria-hidden="true"></span>
     <button type="button" class="cfg-btn sb-btn sb-icon" onclick="openHelp()" title="Справка: как всё считается" aria-label="Справка"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 17v.01"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2-3 4"/></svg></button>
     <button type="button" class="cfg-btn sb-btn sb-icon" id="auth-logout" title="Выйти из аккаунта" aria-label="Выйти из аккаунта">↪</button>
+    <button class="sb-btn" id="plans-button" onclick="openPlans()" type="button">Планы</button>
     <button type="button" class="cfg-btn sb-btn sb-icon sb-primary" id="settings-button" hidden onclick="openSettings()" title="Настройки" aria-label="Настройки"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 4.3c.4-1.8 2.9-1.8 3.4 0a1.7 1.7 0 0 0 2.6 1.1c1.5-.9 3.3.8 2.4 2.4a1.7 1.7 0 0 0 1 2.6c1.8.4 1.8 2.9 0 3.4a1.7 1.7 0 0 0-1 2.6c.9 1.5-.8 3.3-2.4 2.4a1.7 1.7 0 0 0-2.6 1c-.4 1.8-2.9 1.8-3.4 0a1.7 1.7 0 0 0-2.6-1c-1.5.9-3.3-.8-2.4-2.4a1.7 1.7 0 0 0-1-2.6c-1.8-.4-1.8-2.9 0-3.4a1.7 1.7 0 0 0 1-2.6c-.9-1.5.8-3.3 2.4-2.4c1 .6 2.3.1 2.6-1.1z"/><circle cx="12" cy="12" r="3"/></svg></button>
   </nav>
   </div>
   <div class="sb-row2">
     <div class="scoreboard-grid">
-      <div><button class="sb-k" onclick="openProductPlans()" title="Планы и факт по товарам">СДЕЛКИ</button><div class="sb-v"><strong id="board-deals">-</strong><span id="board-deals-plan"></span></div></div>
+      <div><button class="sb-k" onclick="openPlans()" title="Открыть месячные планы">СДЕЛКИ</button><div class="sb-v"><strong id="board-deals">-</strong><span id="board-deals-plan"></span></div></div>
       <div><div class="sb-k">СУММА, МЛН</div><div class="sb-v"><strong id="board-sum">-</strong><span id="board-sum-plan"></span></div></div>
       <div><div class="sb-k" id="board-time-label">ДО ФИНИША</div><div class="sb-v"><strong id="board-time">-</strong><span id="board-time-unit"></span></div></div>
       <div><div class="sb-k" id="board-result-label">ПРОГНОЗ</div><div class="sb-v" id="board-result-value"><strong id="board-result">-</strong><span id="board-delta"></span></div><div class="sb-sub" id="board-pace"></div></div>
@@ -1109,7 +1111,18 @@ function sourceSignature(meta){return JSON.stringify([meta[16],meta[17],String(m
 
 </div><!-- /page-grid -->
 
-<dialog id="product-plan-dialog" class="cockpit-dialog modal-shell" aria-labelledby="product-plan-dialog-title"><div class="modal-frame"><div class="modal-header"><div class="modal-header-title"><strong id="product-plan-dialog-title">Планы по товарам</strong></div><button type="button" class="modal-close" aria-label="Закрыть">×</button></div><div class="modal-body"><div id="product-plan-summary"></div><button type="button" class="cfg-btn" onclick="closePulseModal('product-plan-dialog');openSettings()">Изменить планы в настройках</button></div></div></dialog>
+<dialog id="plans-dialog" class="modal-shell" aria-labelledby="plans-title"><section class="modal-frame">
+  <header class="plans-head"><div class="plans-top"><h2 id="plans-title">ПЛАНЫ</h2>
+    <div class="plan-period"><button class="sb-btn sb-icon" data-shift="-1" aria-label="Предыдущий месяц">‹</button><b id="plans-period"></b><button class="sb-btn sb-icon" data-shift="1" aria-label="Следующий месяц">›</button></div>
+    <div class="plan-switch" id="plans-modes" aria-label="Режим месяца"><button class="sb-btn" data-mode="department">Отделу</button><button class="sb-btn" data-mode="managers">По менеджерам</button></div>
+    <button class="sb-btn sb-icon modal-close" aria-label="Закрыть">×</button></div><div class="plan-score" id="plans-score"></div></header>
+  <div class="plan-columns"><aside class="plan-side"><div id="plans-list"></div><button id="plans-add-person" class="plan-action" data-action="add-person" hidden>+ Добавить менеджера</button></aside><section id="plans-detail" class="plan-detail"></section></div>
+  <p id="plans-error" class="plans-error" role="alert"></p><footer class="plans-foot">
+    <div id="plans-footer-actions" class="plan-tools" hidden><button class="plan-action" data-action="copy-previous">Скопировать с прошлого месяца</button>
+    <button class="plan-action" data-action="forward">Скопировать на месяцы вперёд…</button>
+    <span id="plans-forward" hidden><label>По <input id="plans-through" type="month"></label> <button class="plan-action" data-action="copy-through">Применить</button></span></div>
+    <span id="plans-status" role="status"></span><button type="button" id="plans-save" class="plan-save" hidden>Сохранить</button></footer>
+</section></dialog>
 
 <dialog id="dyn-dialog" class="cockpit-dialog modal-shell" aria-labelledby="dyn-dialog-title"><div class="modal-frame"><div class="modal-header"><div class="modal-header-title"><strong id="dyn-dialog-title">Вся динамика</strong></div><button type="button" class="modal-close" aria-label="Закрыть">×</button></div><div class="modal-body"><div class="chart-block">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
@@ -1530,17 +1543,6 @@ function renderProductComposition(){
   el.textContent='Отдельно: '+c.standalone+' · в БФЛ: '+c.bfl+(c.other?' · в других: '+c.other:'');
   el.title='Отдельно - основная услуга договора соответствует товару. Внутри - товар включён в договор другой основной услуги.';
 }
-function openProductPlans(){
-  const rows=productPeriodRows(),names=productPlanNames();
-  document.getElementById('product-plan-summary').innerHTML='<p>'+htmlText(document.getElementById('period-desc').textContent)+'. Факт по выбранным фильтрам, план всего отдела.</p><p>БФЛ: товары банкротства и реструктуризации. Допуслуги считаются и внутри основного договора. Планы товаров не суммируются в общий план сделок.</p><table><thead><tr><th>Товар</th><th>Договоров</th><th>Отдельно</th><th>В БФЛ</th><th>В других</th><th>План</th><th>Выполнение</th></tr></thead><tbody>'+names.map(name=>{
-    const c=productComposition(rows,name),p=productTarget(name);return '<tr><td>'+htmlText(name)+'</td><td>'+c.total+'</td><td>'+c.standalone+'</td><td>'+c.bfl+'</td><td>'+c.other+'</td><td>'+(p.target===null?(p.known?'задано '+p.known+', нет '+p.missing+' мес.':'не задан'):p.target)+'</td><td>'+(p.target>0?Math.round(c.total/p.target*100)+'%':'-')+'</td></tr>';
-  }).join('')+'</tbody></table>';
-  openPulseModal('product-plan-dialog');
-}
-function renderProductPlanEditor(){
-  document.getElementById('product-plan-editor').innerHTML=!sPlanMonth?'<p>Выберите месяц выше. У товаров нет общего плана по умолчанию.</p>':productPlanNames().map(name=>'<label class="s-row"><span class="s-lbl">'+htmlText(name)+'</span><input class="s-input" type="number" min="0" step="1" placeholder="нет плана" data-product="'+htmlText(name)+'" value="'+(settings.productPlans?.[sPlanKey()]?.[name]??'')+'"></label>').join('');
-}
-
 function unitCostDatasets(keys){
   if(unitSegmented()||!pulseSnapshot?.finance?.months)return [];
   const months=new Map(unitMonths(keys).map(p=>[p.key,p]));
@@ -1587,7 +1589,7 @@ async function loadData(){
   if(access.mode==='preview'&&['localhost','127.0.0.1','[::1]'].includes(window.location?.hostname)){
     const response=await fetch('out/legacy-pulse-feed.json',{cache:'no-store'});
     if(!response.ok)throw new Error('Локальный снимок не подготовлен');
-    const feed=await response.json();await loadStaffPhotos();return adaptPulseRows(feed.rows.map(r=>r.map(String)));
+    const feed=await response.json();await loadStaffPhotos('assets/staff-photos');return adaptPulseRows(feed.rows.map(r=>r.map(String)));
   }
   const version=access.version,feed=await access.readSnapshot();
   await loadStaffPhotos('assets/staff-photos');
@@ -3208,80 +3210,6 @@ function _resizeCharts(){try{[myChart,myChartDaily].filter(Boolean).forEach(char
 window.addEventListener('beforeprint',_resizeCharts);
 window.addEventListener('afterprint',_resizeCharts);
 
-// SETTINGS UI
-function sPlanKey(){ return sPlanMonth===0?'default':sPlanYear+'-'+String(sPlanMonth).padStart(2,'0'); }
-
-function buildSettingsPlanBtns(){
-  const today=new Date();
-  // Года
-  const yWrap=document.getElementById('s-year-btns');
-  yWrap.innerHTML='';
-  [today.getFullYear()-1, today.getFullYear(), today.getFullYear()+1].forEach(y=>{
-    const b=document.createElement('div');
-    b.className='ybtn'+(y===sPlanYear?' active':'');
-    b.textContent=y;
-    b.onclick=()=>{sPlanYear=y;buildSettingsPlanBtns();loadPlanFields();};
-    yWrap.appendChild(b);
-  });
-  // Месяцы
-  const mWrap=document.getElementById('s-month-btns');
-  mWrap.innerHTML='';
-  const defBtn=document.createElement('div');
-  defBtn.className='mbtn'+(sPlanMonth===0?' active':'');
-  defBtn.textContent='По умолчанию';
-  defBtn.onclick=()=>{sPlanMonth=0;buildSettingsPlanBtns();loadPlanFields();};
-  mWrap.appendChild(defBtn);
-  for(let m=1;m<=12;m++){
-    const key=sPlanYear+'-'+String(m).padStart(2,'0');
-    const hasOverride=!!settings.planMonths[key];
-    const b=document.createElement('div');
-    b.className='mbtn'+(m===sPlanMonth?' active':'');
-    b.style.position='relative';
-    b.textContent=MONTHS_RU[m-1].slice(0,3);
-    if(hasOverride){
-      const dot=document.createElement('span');
-      dot.style.cssText='position:absolute;top:2px;right:2px;width:5px;height:5px;border-radius:50%;background:var(--blue);';
-      b.appendChild(dot);
-    }
-    b.onclick=()=>{sPlanMonth=m;buildSettingsPlanBtns();loadPlanFields();};
-    mWrap.appendChild(b);
-  }
-}
-
-function loadPlanFields(){
-  renderProductPlanEditor();
-  const plan=sPlanMonth===0?settings.planDefault:getPlanForMonth(sPlanYear,sPlanMonth);
-  settingsFormBase=JSON.parse(JSON.stringify({plan,products:settings.productPlans[sPlanKey()]||{}}));
-  updateSettingsStatus();
-  document.getElementById('s-deals').value=plan.deals;
-  document.getElementById('s-avgcheck').value=plan.avgCheck;
-  document.getElementById('s-conv1').value=plan.conv1;
-  document.getElementById('s-conv24').value=plan.conv24;
-  document.getElementById('s-total').value=plan.total;
-  const isOverride=sPlanMonth!==0&&!!settings.planMonths[sPlanYear+'-'+String(sPlanMonth).padStart(2,'0')];
-  const tag=document.getElementById('s-plan-tag');
-  const rst=document.getElementById('s-reset-btn');
-  if(sPlanMonth===0){
-    tag.textContent='Применяется ко всем месяцам без индивидуального плана';
-    rst.style.display='none';
-  }else{
-    tag.textContent=isOverride?'Индивидуальный план для этого месяца':'Значения из умолчаний - сохраните чтобы зафиксировать';
-    tag.style.color=isOverride?'var(--blue)':'var(--t3)';
-    rst.style.display=isOverride?'':'none';
-  }
-  if(!settingsLocalOnly()){
-    document.querySelectorAll('#settings-panel input').forEach(input=>{input.disabled=true;});
-    rst.style.display='none';
-    if(!isOverride)tag.textContent='Применяются значения по умолчанию из таблицы';
-  }
-}
-
-function resetMonthPlan(){
-  if(sPlanMonth===0)return;
-  const next=JSON.parse(JSON.stringify(settings));delete next.planMonths[sPlanKey()];
-  return saveSettings(next,()=>{buildSettingsPlanBtns();loadPlanFields();render({preserveMops:true});});
-}
-
 function payrollOwner(){return !!(window.PulseAccess?.ready&&window.PulseAccess.admin);}
 function salaryFields(key,values=salaryParamsFor(key)){
   const el=id=>document.getElementById(id);
@@ -3312,10 +3240,7 @@ async function saveSalarySettings(){
 function openSettings(){
   if(!window.PulseAccess?.ready)return;
   editSalarySettings();
-  sPlanYear=activeYear;
-  sPlanMonth=activeMonths.size===1?[...activeMonths][0]:0;
-  buildSettingsPlanBtns();
-  loadPlanFields();
+
   document.getElementById('settings-overlay').classList.add('open');
   document.getElementById('settings-panel').classList.add('open');
 }
@@ -3334,28 +3259,6 @@ function updateSeniorityBadge(inp){
 function closeSettings(){
   document.getElementById('settings-overlay').classList.remove('open');
   document.getElementById('settings-panel').classList.remove('open');
-}
-
-function applySettings(){
-  const next=JSON.parse(JSON.stringify(settings)),base=settingsFormBase||{plan:{},products:{}},month=sPlanKey();
-  const planVals={};
-  for(const [key,id,min,max] of [['deals','s-deals',1,Infinity],['avgCheck','s-avgcheck',1,Infinity],['conv1','s-conv1',0,100],['conv24','s-conv24',0,100],['total','s-total',1,Infinity]]){
-    const raw=String(document.getElementById(id).value).trim(),value=Number(raw);
-    if(!raw||!Number.isSafeInteger(value)||value<min||value>max){alert('Проверьте план: нужны целые числа в допустимом диапазоне.');return;}
-    planVals[key]=value;
-  }
-  const target=sPlanMonth?(next.planMonths[month]??={...getPlanForMonth(sPlanYear,sPlanMonth)}):next.planDefault;
-  for(const [key,value] of Object.entries(planVals))if(value!==base.plan[key])target[key]=value;
-  if(sPlanMonth){
-    const values=next.productPlans[month]??={};
-    for(const inp of document.querySelectorAll('#product-plan-editor input')){
-      const raw=inp.value.trim(),value=raw?Number(raw):null;
-      if(raw&&(!/^\d+$/.test(raw)||!Number.isSafeInteger(value))){alert('План товара должен быть целым неотрицательным числом.');return;}
-      if(value===(base.products[inp.dataset.product]??null))continue;
-      if(value===null)delete values[inp.dataset.product];else values[inp.dataset.product]=value;
-    }
-  }
-  return saveSettings(next,()=>{buildSettingsPlanBtns();loadPlanFields();closeSettings();render({preserveMops:true});});
 }
 
 document.addEventListener('keydown',e=>{ if(e.key==='Escape')closeSettings(); });
@@ -3399,6 +3302,7 @@ function rememberProtectedMarkup(){
   }
 }
 function clearProtectedView(){
+  if(typeof clearPlanEditor==='function')clearPlanEditor();
   allRows=[];allMops=[];periodMops=[];selectedMops.clear();activeMop=null;pulseSnapshot=null;staffPhotos={};
   salaryManagers=[];activeSalary=null;ZP_PARAMS=Object.create(null);salesMonths=Object.create(null);salesGrid=[];salaryGrid=[];salaryEditorBase=[];document.getElementById("salary-settings").hidden=true;
   scoreboardState=null;dealsAdjusted=null;dealsForecast=null;settingsFormBase=null;
@@ -4085,29 +3989,11 @@ document.addEventListener('DOMContentLoaded',renderDirectionLabels);
   <div class="settings-body">
     <div class="s-section">
       <div class="s-section-title">Общие настройки</div>
-      <p class="compact-note">Аккаунт: <span id="auth-account"></span>. Доступ выдаётся в Google Таблицах. Планы и даты найма руководитель меняет на листе «Настройки_Пульса».</p>
+      <p class="compact-note">Аккаунт: <span id="auth-account"></span>. Доступ выдаётся в Google Таблицах. Даты найма хранятся на листе «Настройки_Пульса».</p>
       <a id="settings-sheet-link" class="cfg-btn" target="_blank" rel="noopener noreferrer">Открыть таблицу</a>
     </div>
 
-    <div class="s-section">
-      <div class="s-section-title">План отдела</div>
-
-      <!-- Год + месяц -->
-      <div style="display:flex;align-items:center;gap:6px;margin-bottom:10px;flex-wrap:wrap;">
-        <div id="s-year-btns" style="display:flex;gap:4px;"></div>
-        <div id="s-month-btns" style="display:flex;gap:3px;flex-wrap:wrap;"></div>
-      </div>
-      <div id="s-plan-tag" style="font-size:10px;color:var(--t3);margin-bottom:8px;"></div>
-
-      <div class="s-row"><span class="s-lbl">Кол-во сделок (план)</span><input class="s-input" id="s-deals" type="number" min="1"></div>
-      <div class="s-row"><span class="s-lbl">Средний чек (план, ₽)</span><input class="s-input" id="s-avgcheck" type="number" min="1"></div>
-      <div class="s-row"><span class="s-lbl">Конверсия <span data-direction-label="#1"></span> (план, %)</span><input class="s-input" id="s-conv1" type="number" min="0" max="100"></div>
-      <div class="s-row"><span class="s-lbl">Конверсия <span data-direction-label="#2-4"></span> (план, %)</span><input class="s-input" id="s-conv24" type="number" min="0" max="100"></div>
-      <div class="s-row"><span class="s-lbl">Общий план сделок (отдел)</span><input class="s-input" id="s-total" type="number" min="1"></div>
-      <h4>Планы по товарам, договоров</h4><p class="compact-note">Для конкретного месяца. Один договор может войти в несколько товаров. Пустое поле - план не задан; 0 - нулевой план. Эти планы не меняют расчёт зарплаты.</p><div id="product-plan-editor"></div>
-      <button onclick="resetMonthPlan()" style="font-size:10px;color:var(--t3);background:none;border:none;cursor:pointer;padding:2px 0;text-decoration:underline;" id="s-reset-btn">Сбросить к умолчанию</button>
-    </div>
-
+    <div class="s-section"><button class="cfg-btn" type="button" onclick="openPlans()">Открыть планы</button></div>
     <section id="salary-settings" class="s-section" hidden>
       <h3 class="s-section-title">Параметры ЗП на месяц</h3>
       <label class="s-row">Месяц <input type="month" id="salary-month" onchange="if(this.value)salaryFields(this.value)"></label>
@@ -4119,7 +4005,6 @@ document.addEventListener('DOMContentLoaded',renderDirectionLabels);
       <button class="s-save" id="salary-save" type="button" onclick="saveSalarySettings()">Сохранить параметры ЗП</button>
       <p id="salary-status" role="status"></p>
     </section>
-    <button class="s-save" id="settings-save" onclick="applySettings()">Сохранить для всех</button>
     <div class="s-hint" id="settings-sync-status" role="status">Загружаем настройки из таблицы</div>
   </div>
 </div>
@@ -4131,6 +4016,7 @@ document.addEventListener('DOMContentLoaded',renderDirectionLabels);
 <script src="google-access-config.js"></script>
 <script src="pulse-plans.js"></script>
 <script src="pulse-plan-store.js"></script>
+<script src="pulse-plans-view.js"></script>
 <script src="pulse-sheets.js"></script>
 <script src="pulse-access.js"></script>
 
