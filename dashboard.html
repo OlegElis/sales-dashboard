@@ -841,7 +841,7 @@ function getPlanForMonth(year,month){
   const key=monthKey(year,month),entry=salesMonths[key];
   if(entry?.archive)return {...entry.archive.plan};
   if(entry){
-    const d=PulsePlans.department(entry,planRoster(key,entry));
+    const d=departmentPlan(key,entry);
     return {total:d.deals,amount:d.amount,avgCheck:d.avgCheck,deals:null,conv1:d.plan.conv1,conv24:d.plan.conv24,collection:d.plan.collection,products:d.plan.products,byProduct:true};
   }
   if(month&&key>'2026-11'&&!settings.planMonths[key])return {total:null,amount:null,avgCheck:null,deals:null,conv1:null,conv24:null,collection:null,byProduct:true};
@@ -858,11 +858,12 @@ function salesPeriodPlans(){
 function managerSalesPlan(name){
   if(!singlePeriodMonth())return null;
   const m=[...activeMonths][0],key=monthKey(activeYear,m),entry=salesMonths[key],product=selectedProductPlan();
-  if(!entry||entry.archive){
+  if(!entry||entry.archive&&!entry.members[name]?.allocated){
+    if(entry?.archive&&(entry.members[name]?.included===false||key>=planCalendar.format(new Date())&&!planIncluded(key,entry,name)))return null;
     const old=getPlanForMonth(activeYear,m);return old.byProduct||product?null:{...old,collection:null};
   }
   if(!planRoster(key,entry).includes(name))return null;
-  const p=PulsePlans.personal(entry,name);if(!p)return null;
+  const p=personSalesPlan(key,entry,name);if(!p)return null;
   return product?{deals:product.names.length===1?p.products[product.names[0]]?.total??null:null,collection:null,avgCheck:null,conv1:null,conv24:null}:{...PulsePlans.sum(p),conv1:p.conv1,conv24:p.conv24,collection:p.collection};
 }
 function applyPlanToGlobals(plan){
@@ -1131,8 +1132,10 @@ function sourceSignature(meta){return JSON.stringify([meta[16],meta[17],String(m
     <div class="plan-switch" id="plans-modes" aria-label="Режим месяца" hidden><button class="sb-btn" data-mode="department">Отделу</button><button class="sb-btn" data-mode="managers">По менеджерам</button></div><b class="plan-switch" id="plans-read-mode" hidden></b>
     <button class="sb-btn sb-icon modal-close" aria-label="Закрыть">×</button></div><div class="plan-score" id="plans-score"></div></header>
   <div class="plan-columns"><aside class="plan-side"><div id="plans-list"></div><button id="plans-add-person" class="plan-action" data-action="add-person" hidden>+ Добавить менеджера</button></aside><section id="plans-detail" class="plan-detail"></section></div>
+  <p id="plans-fact-note" class="plans-fact-note" role="status"></p>
   <p id="plans-error" class="plans-error" role="alert"></p><footer class="plans-foot">
     <div id="plans-footer-actions" class="plan-tools" hidden><button class="plan-action" data-action="copy-previous">Скопировать с прошлого месяца</button>
+    <button type="button" id="plans-fill-facts" class="plan-action" data-action="fill-facts">Заполнить по факту прошлого месяца</button>
     <button class="plan-action" data-action="forward">Скопировать на месяцы вперёд…</button>
     <span id="plans-forward" hidden><label>По <input id="plans-through" type="month"></label> <button class="plan-action" data-action="copy-through">Применить</button></span></div>
     <span id="plans-status" role="status"></span><button type="button" id="plans-resume" class="plan-action" hidden>Продолжить работу через Google</button><button type="button" id="plans-save" class="plan-save" hidden>Сохранить</button></footer>
@@ -1495,14 +1498,18 @@ function renderMiniDeals(){
 }
 
 // Product plans count contracts containing a product, including embedded add-ons.
-function collectionTotal(names){
+function collectionTotal(names,month=null){
   const data=pulseSnapshot?.collections;
   if(!data||data.error)return {value:null,reason:data?.error||'Сборы не загружены'};
-  if(Object.values(segmentFilters).some(v=>v.size))return {value:null,reason:'Сборы по ответственному счёта. Разрез по товару, услуге, источнику, агенту и филиалу в эти агрегаты не входит.'};
+  if(!month&&Object.values(segmentFilters).some(v=>v.size))return {value:null,reason:'Сборы по ответственному счёта. Разрез по товару, услуге, источнику, агенту и филиалу в эти агрегаты не входит.'};
   let minor=0,count=0;
   [...new Set(names)].forEach(name=>(data.owners[name]||[]).forEach(([day,n,sum])=>{
-    const [y,m,d]=day.split('-').map(Number);
-    if(!yearInPeriod(y)||activeMonths.size&&!activeMonths.has(m)||singlePeriodMonth()&&activeDay!==null&&d>activeDay)return;
+    if(month){
+      if(day.slice(0,7)!==month||day>pulseSnapshot.date)return;
+    }else{
+      const [y,m,d]=day.split('-').map(Number);
+      if(!yearInPeriod(y)||activeMonths.size&&!activeMonths.has(m)||singlePeriodMonth()&&activeDay!==null&&d>activeDay)return;
+    }
     minor+=sum;count+=n;
   }));
   return {value:minor/100,count,reason:'Оплаченные счета RUB трёх воронок. По текущему ответственному счёта и дате учёта оплаты, не по плановому сроку. Возвраты отдельно, частичные платежи не подтверждены.'};
@@ -1545,7 +1552,7 @@ function productTarget(name,months=productPlanMonths()){
   if(isTrusteeDeposit(name))return {target:null,known:0,missing:months.length};
   const values=months.map(k=>{
     const entry=salesMonths[k];if(entry?.archive)return entry.archive.products?.[name];
-    return entry?PulsePlans.department(entry,planRoster(k,entry)).plan.products[name]?.total:settings.productPlans?.[k]?.[name];
+    return entry?departmentPlan(k,entry).plan.products[name]?.total:settings.productPlans?.[k]?.[name];
   });
   const filled=values.filter(v=>Number.isSafeInteger(v)&&v>=0);
   return {target:filled.length===months.length?filled.reduce((a,b)=>a+b,0):null,known:filled.reduce((a,b)=>a+b,0),missing:months.length-filled.length};
@@ -1676,7 +1683,7 @@ function calcConversionsDirect(rows,mopName,year,monthsSet){
   let c1=0,p1=0,c24=0,p24=0;
   const inSel=d=>d&&d.getFullYear()===year&&(monthsSet.size===0||monthsSet.has(d.getMonth()+1));
   rows.forEach(r=>{
-    if(r[COL.responsible]!==mopName)return;
+    if(mopName!==null&&r[COL.responsible]!==mopName)return;
     const dir=(r[COL.direction]||'').trim();
     const b=dir==='#1'?1:(['#2','#3','#4'].includes(dir)?24:0);
     if(!b)return;
@@ -2144,7 +2151,7 @@ function rankingConversion(value,plan,threshold,max,smoothed,showTarget=false){
   if(plan==null)return '<span class="ranking-conversion pn">'+convText(value)+'</span>';
   const cls=conversionClass(value,plan,threshold);
   const label=convText(value)+(showTarget?' / '+plan.toLocaleString('ru-RU',{maximumFractionDigits:1})+'%':'');
-  return `<div class="ranking-conversion ${cls}" title="${smoothed?'Сглаженная конверсия за текущий + 2 предыдущих месяца':'Конверсия за выбранный период'}: ${convText(value)}; план ${plan}%; порог ${threshold}%"><span>${label}</span>${rankingMeter(value,plan,max,cls)}</div>`;
+  return `<div class="ranking-conversion ${cls}" title="${smoothed?'Сглаженная конверсия за текущий + 2 предыдущих месяца':'Конверсия за выбранный период'}: ${convText(value)}; план ${plan}%; порог ${threshold}%"><span>${label}</span>${rankingMeter(value,plan,showTarget?Math.max(max,plan,value??0):max,cls)}</div>`;
 }
 function rankingMoney(sum,names,target=null){
   const c=collectionTotal(names),ratio=c.value!==null&&sum>0?Math.round(c.value/sum*100):null;

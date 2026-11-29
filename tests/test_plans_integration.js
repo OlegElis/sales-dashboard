@@ -25,7 +25,7 @@ const personalRow=current.element('rtbody').children.find(row=>row.dataset.name=
 assert.match(personalRow.innerHTML,/% \/ 20%<\/span>/,'The ranking shows the personal OFBFL target beside the result');
 assert.match(personalRow.innerHTML,/% \/ 52%<\/span>/,'The ranking shows the personal AG/R/OP target beside the result');
 assert.equal(current.run("managerSalesPlan([...NO_ZP_MOPS][0])"),null);
-assert.ok(current.run("capture.plan.total===PulsePlans.department(specificMonth,workingRoster).deals"));
+assert.equal(current.run('capture.plan.total'),current.run('workingRoster.filter(n=>planIncluded("2026-11",specificMonth,n)).length*9+13'));
 current.run("specificMonth.mode='department';specificMonth.department=PulsePlans.copy(specificMonth.template);render();");
 assert.equal(current.run('managerSalesPlan(selectedName)'),null);
 assert.equal(current.run('capture.plan.total'),9);

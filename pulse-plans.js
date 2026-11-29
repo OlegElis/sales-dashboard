@@ -7,6 +7,8 @@
   const BFL='БФЛ',DEPT='Отдел',TEMPLATE='Шаблон';
   const modes={department:'Отделу',managers:'По менеджерам'};
   const metrics={collection:'Сбор, тыс. ₽',conv1:'Конверсия OFBFL, %',conv24:'Конверсия AG/R/OP, %'};
+  const conversions=['conv1','conv24'];
+  const actualLabels=Object.fromEntries(conversions.map(k=>['Факт отдела · '+metrics[k],k]));
   const fields={total:'Всего, шт.',separate:'Отдельно, шт.',check:'Чек, тыс. ₽'};
   const period=/^\d{4}-(0[1-9]|1[0-2])$/;
   const copy=value=>JSON.parse(JSON.stringify(value));
@@ -17,23 +19,30 @@
   function line(){return {total:0,separate:0,check:0};}
   function blank(){return {products:{[BFL]:line()},collection:null,conv1:null,conv24:null};}
   function month(){return {mode:'department',department:blank(),template:blank(),members:dict()};}
+  // Plan prices and collections are in thousands of rubles. Round the line total once,
+  // so importing a recurring average (for example, three contracts for 179,000 ₽) is lossless.
+  const minorPerThousand=100000;
+  const collectionMinor=value=>Math.round(value*minorPerThousand);
+  const lineMinor=r=>Math.round(r.separate*r.check*minorPerThousand);
   function checkPlan(p){
     demand(p?.products&&Object.hasOwn(p.products,BFL),'В плане должен быть БФЛ.');
     for(const [name,r] of Object.entries(p.products)){
       demand(safeName(name)&&r&&count(r.total)&&count(r.separate),'Количество товара должно быть целым и неотрицательным.');
       demand(r.separate<=r.total,'«Отдельно» превышает «Всего» для товара «'+name+'».');
       demand(name!==BFL||r.separate===r.total,'Для БФЛ «Отдельно» должно совпадать с «Всего».');
-      demand(Number.isFinite(r.check)&&r.check>=0&&r.check<=1e7&&Math.abs(r.check*1000-Math.round(r.check*1000))<1e-6,'Чек задаётся в тысячах рублей с точностью до рубля.');
+      demand(Number.isFinite(r.check)&&r.check>=0&&r.check<=1e7,'Проверьте чек отдельного договора в тысячах рублей.');
     }
-    demand(p.collection===null||count(p.collection),'Сбор задаётся в целых тысячах рублей.');
-    for(const key of ['conv1','conv24'])demand(p[key]===null||Number.isFinite(p[key])&&p[key]>=0&&p[key]<=100,'Конверсия должна быть от 0 до 100%.');
+    demand(p.collection===null||Number.isFinite(p.collection)&&p.collection>=0&&p.collection<=1e9&&collectionMinor(p.collection)/minorPerThousand===p.collection,'Сбор задаётся в тысячах рублей с точностью до копейки.');
+    for(const key of conversions)demand(validConversion(p[key]),'Конверсия должна быть неотрицательной.');
     sum(p);
     return p;
   }
+  function validConversion(value){return value===null||Number.isFinite(value)&&value>=0;}
   function sum(p){
-    let deals=0,amount=0;
-    for(const r of Object.values(p.products)){deals+=r.separate;amount+=r.separate*Math.round(r.check*1000);}
-    demand(Number.isSafeInteger(amount),'Сумма плана слишком велика.');
+    let deals=0,minor=0;
+    for(const r of Object.values(p.products)){deals+=r.separate;minor+=lineMinor(r);}
+    demand(Number.isSafeInteger(minor),'Сумма плана слишком велика.');
+    const amount=minor/100;
     return {deals,amount,avgCheck:deals?amount/deals:null};
   }
   function participates(m,name){return m.members[name]?.included??!/^Кривчикова(?:\s|$)/i.test(name);}
@@ -46,13 +55,13 @@
     for(const p of plans){
       for(const [name,r] of Object.entries(p.products)){
         const dst=out.products[name]??=line();dst.total+=r.total;dst.separate+=r.separate;
-        turnover[name]=(turnover[name]||0)+r.separate*Math.round(r.check*1000);
+        turnover[name]=(turnover[name]||0)+lineMinor(r);
       }
     }
-    for(const [n,r] of Object.entries(out.products))r.check=r.separate?turnover[n]/r.separate/1000:0;
+    for(const [n,r] of Object.entries(out.products))r.check=r.separate?turnover[n]/r.separate/minorPerThousand:0;
     const withCollection=plans.filter(p=>p.collection!==null);
-    out.collection=withCollection.length?withCollection.reduce((a,p)=>a+p.collection,0):null;
-    for(const k of ['conv1','conv24']){
+    out.collection=withCollection.length?withCollection.reduce((a,p)=>a+collectionMinor(p.collection),0)/minorPerThousand:null;
+    for(const k of conversions){
       const withTarget=plans.filter(p=>p[k]!==null);
       if(!withTarget.length)continue;
       const weights=withTarget.map(p=>sum(p).deals),total=weights.reduce((a,b)=>a+b,0);
@@ -63,12 +72,14 @@
   function department(m,names){
     if(m.mode==='department')return {...sum(m.department),plan:m.department};
     const plans=names.map(n=>personal(m,n)).filter(Boolean),p=aggregate(plans);
-    const amount=plans.reduce((a,v)=>a+sum(v).amount,0),deals=plans.reduce((a,v)=>a+sum(v).deals,0);
+    // Department actuals use all meetings and contracts for each channel, including unassigned meetings.
+    Object.assign(p,m.factConversions);
+    const amount=plans.reduce((a,v)=>a+Math.round(sum(v).amount*100),0)/100,deals=plans.reduce((a,v)=>a+sum(v).deals,0);
     return {deals,amount,avgCheck:deals?amount/deals:null,plan:p};
   }
   // Largest remainders. Equal weights when history has no sales of this item.
   function apportion(n,weights){
-    demand(count(n)&&weights.every(w=>Number.isFinite(w)&&w>=0),'Некорректные значения для раскладки.');
+    demand(Number.isSafeInteger(n)&&n>=0&&weights.every(w=>Number.isFinite(w)&&w>=0),'Некорректные значения для раскладки.');
     if(!weights.length){demand(n===0,'Выберите хотя бы одного менеджера.');return [];}
     const total=weights.reduce((a,b)=>a+b,0),exact=weights.map(w=>total?n*(w/total):n/weights.length);
     const shares=exact.map(Math.floor),order=exact.map((x,i)=>i).sort((a,b)=>(exact[b]-shares[b])-(exact[a]-shares[a])||a-b);
@@ -100,14 +111,18 @@
       drafts.forEach((p,i)=>{p.products[n]={total:totals[i],separate:separate[i],check:r.check};});
     }
     if(m.department.collection!==null){
-      const left=m.department.collection-retained.reduce((a,p)=>a+(p.collection??0),0);
+      const left=collectionMinor(m.department.collection)-retained.reduce((a,p)=>a+collectionMinor(p.collection??0),0);
       demand(left>=0,'Распределено больше плана сбора.');
-      apportion(left,chosen.map(n=>weight(n,null,'collection'))).forEach((v,i)=>{drafts[i].collection=v;});
+      // Keep whole thousands for ordinary plans. An imported fractional balance
+      // uses whole rubles, or kopecks when the balance itself includes kopecks.
+      const unit=left%minorPerThousand===0?minorPerThousand:left%100===0?100:1;
+      apportion(left/unit,chosen.map(n=>weight(n,null,'collection'))).forEach((v,i)=>{drafts[i].collection=v*unit/minorPerThousand;});
     }
     chosen.forEach((n,i)=>{(m.members[n]??={}).allocated=drafts[i];});
   }
   function validate(m){
     demand(Object.hasOwn(modes,m.mode),'Неизвестный режим месяца.');checkPlan(m.department);checkPlan(m.template);
+    for(const [key,value] of Object.entries(m.factConversions||{}))demand(conversions.includes(key)&&validConversion(value),'Проверьте конверсию отдела.');
     for(const [name,v] of Object.entries(m.members)){
       demand(safeName(name)&&![DEPT,TEMPLATE].includes(name)&&v&&typeof v==='object','Неверное имя менеджера.');
       demand(v.included===undefined||typeof v.included==='boolean','Проверьте участие менеджера.');
@@ -138,16 +153,17 @@
           rows.push([key,DEPT,'По умолчанию · '+label,m.archive.defaults[field]]);
         }
         for(const [n,qty] of Object.entries(m.archive.products))rows.push([key,DEPT,'Архив товара · '+n,qty]);
-        continue;
+      }else{
+        rows.push([key,DEPT,'Режим месяца',modes[m.mode]]);
+        write(DEPT,m.department);write(TEMPLATE,m.template);
+        for(const [label,k] of Object.entries(actualLabels))if(Object.hasOwn(m.factConversions||{},k))rows.push([key,DEPT,label,m.factConversions[k]??'Нет данных']);
       }
-      rows.push([key,DEPT,'Режим месяца',modes[m.mode]]);
       function write(to,p,prefix=''){
         for(const [n,r] of Object.entries(p.products))for(const [k,label] of Object.entries(fields))rows.push([key,to,prefix+n+' | '+label,r[k]]);
         for(const [k,label] of Object.entries(metrics))if(p[k]!==null)rows.push([key,to,prefix+label,p[k]]);
       }
-      write(DEPT,m.department);write(TEMPLATE,m.template);
       for(const [n,v] of Object.entries(m.members).sort()){
-        rows.push([key,n,'В плане',participates(m,n)?'Да':'Нет']);
+        rows.push([key,n,'В плане',v.included===undefined?'По активности':v.included?'Да':'Нет']);
         if(v.allocated)write(n,v.allocated,'Раскладка · ');
         if(v.personal)write(n,v.personal,'Личный · ');
       }
@@ -170,7 +186,10 @@
         archive[label.startsWith('Архив · ')?'plan':'defaults'][k]=num;continue;
       }
       if(to===DEPT&&label==='Режим месяца'){m.mode=Object.keys(modes).find(k=>modes[k]===value);continue;}
-      if(person&&label==='В плане'){demand(['Да','Нет'].includes(value),'Ожидалось Да или Нет.');person.included=value==='Да';continue;}
+      if(to===DEPT&&Object.hasOwn(actualLabels,label)){
+        (m.factConversions??={})[actualLabels[label]]=value==='Нет данных'?null:Number(String(value).replace(',','.'));continue;
+      }
+      if(person&&label==='В плане'){demand(['Да','Нет','По активности'].includes(value),'Проверьте участие менеджера.');if(value!=='По активности')person.included=value==='Да';continue;}
       let p=to===DEPT?m.department:m.template,metric=label;
       if(person){
         const type=label.startsWith('Раскладка · ')?'allocated':label.startsWith('Личный · ')?'personal':null;

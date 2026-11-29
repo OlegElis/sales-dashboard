@@ -11,11 +11,11 @@ detail.querySelector=selector=>selector==='[aria-invalid="true"]'?null:{};
 run('installPlans();receiveSharedSettings('+fs.readFileSync('out/google-access/settings-source.json','utf8')+');activeYear=2026;activeMonths=new Set([11]);selectedMops=new Set(allMops);');
 run('window.PulseAccess='+JSON.stringify(owner)+';openPlans()');
 assert.equal(el('plans-save').hidden,false);
-assert.match(detail.innerHTML,/Архивный план/);
+assert.match(detail.innerHTML,/План по умолчанию \(как раньше\)/);
 (async()=>{
   await action('activate');assert.match(detail.innerHTML,/Поровну/);
   run(`const draft=editMonth();draft.department.products.БФЛ={total:17,separate:17,check:200};draft.department.collection=105;planMark();
-       const manager=planRoster(planEditor.key,draft).find(name=>!NO_ZP_MOPS.has(name));renderPlanEditor();`);
+       const manager=planRoster(planEditor.key,draft).find(name=>planIncluded(planEditor.key,draft,name));renderPlanEditor();`);
   await action('equal');assert.equal(run('PulsePlans.department(draft,planRoster(planEditor.key,draft)).deals'),17);
   await button({person:run('manager')});assert.match(detail.innerHTML,/Убрать/);
   await button({mode:'managers'});assert.match(detail.innerHTML,/Сделать личный план/);
