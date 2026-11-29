@@ -1,0 +1,110 @@
+// The only writer in the dashboard. Callers supply business rows, never Sheets requests or sheet IDs.
+(function(root,factory){
+  const api=factory();
+  if(typeof module==='object'&&module.exports)module.exports=api;else root.PulsePlanStore=api;
+})(typeof window==='undefined'?globalThis:window,function(){
+  'use strict';
+  const SALES='Планы',PAY='Параметры ЗП',HEADER=['Месяц','Кому','Товар или показатель','Значение'];
+  const OWNER='o017ev@gmail.com',MARK='pulseSettingsTable_v1',VERSION='pulseSettingsVersion_v1';
+  function target(title){if(title!==SALES&&title!==PAY)throw Error('Запись разрешена только в листы «Планы» и «Параметры ЗП».');}
+  function records(grid){
+    if(!grid?.length)return [];
+    if(HEADER.some((h,i)=>grid[0]?.[i]!==h))throw Error('Неизвестные заголовки листа настроек. Проверьте четыре колонки.');
+    const rows=grid.slice(1).filter(r=>r[3]!==''&&r[3]!=null);checkRows(rows);return rows;
+  }
+  function id(r){return JSON.stringify(r.slice(0,3));}
+  function checkRows(rows){
+    const keys=new Set();
+    for(const r of rows){
+      if(r.length!==4||!/^\d{4}-(0[1-9]|1[0-2])$/.test(r[0])||[r[1],r[2]].some(v=>typeof v!=='string'||!v.trim())||
+        !(typeof r[3]==='number'&&Number.isFinite(r[3])||typeof r[3]==='string'&&r[3]!=='')||keys.has(id(r)))throw Error('Некорректная или повторная строка настроек.');
+      keys.add(id(r));
+    }
+  }
+  function signature(rows){return JSON.stringify([...rows].sort((a,b)=>id(a)<id(b)?-1:1));}
+  function same(a,b){return signature(a)===signature(b);}
+  function stale(){throw Error('Лист изменился после открытия. Черновик сохранён в окне. Откройте свежие значения и сверьте изменения.');}
+  function value(v){return {userEnteredValue:typeof v==='number'?{numberValue:v}:{stringValue:v}};}
+  const activeRows=(title,settings)=>title===SALES?settings?.plansGrid||[]:settings?.salaryGrid||[];
+  function attach(reader,Sheets){
+    const url='https://sheets.googleapis.com/v4/spreadsheets/'+encodeURIComponent(reader.config.sheetId);
+    function owner(){
+      if(reader.user?.email?.toLowerCase()!==OWNER||reader.user?.emailVerified!==true)throw Error('Сохранять настройки может только владелец таблицы.');
+    }
+    async function request(path,method,body,epoch,write=false){
+      reader.valid(epoch);if(!reader.checkToken())throw new Sheets.SheetsError('expired','Сессия Google истекла. Нажмите «Продолжить работу».');
+      await reader.reserve(epoch);reader.valid(epoch);if(write)owner();
+      const control=new AbortController();reader.controllers.add(control);const timer=setTimeout(()=>control.abort(),30000);
+      try{
+        const response=await reader.fetch(url+path,{method,credentials:'omit',cache:'no-store',signal:control.signal,
+          headers:{Authorization:'Bearer '+reader.token,...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});
+        reader.valid(epoch);
+        if(response.status===401){reader.token='';reader.onExpired();throw new Sheets.SheetsError('expired','Сессия истекла. Продолжите работу через Google.');}
+        if(response.status===403||response.status===404)throw new Sheets.SheetsError(write?'write-denied':'denied',write?'Google отказал в записи. Проверьте доступ владельца. Введённые значения остались в окне.':'Нет доступа к таблице.');
+        if(!response.ok)throw new Sheets.SheetsError(write?'write-failed':'network',write?'Google не подтвердил запись. Проверьте соединение и повторите сохранение.':'Google не подтвердил чтение настроек.');
+        const result=await response.json();reader.valid(epoch);return result;
+      }catch(e){reader.valid(epoch);if(e instanceof Sheets.SheetsError)throw e;throw new Sheets.SheetsError('network','Нет ответа Google. Повторите после восстановления связи.');}
+      finally{clearTimeout(timer);reader.controllers.delete(control);}
+    }
+    // A lookup with no matching sheet is optional. The two mandatory A1 ranges still prove online access.
+    reader.readControls=async function(epoch){
+      const c=reader.config,ranges=[`'${c.revisionSheet}'!A1:G2`,`'${c.settingsSheet}'!A1:D2000`];
+      const result=await request('/values:batchGetByDataFilter','POST',{valueRenderOption:'UNFORMATTED_VALUE',dataFilters:[
+        ...ranges.map(a1Range=>({a1Range})),{developerMetadataLookup:{metadataKey:MARK,locationType:'SHEET',visibility:'DOCUMENT'}}]},epoch);
+      const byTitle=new Map();
+      for(const v of result.valueRanges||[]){
+        const cell=v.valueRange||{},title=String(cell.range||'').split('!')[0].replace(/^'|'$/g,'').replace(/''/g,"'");
+        if([c.revisionSheet,c.settingsSheet,SALES,PAY].includes(title))byTitle.set(title,cell.values||[]);
+      }
+      const settings=Sheets.parseSettings(byTitle.get(c.settingsSheet));
+      settings.plansGrid=records(byTitle.get(SALES));settings.salaryGrid=records(byTitle.get(PAY));
+      return {meta:Sheets.parseMeta(byTitle.get(c.revisionSheet),c.dataSheet),settings};
+    };
+    async function save(title,base,next,confirmFirst){
+      target(title);owner();checkRows(base);checkRows(next);
+      const epoch=reader.epoch;
+      const info=await request('?fields=sheets(properties(sheetId,title,index),developerMetadata(metadataId,metadataKey,metadataValue))','GET',null,epoch);
+      const sheets=info.sheets||[],tab=sheets.find(x=>x.properties.title===title);
+      const grid=tab?(await reader.batch([`'${title}'!A:D`],epoch))[0]:[];
+      const previous=records(grid);
+      const markers=tab?.developerMetadata||[],managed=markers.some(m=>m.metadataKey===MARK&&m.metadataValue===title);
+      if(managed&&same(previous,next))return next;
+      if(!same(previous,base))stale();
+      if(!managed&&(!confirmFirst||!await confirmFirst(title)))throw Error('Запись отменена. Введённые значения остались в окне.');
+      const ids=new Set(sheets.map(s=>s.properties.sheetId)),requests=[];
+      function newId(){let n;do{n=Math.floor(Math.random()*1e9)+1;}while(ids.has(n));ids.add(n);return n;}
+      const sheetId=tab?.properties.sheetId??newId();
+      if(!tab)requests.push({addSheet:{properties:{sheetId,title,gridProperties:{columnCount:4,frozenRowCount:1}}}});
+      if(!managed){
+        const date=new Intl.DateTimeFormat('ru-RU',{timeZone:'Asia/Novosibirsk',day:'2-digit',month:'2-digit',year:'numeric'}).format(new Date());
+        const baseName=title+'_до_'+date;let backup=baseName,i=2;
+        while(sheets.some(s=>s.properties.title===backup))backup=baseName+'_'+i++;
+        requests.push({duplicateSheet:{sourceSheetId:sheetId,newSheetId:newId(),newSheetName:backup,insertSheetIndex:(tab?.properties.index??sheets.length)+1}});
+      }
+      const generation=Math.max(0,...markers.filter(m=>m.metadataKey===VERSION).map(m=>Number(m.metadataValue)||0))+1;
+      // The same expected version produces the same unique metadata ID. A concurrent save fails atomically.
+      const marker=(metadataKey,metadataValue,metadataId)=>({createDeveloperMetadata:{developerMetadata:{metadataKey,metadataValue,metadataId,visibility:'DOCUMENT',location:{sheetId}}}});
+      const offset=title===SALES?1800000000:1900000000;
+      if(!managed)requests.push(marker(MARK,title,offset));
+      requests.push(marker(VERSION,String(generation),offset+generation));
+      const indexes=new Map(grid.slice(1).map((r,i)=>[id(r),i+1])),newRows=[];
+      if(!grid.length)requests.push({updateCells:{start:{sheetId,rowIndex:0,columnIndex:0},rows:[{values:HEADER.map(value)}],fields:'userEnteredValue'}});
+      const desired=new Map(next.map(r=>[id(r),r]));
+      for(const [key,i] of indexes){
+        if(!desired.has(key)&&grid[i][3]!=null&&grid[i][3]!=='')requests.push({updateCells:{start:{sheetId,rowIndex:i,columnIndex:3},rows:[{values:[value('')]}],fields:'userEnteredValue'}});
+      }
+      for(const row of next){
+        const i=indexes.get(id(row));
+        if(i===undefined)newRows.push({values:row.map(value)});
+        else if(grid[i][3]!==row[3])requests.push({updateCells:{start:{sheetId,rowIndex:i,columnIndex:3},rows:[{values:[value(row[3])]}],fields:'userEnteredValue'}});
+      }
+      if(newRows.length)requests.push({appendCells:{sheetId,rows:newRows,fields:'userEnteredValue'}});
+      await request(':batchUpdate','POST',{requests},epoch,true);
+      const verified=records((await reader.batch([`'${title}'!A:D`],epoch))[0]);
+      if(!same(verified,next))throw Error('Google вернул другие значения при проверке. Введённые значения остались в окне.');
+      return verified;
+    }
+    return {save};
+  }
+  return {SALES,PAY,HEADER,MARK,VERSION,records,checkRows,same,activeRows,attach};
+});

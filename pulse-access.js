@@ -13,6 +13,7 @@
     config.pickerApiKey=key;
   }
   if(typeof module==='object'&&module.exports){module.exports={mode,loadLocalPickerKey};return;}
+  let planStore=null;
   const state=root.PulseAccess={mode:mode(root.location),ready:false,admin:false,user:null,version:0};
   let auth,reader,canSignIn=false,busy=false,leaveTimer,tokenTimer,feed=null,settingsSignature='',pickerInstance=null,pickerReject=null;
   const el=id=>document.getElementById(id),text=(id,value)=>{const node=el(id);if(node)node.textContent=value;};
@@ -121,6 +122,10 @@
     }catch(error){await handleError(error);}
     finally{busy=false;el('google-resume').disabled=false;showLoginState(el('login-screen').dataset.state,el('login-error').textContent||'');}
   }
+  state.saveConfig=async(title,base,next)=>{
+    if(!state.ready||!state.admin||state.user?.email?.toLowerCase()!==config.ownerEmail)throw Error('Для записи войдите как владелец таблицы.');
+    return planStore.save(title,base,next,name=>root.confirm('Разрешить Пульсу записать настройки в лист «'+name+'»? Перед первой записью рядом будет создана датированная копия.'));
+  };
   state.checkToken=()=>state.mode==='preview'||!!reader?.checkToken();
   state.readSnapshot=async()=>{
     if(!state.ready)throw new PulseSheets.SheetsError('denied','Сначала войдите через Google.');
@@ -153,7 +158,7 @@
     try{
       if(!root.firebase?.auth||!root.PULSE_FIREBASE_CONFIG||!root.PulseSheets||!config)throw Error('Configuration missing');
       await loadLocalPickerKey(root.location,config,(...args)=>root.fetch(...args));
-      reader=new PulseSheets.Reader(config,{onExpired:expired});firebase.initializeApp(root.PULSE_FIREBASE_CONFIG);auth=firebase.auth();
+      reader=new PulseSheets.Reader(config,{onExpired:expired});if(root.PulsePlanStore)planStore=root.PulsePlanStore.attach(reader,PulseSheets);firebase.initializeApp(root.PULSE_FIREBASE_CONFIG);auth=firebase.auth();
       await auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
       canSignIn=true;showLoginState();el('login-btn').onclick=signIn;
       auth.onAuthStateChanged(async user=>{

@@ -124,6 +124,7 @@
     }
     async checkpoint(){
       const epoch=this.epoch,c=this.config;
+      if(this.readControls)return this.readControls(epoch);
       const [meta,settings]=await this.batch([`'${c.revisionSheet}'!A1:G2`,`'${c.settingsSheet}'!A1:D2000`],epoch);
       return {meta:parseMeta(meta,c.dataSheet),settings:parseSettings(settings)};
     }

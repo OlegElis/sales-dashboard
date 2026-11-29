@@ -754,6 +754,7 @@ const NO_ZP_MOPS = new Set(['Кривчикова Мария Ивановна'])
 const SETTINGS_KEY='opora_settings_v3';
 const PLAN_DEFAULT={deals:16,avgCheck:225000,conv1:25,conv24:65,total:100};
 const ZP_DEFAULT=Object.freeze({deals:16,avgCheck:225000,conv1:25,conv24:65});
+let salesMonths=Object.create(null),salesGrid=[],salaryGrid=[],salaryEditorBase=[];
 const SALARY_LABELS={deals:'Сделки, шт.',avgCheck:'Средний чек, ₽',conv1:'Конверсия OFBFL, %',conv24:'Конверсия AG/R/OP, %'};
 let ZP_PARAMS=Object.create(null);
 function monthKey(y,m){return String(y)+'-'+String(m).padStart(2,'0');}
@@ -778,6 +779,30 @@ function validSalaryParams(params){
 function refreshSalaryParams(legacy,overrides={}){
   ZP_PARAMS=Object.assign(importSalaryArchive(legacy),overrides);
 }
+function decodeSalary(rows){
+  const result=Object.create(null);
+  for(const [month,who,label,raw] of rows){
+    const k=Object.keys(SALARY_LABELS).find(k=>SALARY_LABELS[k]===label);
+    if(!k||who!=='Отдел')throw Error('Неизвестный показатель листа «Параметры ЗП».');
+    (result[month]??={})[k]=Number(raw);
+  }
+  if(Object.values(result).some(p=>!validSalaryParams(p)))throw Error('В каждом месяце листа «Параметры ЗП» нужны четыре корректных параметра.');
+  return result;
+}
+function encodeSalary(months){
+  return Object.entries(months).sort().flatMap(([m,p])=>Object.keys(SALARY_LABELS).map(k=>[m,'Отдел',SALARY_LABELS[k],p[k]]));
+}
+function loadSalesGrid(rows){
+  salesMonths=window.PulsePlans?window.PulsePlans.decode(rows):{};salesGrid=rows;
+}
+async function saveConfigRows(title,base,next){
+  if(!payrollOwner())throw Error('Для записи требуется владелец.');
+  if(!settingsLocalOnly())return window.PulseAccess.saveConfig(title,base,next);
+  const storageKey='pulse_preview_sheet_'+title;
+  const current=JSON.parse(localStorage.getItem(storageKey)||'[]');
+  if(!window.PulsePlanStore.same(current,base))throw Error('Локальный план изменился в другом окне. Сверьте значения.');
+  localStorage.setItem(storageKey,JSON.stringify(next));return next;
+}
 // planDefault всегда из кода - в localStorage только planMonths и startDates
 const START_DATES_DEFAULT={}; // Personal dates arrive only with authorized settings.
 let settings={ planDefault:{...PLAN_DEFAULT}, planMonths:{}, productPlans:{}, startDates:{...START_DATES_DEFAULT} };
@@ -796,7 +821,8 @@ function updateSettingsStatus(){
 function receiveSharedSettings(value){
   const data=value||{};
   settings={planDefault:{...PLAN_DEFAULT,...data.planDefault},planMonths:data.planMonths||{},startDates:{...START_DATES_DEFAULT,...data.startDates},productPlans:productPlansForFirebase(data.productPlans||{},true)};
-  refreshSalaryParams(settings,data.salaryMonths);
+  salaryGrid=data.salaryGrid||[];refreshSalaryParams(settings,decodeSalary(salaryGrid));
+  loadSalesGrid(data.plansGrid||[]);
   settingsSync.ready=true;settingsSync.error='';settingsSync.updatedAt=data.updatedAt||null;
   cacheSettings();applyPlanToGlobals(settings.planDefault);updateSettingsStatus();
   if(typeof allRows!=='undefined'&&allRows.length)render({preserveMops:true});
@@ -840,7 +866,10 @@ function loadSettings(){
     }
   }catch(e){}
   refreshSalaryParams(settings);
-  try{Object.assign(ZP_PARAMS,JSON.parse(localStorage.getItem('pulse_preview_zp')||'{}'));}catch{}
+  try{
+    salaryGrid=JSON.parse(localStorage.getItem('pulse_preview_sheet_Параметры ЗП')||'[]');
+    Object.assign(ZP_PARAMS,decodeSalary(salaryGrid));loadSalesGrid(JSON.parse(localStorage.getItem('pulse_preview_sheet_Планы')||'[]'));
+  }catch(error){settingsSync.error=error.message;}
   applyPlanToGlobals(settings.planDefault);
 }
 function saveSettings(next=settings,onSaved=()=>{}){
@@ -3263,6 +3292,7 @@ function salaryFields(key,values=salaryParamsFor(key)){
 function editSalarySettings(){
   const section=document.getElementById('salary-settings');section.hidden=!payrollOwner();
   if(section.hidden)return;
+  salaryEditorBase=salaryGrid;
   salaryFields(monthKey(activeYear,singlePeriodMonth()?[...activeMonths][0]:new Date().getMonth()+1));
 }
 async function saveSalarySettings(){
@@ -3273,12 +3303,9 @@ async function saveSalarySettings(){
   const version=window.PulseAccess.version;
   el('salary-save').disabled=true;
   try{
-    if(settingsLocalOnly()){
-      const changes=JSON.parse(localStorage.getItem('pulse_preview_zp')||'{}');changes[key]=params;
-      localStorage.setItem('pulse_preview_zp',JSON.stringify(changes));
-    }else await window.PulseAccess.saveSalaryMonth(key,params);
+    const written=await saveConfigRows('Параметры ЗП',salaryEditorBase,encodeSalary({...ZP_PARAMS,[key]:params}));
     if(!payrollOwner()||version!==window.PulseAccess.version)return;
-    ZP_PARAMS[key]=params;el('salary-status').textContent='Сохранено';render({preserveMops:true});
+    salaryGrid=written;salaryEditorBase=written;ZP_PARAMS[key]=params;el('salary-status').textContent='Сохранено';render({preserveMops:true});
   }catch(error){if(version===window.PulseAccess.version)el('salary-status').textContent=error.message;}
   finally{el('salary-save').disabled=false;}
 }
@@ -3373,7 +3400,7 @@ function rememberProtectedMarkup(){
 }
 function clearProtectedView(){
   allRows=[];allMops=[];periodMops=[];selectedMops.clear();activeMop=null;pulseSnapshot=null;staffPhotos={};
-  salaryManagers=[];activeSalary=null;ZP_PARAMS=Object.create(null);document.getElementById("salary-settings").hidden=true;
+  salaryManagers=[];activeSalary=null;ZP_PARAMS=Object.create(null);salesMonths=Object.create(null);salesGrid=[];salaryGrid=[];salaryEditorBase=[];document.getElementById("salary-settings").hidden=true;
   scoreboardState=null;dealsAdjusted=null;dealsForecast=null;settingsFormBase=null;
   pulseTechnicalNames.clear();Object.keys(colorMap).forEach(key=>delete colorMap[key]);colorIdx=0;
   Object.values(segmentFilters).forEach(values=>values.clear());
@@ -4102,6 +4129,8 @@ document.addEventListener('DOMContentLoaded',renderDirectionLabels);
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="google-access-config.js"></script>
+<script src="pulse-plans.js"></script>
+<script src="pulse-plan-store.js"></script>
 <script src="pulse-sheets.js"></script>
 <script src="pulse-access.js"></script>
 
