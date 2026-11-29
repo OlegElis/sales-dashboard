@@ -1,5 +1,11 @@
 const assert=require('node:assert/strict'),{loadLocalPickerKey}=require('../pulse-access'),{loginFixture}=require('./login_fixture');
 (async()=>{
+  const fs=require('node:fs'),{createHash}=require('node:crypto');
+  const page=fs.readFileSync('dashboard.html','utf8');
+  for(const name of ['pulse-plan-store.js','google-access-config.js']){
+    const version=createHash('sha256').update(fs.readFileSync(name)).digest('hex').slice(0,12);
+    assert.ok(page.includes('src="'+name+'?v='+version+'"'),name+' must have its current content hash in the URL');
+  }
   const key='AIza'+'x'.repeat(35),unwanted=()=>{throw Error('Unexpected local config read');};
   for(const location of [{hostname:'olegelis.github.io'},{hostname:'127.0.0.1',search:'?preview=local'}]){
     const config={pickerApiKey:''};await loadLocalPickerKey(location,config,unwanted);assert.equal(config.pickerApiKey,'');

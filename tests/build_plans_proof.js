@@ -113,12 +113,12 @@ function jsonText(value){return JSON.stringify(value).replaceAll('<','\\u003c');
     photos:JSON.parse(fs.readFileSync('assets/staff-photos/index.json'))};
   let html=fs.readFileSync('dashboard.html','utf8')
     .replace('<meta charset="UTF-8">',tag=>tag+'<base href="../../"><script>('+useFixture.toString()+')('+jsonText(data)+');</script>')
-    .replace(/<script src="(?:firebase-config\.js|google-access-config\.js|https:\/\/www\.gstatic\.com\/firebasejs\/[^"]+)"><\/script>/g,'');
+    .replace(/<script src="(?:firebase-config\.js|google-access-config\.js(?:\?v=[a-f0-9]+)?|https:\/\/www\.gstatic\.com\/firebasejs\/[^"]+)"><\/script>/g,'');
   for(const name of ['modal-frame.css','pulse-login.css','pulse-plans.css']){
     html=html.replace('<link rel="stylesheet" href="'+name+'">',()=>'<style>'+fs.readFileSync(name,'utf8')+'</style>');
   }
   for(const name of ['modal-frame.js','pulse-plans.js','pulse-plan-store.js','pulse-plans-view.js','pulse-sheets.js','pulse-access.js']){
-    html=html.replace(new RegExp('<script src="'+name.replace('.','\\.')+'"(?: defer)?></script>'),()=>'<script>'+fs.readFileSync(name,'utf8')+'</script>');
+    html=html.replace(new RegExp('<script src="'+name.replace('.','\\.')+'(?:\\?v=[a-f0-9]+)?"(?: defer)?></script>'),()=>'<script>'+fs.readFileSync(name,'utf8')+'</script>');
   }
   fs.mkdirSync(dir,{recursive:true});fs.writeFileSync(path.join(dir,'preview.html'),html,{mode:0o600});
   console.log('Browser fixture ready: '+dir+'/preview.html');

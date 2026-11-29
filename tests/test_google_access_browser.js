@@ -37,7 +37,7 @@ const authMock=`(()=>{
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',m=>{if(m.type()==='info'&&m.text().includes('Пульс: загрузка'))logs.push(m.text());if(m.type()==='error'&&!/Failed to load resource.*(?:401|403)/.test(m.text()))errors.push(m.text());});
   await context.route('https://www.gstatic.com/firebasejs/**',r=>r.fulfill({contentType:'application/javascript',body:r.request().url().includes('firebase-app-')?authMock:''}));
-  await context.route(root+'/google-access-config.js',async r=>r.fulfill({contentType:'application/javascript',body:fs.readFileSync('google-access-config.js','utf8').replace(/pickerApiKey:'[^']*'/,"pickerApiKey:'test-picker-key'")}));
+  await context.route(url=>url.origin===root&&url.pathname==='/google-access-config.js',async r=>r.fulfill({contentType:'application/javascript',body:fs.readFileSync('google-access-config.js','utf8').replace(/pickerApiKey:'[^']*'/,"pickerApiKey:'test-picker-key'")}));
   await context.route(root+'/pulse-sheets.js',r=>r.fulfill({contentType:'application/javascript',body:fs.readFileSync('pulse-sheets.js','utf8')+'\n{const Reader=PulseSheets.Reader;PulseSheets.Reader=class extends Reader{constructor(...args){super(...args);window.testReader=this;}};}'}));
   await context.route('https://sheets.googleapis.com/**',async route=>{
    const req=route.request(),url=new URL(req.url());requests.push(req.method());count++;
