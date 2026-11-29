@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Пульс отдела продаж — ГК ОПОРА** is a single-file sales dashboard (`dashboard.html`) for a bankruptcy law firm's sales department (БФЛ — банкротство физических лиц). It is deployed via GitHub Pages at `olegelis.github.io`.
 
-There is no build step, no package manager, no framework. The entire application is one self-contained HTML file.
+The dashboard uses static HTML, JavaScript and CSS. After changing the entry page or a site dependency, run `python3 tools/version_site.py --write`. Run `python3 tools/version_site.py` and `node tests/test_site_release.js` before committing to verify asset URLs, integrity hashes and the write guard.
 
 ## Development
 

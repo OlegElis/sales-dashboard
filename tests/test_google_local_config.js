@@ -2,9 +2,11 @@ const assert=require('node:assert/strict'),{loadLocalPickerKey}=require('../puls
 (async()=>{
   const fs=require('node:fs'),{createHash}=require('node:crypto');
   const page=fs.readFileSync('dashboard.html','utf8');
-  for(const name of ['pulse-plan-store.js','google-access-config.js']){
-    const version=createHash('sha256').update(fs.readFileSync(name)).digest('hex').slice(0,12);
-    assert.ok(page.includes('src="'+name+'?v='+version+'"'),name+' must have its current content hash in the URL');
+  const localAssets=[...page.matchAll(/(?:src|href)="([\w-]+\.(?:js|css))(?:\?[^"]*)?"/g)].map(match=>match[1]);
+  assert.ok(localAssets.includes('pulse-release.js')&&localAssets.includes('pulse-plans.css'));
+  for(const name of localAssets){
+    const version=createHash('sha256').update(fs.readFileSync(name)).digest('hex').slice(0,16);
+    assert.ok(page.includes('="'+name+'?v='+version+'"'),name+' must have its current content hash in the URL');
   }
   const key='AIza'+'x'.repeat(35),unwanted=()=>{throw Error('Unexpected local config read');};
   for(const location of [{hostname:'olegelis.github.io'},{hostname:'127.0.0.1',search:'?preview=local'}]){

@@ -4,6 +4,7 @@
   if(typeof module==='object'&&module.exports)module.exports=api;else root.PulsePlanStore=api;
 })(typeof window==='undefined'?globalThis:window,function(){
   'use strict';
+  const WRITER_VERSION='a30c22c58377e9e4';
   const SALES='Планы',PAY='Параметры ЗП',HEADER=['Месяц','Кому','Товар или показатель','Значение'];
   const OWNER='o017ev@gmail.com',MARK='pulseSettingsTable_v1',VERSION='pulseSettingsVersion_v1';
   function target(title){if(title!==SALES&&title!==PAY)throw Error('Запись разрешена только в листы «Планы» и «Параметры ЗП».');}
@@ -25,14 +26,19 @@
   function same(a,b){return signature(a)===signature(b);}
   function stale(){throw Error('Лист изменился после открытия. Черновик сохранён в окне. Откройте свежие значения и сверьте изменения.');}
   function value(v){return {userEnteredValue:typeof v==='number'?{numberValue:v}:{stringValue:v}};}
-  function attach(reader,Sheets){
+  function attach(reader,Sheets,verifyWriter){
     const url='https://sheets.googleapis.com/v4/spreadsheets/'+encodeURIComponent(reader.config.sheetId);
     function owner(){
       if(reader.user?.email?.toLowerCase()!==OWNER||reader.user?.emailVerified!==true)throw Error('Сохранять настройки может только владелец таблицы.');
     }
     async function request(path,method,body,epoch,write=false){
       reader.valid(epoch);if(!reader.checkToken())throw new Sheets.SheetsError('expired','Сессия Google истекла. Нажмите «Продолжить работу».');
-      await reader.reserve(epoch);reader.valid(epoch);
+      await reader.reserve(epoch);
+      if(write){
+        if(typeof verifyWriter!=='function')throw Error('Обновите страницу');
+        await verifyWriter();
+      }
+      reader.valid(epoch);
       if(!reader.checkToken())throw new Sheets.SheetsError('expired','Сессия Google истекла. Нажмите «Продолжить работу».');
       if(write)owner();
       const control=new AbortController();reader.controllers.add(control);const timer=setTimeout(()=>control.abort(),30000);
@@ -85,13 +91,14 @@
       const ids=new Set(sheets.map(s=>s.properties.sheetId)),requests=[];
       function newId(){let n;do{n=Math.floor(Math.random()*1e9)+1;}while(ids.has(n));ids.add(n);return n;}
       const sheetId=tab?.properties.sheetId??newId();
-      if(!tab)requests.push({addSheet:{properties:{sheetId,title,gridProperties:{columnCount:4,frozenRowCount:1}}}});
+      const sourceIndex=tab?tab.properties.index:sheets.length;
+      if(!Number.isInteger(sourceIndex)||sourceIndex<0)throw Error('Google не подтвердил позицию листа. Обновите страницу');
+      if(!tab)requests.push({addSheet:{properties:{sheetId,title,index:sourceIndex,gridProperties:{columnCount:4,frozenRowCount:1}}}});
       let backupId=null;
       if(!managed){
         const date=new Intl.DateTimeFormat('ru-RU',{timeZone:'Asia/Novosibirsk',day:'2-digit',month:'2-digit',year:'numeric'}).format(new Date());
         const baseName=title+'_до_'+date;let backup=baseName,i=2;
         while(sheets.some(s=>s.properties.title===backup))backup=baseName+'_'+i++;
-        const sourceIndex=tab?.properties.index??sheets.length;
         backupId=newId();
         requests.push({duplicateSheet:{sourceSheetId:sheetId,newSheetId:backupId,newSheetName:backup,insertSheetIndex:sourceIndex+1}});
       }
@@ -125,5 +132,5 @@
     }
     return {save};
   }
-  return {SALES,PAY,HEADER,MARK,VERSION,records,checkRows,same,attach};
+  return {SALES,PAY,HEADER,MARK,VERSION,WRITER_VERSION,records,checkRows,same,attach};
 });

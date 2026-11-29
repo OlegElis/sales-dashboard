@@ -2,12 +2,15 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
+<meta name="pulse-build" content="924e7afeba262331">
+<meta name="pulse-writer" content="a30c22c58377e9e4">
+<script src="pulse-release.js?v=1e7c0e32c7402031" integrity="sha256-HnwOMsdAIDGRZTLZq421zv2Lcgj92TDv9Cc1ripDy4M="></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Пульс отдела продаж - ГК ОПОРА</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23fff'/%3E%3Cpolyline points='0,32 10,32 18,10 26,54 34,18 40,42 48,32 64,32' stroke='%23A32D2D' stroke-width='5' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap&v=924e7afeba262331" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js?v=4.4.1"></script>
 <style>
 :root{--bg:#f5f4f0;--surface:#fff;--s2:#f0ede8;--border:rgba(0,0,0,0.08);--border2:rgba(0,0,0,0.15);--text:#1a1a18;--t2:#6b6a65;--t3:#9b9a95;--green:#3B6D11;--gbg:#EAF3DE;--amber:#854F0B;--abg:#FAEEDA;--aborder:#FAC775;--red:#A32D2D;--rbg:#FCEBEB;--blue:#185FA5;--bbg:#E6F1FB;--r:12px;--rs:8px;}
 *{box-sizing:border-box;margin:0;padding:0;}
@@ -704,10 +707,10 @@ body.auth-locked{overflow:hidden}
 .google-session-banner button{font:inherit;color:#285c93;border:0;background:none;text-decoration:underline;cursor:pointer;padding:2px 4px}
 .google-session-banner button:focus-visible{outline:2px solid #285c93;outline-offset:2px}
 </style>
-<link rel="stylesheet" href="modal-frame.css">
-<link rel="stylesheet" href="pulse-login.css">
-<link rel="stylesheet" href="pulse-plans.css">
-<script src="modal-frame.js" defer></script>
+<link rel="stylesheet" href="modal-frame.css?v=6e2767f1391c0888" integrity="sha256-bidn8TkcCIiU+K1uz6C4bUlk/AHbOZcoL2C5Bd6ks4U=">
+<link rel="stylesheet" href="pulse-login.css?v=504e55674ecb4620" integrity="sha256-UE5VZ07LRiDMA7/4Q5QwyCrq52LzJTmauwBKvo0UI3I=">
+<link rel="stylesheet" href="pulse-plans.css?v=85514d508ecd0320" integrity="sha256-hVFNUI7NAyBd/ThFRu/80IWZik00wTO0DS1NIKSa0Yk=">
+<script src="modal-frame.js?v=f5b832c94b18881e" defer integrity="sha256-9bgyyUsYiB4v2HyUPzt8zQe1YL+g8SFBjbIXuQQxP+4="></script>
 </head>
 <body class="cockpit auth-locked">
 
@@ -801,7 +804,10 @@ function loadSalesGrid(rows){
 }
 async function saveConfigRows(title,base,next){
   if(!payrollOwner())throw Error('Для записи требуется владелец.');
+  if(!window.PulseRelease)throw Error('Обновите страницу');
+  window.PulseRelease.checkWriter(window.PulsePlanStore);
   if(!settingsLocalOnly())return window.PulseAccess.saveConfig(title,base,next);
+  await window.PulseRelease.beforeWrite(window.PulsePlanStore);
   const storageKey='pulse_preview_sheet_'+title;
   const current=JSON.parse(localStorage.getItem(storageKey)||'[]');
   if(!window.PulsePlanStore.same(current,base))throw Error('Локальный план изменился в другом окне. Сверьте значения.');
@@ -1031,6 +1037,7 @@ function adaptPulseRows(input){
 function sourceSignature(meta){return JSON.stringify([meta[16],meta[17],String(meta[20]),meta[27]||'',meta[30]||'',meta[31]||'',meta[32]||'']);}
 </script>
 
+<div id="release-update" class="google-session-banner no-print" role="status" hidden>Доступна новая версия Пульса. <a>Обновите страницу</a></div>
 <div id="google-session-banner" class="google-session-banner" role="status" aria-live="polite" hidden><span id="google-session-message"></span><button id="google-resume" type="button">Продолжить работу</button></div>
 <header class="hdr cockpit-header">
   <div class="sb-row1">
@@ -4064,15 +4071,15 @@ document.addEventListener('DOMContentLoaded',renderDirectionLabels);
 </div>
 
 <!-- Data loading starts only after the access module confirms the account. -->
-<script src="firebase-config.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="google-access-config.js?v=108b2be90101"></script>
-<script src="pulse-plans.js"></script>
-<script src="pulse-plan-store.js?v=f6cf701a738e"></script>
-<script src="pulse-plans-view.js"></script>
-<script src="pulse-sheets.js"></script>
-<script src="pulse-access.js"></script>
+<script src="firebase-config.js?v=34c57b00bb248656" integrity="sha256-NMV7ALskhlaN3yFRb33B5tJGxwiW7rVA7/cRH4D20ms="></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js?v=10.12.2"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js?v=10.12.2"></script>
+<script src="google-access-config.js?v=108b2be9010162a2" integrity="sha256-EIsr6QEBYqLwli9cFoK6cH+eCI4IZauSlyvs76db8ps="></script>
+<script src="pulse-plans.js?v=4f94113ad2647b1b" integrity="sha256-T5QROtJkextwWeu+N31TCWMgMqh2XdEKitK1Zw8PIXY="></script>
+<script src="pulse-plan-store.js?v=df0782fa54863314" integrity="sha256-3weC+lSGMxQFwbBwcSB6yKi7VkAerUm/yrVvfcQy2bw="></script>
+<script src="pulse-plans-view.js?v=539d7cb7cbeec00d" integrity="sha256-U518t8vuwA2po4Rn3+i//eyiDBAd7nF5VZ46MGDvz2M="></script>
+<script src="pulse-sheets.js?v=f13daf9dd0fa1c5d" integrity="sha256-8T2vndD6HF2HMwBet8fu4kRd36LZMtKPddvDieBVlK8="></script>
+<script src="pulse-access.js?v=6a3fffceccdfb145" integrity="sha256-aj//zszfsUW1NId6Mpl8wXI9EHvjKKYcQepUPQorx9s="></script>
 
 </body>
 </html>

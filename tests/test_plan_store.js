@@ -23,7 +23,7 @@ const reader={config:fakeConfig,user,token:'test',epoch:1,controllers:new Set(),
   function checkSheet(id){const t=byId(id);assert.ok(t&&[T.SALES,T.PAY].includes(t.title),'No data or backup cell writes');return t;}
   for(const request of body.requests){
     const entries=Object.entries(request);assert.equal(entries.length,1);const [op,v]=entries[0];
-    if(op==='addSheet'){assert.ok([T.SALES,T.PAY].includes(v.properties.title));next.push({...v.properties,grid:[],tags:[]});}
+    if(op==='addSheet'){assert.ok([T.SALES,T.PAY].includes(v.properties.title));assert.equal(v.properties.index,next.length);next.splice(v.properties.index,0,{...v.properties,grid:[],tags:[]});}
     else if(op==='duplicateSheet'){
       const source=checkSheet(v.sourceSheetId),index=v.insertSheetIndex??0;
       assert.ok(Number.isInteger(index)&&index>=0&&index<=next.length);
@@ -41,7 +41,9 @@ const reader={config:fakeConfig,user,token:'test',epoch:1,controllers:new Set(),
  }};
 (async()=>{
  const order=()=>tables.map(t=>t.sheetId),initialOrder=order();
- const store=T.attach(reader,S),consent=async()=>{confirm++;return true;};
+ let validWriter=true,guards=0;
+ const verifyWriter=async()=>{guards++;if(!validWriter)throw Error('Обновите страницу');};
+ const store=T.attach(reader,S,verifyWriter),consent=async()=>{confirm++;return true;};
  const base=[['2027-01','Отдел','Режим месяца','Отделу']],first=[...base,['2027-01','Отдел','Сбор, тыс. ₽',23]];
  for(const forbidden of ['RawData_BFL','RawData_Pulse_B24','_Pulse_Revision','Настройки_Пульса','_Pulse_B24_upload','Планы!A1','Планы_до_29.11','Параметры ЗП '])await assert.rejects(store.save(forbidden,[],[],consent),/только в листы/);
  assert.equal(requests,0);
@@ -50,6 +52,14 @@ const reader={config:fakeConfig,user,token:'test',epoch:1,controllers:new Set(),
  reader.user=user;
  assert.deepEqual((await reader.readControls(1)).settings.plansGrid,base,'A manually prepared sheet is visible before its first backup');
  await assert.rejects(store.save(T.SALES,base,first,()=>false),/отменена/);assert.equal(writes,0);
+ for(const target of [T.SALES,T.PAY]){
+   const baseline=target===T.SALES?base:[];
+   validWriter=false;
+   await assert.rejects(store.save(target,baseline,first,()=>true),/Обновите страницу/);
+   await assert.rejects(T.attach(reader,S).save(target,baseline,first,()=>true),/Обновите страницу/);
+   assert.equal(writes,0);assert.deepEqual(order(),initialOrder);
+ }
+ validWriter=true;assert.equal(guards,2);
  await store.save(T.SALES,base,first,consent);assert.equal(confirm,1);
  const salesBackup=tables.find(t=>t.title.startsWith(T.SALES+'_до_'));
  assert.deepEqual(order(),[...initialOrder.slice(0,3),salesBackup.sheetId,...initialOrder.slice(3)]);

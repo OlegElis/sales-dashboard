@@ -84,7 +84,7 @@
     if(root.google?.picker)return resolve();
     const load=()=>gapi.load('picker',{callback:resolve,onerror:()=>reject(new PulseSheets.SheetsError('network','Не загрузилось окно выбора Google.')),timeout:20000,ontimeout:()=>reject(new PulseSheets.SheetsError('network','Google не ответил. Повторите выбор таблицы.'))});
     if(root.gapi)return load();
-    const script=document.createElement('script');script.src='https://apis.google.com/js/api.js';script.onload=load;script.onerror=()=>reject(new PulseSheets.SheetsError('network','Не загрузилось окно выбора Google.'));document.head.appendChild(script);
+    const script=document.createElement('script');script.src='https://apis.google.com/js/api.js?v='+document.querySelector('meta[name="pulse-build"]').content;script.onload=load;script.onerror=()=>reject(new PulseSheets.SheetsError('network','Не загрузилось окно выбора Google.'));document.head.appendChild(script);
   });}
   async function chooseSheet(token,version){
     if(!config.pickerApiKey)throw new PulseSheets.SheetsError('setup','Google Picker ещё не настроен. Выполните инструкцию GOOGLE_ACCESS_STEPS.');
@@ -128,7 +128,9 @@
     finally{busy=false;el('google-resume').disabled=false;showLoginState(el('login-screen').dataset.state,el('login-error').textContent||'');}
   }
   state.saveConfig=async(title,base,next)=>{
-    if(!planStore||!state.ready||!state.admin||!state.user?.emailVerified||state.user.email?.toLowerCase()!==config.ownerEmail)throw Error('Для записи войдите как владелец таблицы.');
+    if(!state.ready||!state.admin||!state.user?.emailVerified||state.user.email?.toLowerCase()!==config.ownerEmail)throw Error('Для записи войдите как владелец таблицы.');
+    if(!planStore||!root.PulseRelease)throw Error('Обновите страницу');
+    root.PulseRelease.checkWriter(root.PulsePlanStore);
     return planStore.save(title,base,next,name=>root.confirm('Разрешить Пульсу записать настройки в лист «'+name+'»? Перед первой записью рядом будет создана датированная копия.'));
   };
   state.resume=signIn;
@@ -164,7 +166,7 @@
     try{
       if(!root.firebase?.auth||!root.PULSE_FIREBASE_CONFIG||!root.PulseSheets||!config)throw Error('Configuration missing');
       await loadLocalPickerKey(root.location,config,(...args)=>root.fetch(...args));
-      reader=new PulseSheets.Reader(config,{onExpired:expired});if(root.PulsePlanStore)planStore=root.PulsePlanStore.attach(reader,PulseSheets);firebase.initializeApp(root.PULSE_FIREBASE_CONFIG);auth=firebase.auth();
+      reader=new PulseSheets.Reader(config,{onExpired:expired});if(root.PulsePlanStore)planStore=root.PulsePlanStore.attach(reader,PulseSheets,()=>root.PulseRelease.beforeWrite(root.PulsePlanStore));firebase.initializeApp(root.PULSE_FIREBASE_CONFIG);auth=firebase.auth();
       await auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
       canSignIn=true;showLoginState();el('login-btn').onclick=signIn;
       auth.onAuthStateChanged(async user=>{

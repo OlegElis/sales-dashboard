@@ -36,9 +36,14 @@ const authMock=`(()=>{
   let denied=false,onceDenied=false,unauthorized=false,count=0,active=0,maxActive=0;const errors=[],logs=[],requests=[];
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',m=>{if(m.type()==='info'&&m.text().includes('Пульс: загрузка'))logs.push(m.text());if(m.type()==='error'&&!/Failed to load resource.*(?:401|403)/.test(m.text()))errors.push(m.text());});
+  // Only the two modules replaced by this offline fixture have different bytes.
+  await context.route(root+'/dashboard.html',route=>{
+    const html=fs.readFileSync('dashboard.html','utf8').replace(/(<script src="(?:pulse-sheets|google-access-config)\.js[^"]*") integrity="[^"]+"/g,'$1');
+    return route.fulfill({contentType:'text/html',body:html});
+  });
   await context.route('https://www.gstatic.com/firebasejs/**',r=>r.fulfill({contentType:'application/javascript',body:r.request().url().includes('firebase-app-')?authMock:''}));
   await context.route(url=>url.origin===root&&url.pathname==='/google-access-config.js',async r=>r.fulfill({contentType:'application/javascript',body:fs.readFileSync('google-access-config.js','utf8').replace(/pickerApiKey:'[^']*'/,"pickerApiKey:'test-picker-key'")}));
-  await context.route(root+'/pulse-sheets.js',r=>r.fulfill({contentType:'application/javascript',body:fs.readFileSync('pulse-sheets.js','utf8')+'\n{const Reader=PulseSheets.Reader;PulseSheets.Reader=class extends Reader{constructor(...args){super(...args);window.testReader=this;}};}'}));
+  await context.route(url=>url.origin===root&&url.pathname==='/pulse-sheets.js',r=>r.fulfill({contentType:'application/javascript',body:fs.readFileSync('pulse-sheets.js','utf8')+'\n{const Reader=PulseSheets.Reader;PulseSheets.Reader=class extends Reader{constructor(...args){super(...args);window.testReader=this;}};}'}));
   await context.route('https://sheets.googleapis.com/**',async route=>{
    const req=route.request(),url=new URL(req.url());requests.push(req.method());count++;
    assert.equal(req.method(),'GET');assert.equal(req.headers().authorization,'Bearer test-token');assert.ok(!url.searchParams.has('key'));
