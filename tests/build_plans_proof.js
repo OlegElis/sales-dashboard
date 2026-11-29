@@ -88,7 +88,7 @@ function useFixture(data){
         next.push({id:p.sheetId,title:p.title,values:[],tags:[]});
       }else if(kind==='duplicateSheet'){
         const t=permitted(item.sourceSheetId);
-        next.splice(item.insertSheetIndex??next.length,0,{id:item.newSheetId,title:item.newSheetName,values:structuredClone(t.values)});
+        next.splice(item.insertSheetIndex??0,0,{id:item.newSheetId,title:item.newSheetName,values:structuredClone(t.values)});
       }else if(kind==='createDeveloperMetadata'){
         const tag=item.developerMetadata;permitted(tag.location.sheetId).tags.push(tag);
       }else if(kind==='updateCells'){

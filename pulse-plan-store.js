@@ -90,8 +90,9 @@
         const date=new Intl.DateTimeFormat('ru-RU',{timeZone:'Asia/Novosibirsk',day:'2-digit',month:'2-digit',year:'numeric'}).format(new Date());
         const baseName=title+'_до_'+date;let backup=baseName,i=2;
         while(sheets.some(s=>s.properties.title===backup))backup=baseName+'_'+i++;
-        const index=tab?.properties.index??sheets.length;
-        requests.push({duplicateSheet:{sourceSheetId:sheetId,newSheetId:newId(),newSheetName:backup,...(index<sheets.length-1?{insertSheetIndex:index+1}:{})}});
+        // Insert directly before the source. Omitting the index puts the copy at the front of the workbook.
+        const sourceIndex=tab?.properties.index??sheets.length;
+        requests.push({duplicateSheet:{sourceSheetId:sheetId,newSheetId:newId(),newSheetName:backup,insertSheetIndex:sourceIndex}});
       }
       const generation=Math.max(0,...markers.filter(m=>m.metadataKey===VERSION).map(m=>Number(m.metadataValue)||0))+1;
       // The same expected version produces the same unique metadata ID. A concurrent save fails atomically.

@@ -24,7 +24,13 @@ const reader={config:fakeConfig,user,token:'test',epoch:1,controllers:new Set(),
   for(const request of body.requests){
     const entries=Object.entries(request);assert.equal(entries.length,1);const [op,v]=entries[0];
     if(op==='addSheet'){assert.ok([T.SALES,T.PAY].includes(v.properties.title));next.push({...v.properties,grid:[],tags:[]});}
-    else if(op==='duplicateSheet'){const t=checkSheet(v.sourceSheetId);const adjacent=v.insertSheetIndex??next.length;assert.equal(adjacent,next.indexOf(t)+1);assert.match(v.newSheetName,/^(Планы|Параметры ЗП)_до_\d\d\.\d\d\.\d{4}/);next.splice(adjacent,0,{title:v.newSheetName,sheetId:v.newSheetId,grid:structuredClone(t.grid)});}
+    else if(op==='duplicateSheet'){
+      const source=checkSheet(v.sourceSheetId),index=v.insertSheetIndex??0;
+      assert.ok(Number.isInteger(index)&&index>=0&&index<=next.length);
+      assert.match(v.newSheetName,/^(Планы|Параметры ЗП)_до_\d\d\.\d\d\.\d{4}/);
+      next.splice(index,0,{title:v.newSheetName,sheetId:v.newSheetId,grid:structuredClone(source.grid)});
+      assert.equal(Math.abs(next.indexOf(source)-index),1,'The dated backup must be next to its source in Sheets');
+    }
     else if(op==='createDeveloperMetadata'){const t=checkSheet(v.developerMetadata.location.sheetId);if(next.some(x=>x.tags?.some(tag=>tag.metadataId===v.developerMetadata.metadataId)))return {ok:false,status:400};(t.tags??=[]).push(v.developerMetadata);}
     else if(op==='appendCells'){checkSheet(v.sheetId).grid.push(...v.rows.map(r=>r.values.map(cell=>Object.values(cell.userEnteredValue)[0])));}
     else if(op==='updateCells'){const t=checkSheet(v.start.sheetId);assert.equal(v.fields,'userEnteredValue');v.rows.forEach((r,i)=>{const row=t.grid[v.start.rowIndex+i]??=[];r.values.forEach((cell,j)=>row[v.start.columnIndex+j]=Object.values(cell.userEnteredValue)[0]);});}
