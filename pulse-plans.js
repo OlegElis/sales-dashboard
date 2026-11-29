@@ -101,10 +101,31 @@
     }
     return m;
   }
+  const oldFields={total:'Сделки отдела, шт.',deals:'Сделки менеджера, шт.',avgCheck:'Средний чек, ₽',conv1:'Конверсия OFBFL, %',conv24:'Конверсия AG/R/OP, %'};
+  function migrate(settings){
+    const result=dict(),keys=new Set([...Object.keys(settings.planMonths||{}),...Object.keys(settings.productPlans||{})]);
+    for(let y=2021;y<=2026;y++)for(let m=1;m<=12;m++){
+      const k=y+'-'+String(m).padStart(2,'0');if(k<='2026-11')keys.add(k);
+    }
+    for(const k of keys){
+      const entry=month();entry.archive={plan:{...settings.planDefault,...settings.planMonths[k]},defaults:{...settings.planDefault},products:{...settings.productPlans?.[k]}};
+      result[k]=entry;
+    }
+    return result;
+  }
   function encode(months){
     const rows=[];
     for(const [key,m] of Object.entries(months).sort()){
       demand(period.test(key),'Месяц должен быть в формате ГГГГ-ММ.');validate(m);
+      if(m.archive){
+        rows.push([key,DEPT,'Режим месяца','Архив']);
+        for(const [field,label] of Object.entries(oldFields)){
+          rows.push([key,DEPT,'Архив · '+label,m.archive.plan[field]]);
+          rows.push([key,DEPT,'По умолчанию · '+label,m.archive.defaults[field]]);
+        }
+        for(const [n,qty] of Object.entries(m.archive.products))rows.push([key,DEPT,'Архив товара · '+n,qty]);
+        continue;
+      }
       rows.push([key,DEPT,'Режим месяца',modes[m.mode]]);
       function write(to,p,prefix=''){
         for(const [n,r] of Object.entries(p.products))for(const [k,label] of Object.entries(fields))rows.push([key,to,prefix+n+' | '+label,r[k]]);
@@ -125,6 +146,15 @@
       demand(period.test(key)&&safeName(to)&&typeof label==='string','Некорректная строка листа «Планы».');
       const id=JSON.stringify([key,to,label]);demand(!seen.has(id),'Повтор строки плана.');seen.add(id);
       const m=months[key]??=month(),person=to===DEPT||to===TEMPLATE?null:(m.members[to]??={});
+      if(to===DEPT&&(label.startsWith('Архив · ')||label.startsWith('По умолчанию · ')||label.startsWith('Архив товара · ')||label==='Режим месяца'&&value==='Архив')){
+        const archive=m.archive??={plan:{},defaults:{},products:dict()};
+        if(label==='Режим месяца')continue;
+        const num=Number(value);demand(count(num),'Неверное значение исторического плана.');
+        const suffix=label.slice(label.indexOf(' · ')+3);
+        if(label.startsWith('Архив товара · ')){demand(safeName(suffix),'Неизвестный товар.');archive.products[suffix]=num;continue;}
+        const k=Object.keys(oldFields).find(f=>oldFields[f]===suffix);demand(k,'Неизвестный исторический показатель.');
+        archive[label.startsWith('Архив · ')?'plan':'defaults'][k]=num;continue;
+      }
       if(to===DEPT&&label==='Режим месяца'){m.mode=Object.keys(modes).find(k=>modes[k]===value);continue;}
       if(person&&label==='В плане'){demand(['Да','Нет'].includes(value),'Ожидалось Да или Нет.');person.included=value==='Да';continue;}
       let p=to===DEPT?m.department:m.template,metric=label;
@@ -138,7 +168,10 @@
       const split=metric.lastIndexOf(' | '),n=metric.slice(0,split),k=Object.keys(fields).find(f=>fields[f]===metric.slice(split+3));
       demand(split>0&&safeName(n)&&k,'Неизвестный показатель «'+metric+'».');(p.products[n]??=line())[k]=val;
     }
-    Object.values(months).forEach(validate);return months;
+    for(const m of Object.values(months)){
+      validate(m);if(m.archive)for(const k of Object.keys(oldFields))demand(count(m.archive.plan[k])&&count(m.archive.defaults[k]),'Неполный архив плана.');
+    }
+    return months;
   }
-  return {BFL,DEPT,TEMPLATE,modes,metrics,fields,period,copy,blank,month,line,sum,safeName,checkPlan,validate,participates,personal,aggregate,department,apportion,allocate,encode,decode};
+  return {BFL,DEPT,TEMPLATE,migrate,modes,metrics,fields,period,copy,blank,month,line,sum,safeName,checkPlan,validate,participates,personal,aggregate,department,apportion,allocate,encode,decode};
 });

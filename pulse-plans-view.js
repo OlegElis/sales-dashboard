@@ -54,6 +54,7 @@ function planStatus(m,n){
 function planNumbers(t){return fmt(t.deals)+' сд. · '+boardNumber(t.amount/1e6,2)+' млн';}
 function editRights(){return payrollOwner()&&!planEditor.saving;}
 function clearPlanEditor(){
+  if(planEl('plans-forward'))planEl('plans-forward').hidden=true;
   planEditor.drafts={};planEditor.dirty.clear();planEditor.base=[];planEditor.name='Отдел';planEditor.key='';planEditor.saving=false;
   for(const id of ['plans-list','plans-detail','plans-score','plans-error','plans-status','plans-period']){const node=planEl(id);if(node)node.textContent='';}
 }
@@ -110,6 +111,22 @@ function renderPlanEditor(){
   }
   planEl('plans-detail').innerHTML=head+controls+(p||isDept?table+metrics+dist:'<p class="plan-empty">'+(included?'Индивидуальный план не задан.':'Сотрудник исключён из плана месяца.')+'</p>');
   if(typeof showArchivedPlan==='function')showArchivedPlan(m,names);
+}
+function showArchivedPlan(m,names){
+  if(!m.archive)return;
+  const old=m.archive.plan,n=planEditor.name,isDept=n==='Отдел',qty=isDept?old.total:old.deals,owner=editRights();
+  planEl('plans-score').innerHTML=[['Сделки',old.total],['Сумма, млн ₽',boardNumber(old.total*old.avgCheck/1e6,2)],['Ср. чек, тыс. ₽',fmt(old.avgCheck/1000)],['Сбор, тыс. ₽','–']]
+    .map(([k,v])=>'<div><small>'+k+'</small><strong>'+v+'</strong></div>').join('');
+  for(const b of planEl('plans-modes').querySelectorAll('button'))b.disabled=true;
+  planEl('plans-add-person').hidden=true;
+  planEl('plans-list').innerHTML=['Отдел',...names].map(person=>{
+    const d=person==='Отдел'?old.total:old.deals;
+    return '<button type="button" class="plan-person" data-person="'+htmlText(person)+'" aria-pressed="'+(n===person)+'">'+planAvatar(person,32,'inherited')+'<span><b>'+htmlText(person)+'</b><small>'+fmt(d)+' сд. · '+boardNumber(d*old.avgCheck/1e6,2)+' млн · архив</small></span></button>';
+  }).join('');
+  const products=Object.entries(m.archive.products);
+  planEl('plans-detail').innerHTML='<div class="plan-detail-head">'+planAvatar(n,44,'inherited')+'<div><h3>'+htmlText(n)+'</h3><p>'+planNumbers({deals:qty,amount:qty*old.avgCheck})+' · чек '+fmt(old.avgCheck/1000)+' тыс. ₽</p></div></div>'+
+    '<div class="plan-dist"><b>Архивный план</b><p>OFBFL '+old.conv1+'% · AG/R/OP '+old.conv24+'%</p><p>'+(products.length?products.map(([p,v])=>htmlText(p)+' '+v+' шт.').join(' · '):'Планы по отдельным товарам за месяц не задавались.')+'</p></div>'+
+    (owner?'<button class="plan-action archive-activate" data-action="activate">Задать товарный план на этот месяц</button>':'');
 }
 function planOperation(fn){
   if(!editRights())return;

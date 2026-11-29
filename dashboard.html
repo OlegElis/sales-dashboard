@@ -794,7 +794,7 @@ function encodeSalary(months){
   return Object.entries(months).sort().flatMap(([m,p])=>Object.keys(SALARY_LABELS).map(k=>[m,'Отдел',SALARY_LABELS[k],p[k]]));
 }
 function loadSalesGrid(rows){
-  salesMonths=window.PulsePlans?window.PulsePlans.decode(rows):{};salesGrid=rows;
+  salesMonths=window.PulsePlans?Object.assign(window.PulsePlans.migrate(settings),window.PulsePlans.decode(rows)):{};salesGrid=rows;
 }
 async function saveConfigRows(title,base,next){
   if(!payrollOwner())throw Error('Для записи требуется владелец.');
@@ -844,6 +844,10 @@ function settingsPatch(before,after){
 
 function legacyPlan(year,month){return {...settings.planDefault,...settings.planMonths[monthKey(year,month)]};}
 function getPlanForMonth(year,month){
+  if(!month){
+    const stored=Object.values(salesMonths).find(m=>m.archive)?.archive.defaults;
+    return {...(stored||settings.planDefault)};
+  }
   const key=monthKey(year,month),entry=salesMonths[key];
   if(entry?.archive)return {...entry.archive.plan};
   if(entry){
@@ -2484,6 +2488,7 @@ function render({preserveMops=false}={}){
     convEl.textContent=convText(convI);convEl.style.color=cls==='pg'?'var(--green)':cls==='pa'?'var(--amber)':cls==='pn'?'var(--t3)':'var(--red)';
     document.getElementById('channel-bar'+i).style.width=(available?Math.min(100,convI):0)+'%';
     document.getElementById('channel-bar'+i).style.background=convEl.style.color;
+    document.getElementById('channel-plan'+i).hidden=plan==null;
     document.getElementById('channel-plan'+i).style.left=Math.min(100,plan)+'%';
     document.getElementById('channel-plan'+i).title='Общий план канала '+plan+'%; отдельный план по агентам не задан';
     convEl.title=c.meetings+' встреч / '+c.deals+' сделок. Не определено по агенту: '+c.unknown+' встреч.';
@@ -2745,7 +2750,7 @@ function monthlyViewConfig(config,keys,extra={}){
   const now=new Date(),start=new Date(now.getFullYear(),now.getMonth()-11,1),first=start.getFullYear()+'-'+String(start.getMonth()+1).padStart(2,'0');
   const indexes=keys.map((k,i)=>i).filter(i=>dynGrain!=='month'||historyMonthAllowed(keys[i]));
   datasets=visibleChartLines(datasets).map(d=>({...d,yAxisID:'y',data:indexes.map(i=>d.data[i])}));
-  document.getElementById('dyn-legend').innerHTML=legend.map(d=>lineLegend(d.label,d.label,d.color).replace('leg-ln',d.bar?'leg-sq':'leg-ln')).join('')+(mode==='conversion'?[['План OFBFL',PLAN.conv1,'#185FA5'],['План AG/R/OP',PLAN.conv24,'#BA7517']].map(([label,n,color])=>lineLegend(label,label+' '+n+'%',color,'План из настроек выбранного периода')).join(''):'');
+  document.getElementById('dyn-legend').innerHTML=legend.map(d=>lineLegend(d.label,d.label,d.color).replace('leg-ln',d.bar?'leg-sq':'leg-ln')).join('')+(mode==='conversion'?[['План OFBFL',PLAN.conv1,'#185FA5'],['План AG/R/OP',PLAN.conv24,'#BA7517']].filter(([,n])=>n!=null).map(([label,n,color])=>lineLegend(label,label+' '+n+'%',color,'План из настроек выбранного периода')).join(''):'');
   const units={volume:'Сделки, шт.',sum:'Сумма, млн ₽',average:'Средний чек, тыс. ₽',conversion:'Конверсия, %',cost:'Стоимость, ₽'};
   if(mode==='cost'&&dynGrain==='day')document.getElementById('dyn-legend').innerHTML='<span>Расходы заданы за месяц. Выберите «Месяцы» или «Годы».</span>';
   const click=config.options.onClick;
@@ -2762,7 +2767,7 @@ function monthlyViewConfig(config,keys,extra={}){
       return tooltipLabel?.({...item,dataIndex:indexes[item.dataIndex]});
     }}}}};
   const plans={id:'conversionPlans',afterDraw(chart){if(mode!=='conversion'||!chart.scales.y)return;const {ctx,chartArea,scales}=chart;ctx.save();ctx.font='11px Inter, sans-serif';ctx.textAlign='right';
-    [['План OFBFL',PLAN.conv1,'#185FA5'],['План AG/R/OP',PLAN.conv24,'#9a650a']].forEach(([label,value,color])=>{if(!chartLineVisible(label))return;const y=scales.y.getPixelForValue(value);if(y<chartArea.top||y>chartArea.bottom)return;ctx.strokeStyle=color;ctx.fillStyle=color;ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(chartArea.left,y);ctx.lineTo(chartArea.right,y);ctx.stroke();ctx.fillText(label+' '+value+'%',chartArea.right-4,y-4);});ctx.restore();}};
+    [['План OFBFL',PLAN.conv1,'#185FA5'],['План AG/R/OP',PLAN.conv24,'#9a650a']].forEach(([label,value,color])=>{if(value==null||!chartLineVisible(label))return;const y=scales.y.getPixelForValue(value);if(y<chartArea.top||y>chartArea.bottom)return;ctx.strokeStyle=color;ctx.fillStyle=color;ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(chartArea.left,y);ctx.lineTo(chartArea.right,y);ctx.stroke();ctx.fillText(label+' '+value+'%',chartArea.right-4,y-4);});ctx.restore();}};
   if(mode==='conversion')options.scales.y.suggestedMax=Math.max(PLAN.conv1,PLAN.conv24);
   return {...config,plugins:[...(config.plugins||[]),plans],data:{labels:indexes.map(i=>config.data.labels[i]),datasets},options};
 }
@@ -3438,7 +3443,7 @@ function generateAiSummary(){
   const parts=[];
 
   // 1. Общий итог
-  if(planPct>=100){
+  if(PLAN_TOTAL===null){parts.push(period+daysNote+' - '+totalDeals+' сделок. План отдела не задан.');}else if(planPct>=100){
     parts.push(`📈 ${period}${daysNote}: отдел перевыполнил план - ${totalDeals} сделок при плане ${PLAN_TOTAL} (${planPct}%).`);
   } else if(planPct>=90){
     parts.push(`${period}${daysNote}: план выполнен на ${planPct}% - закрыто ${totalDeals} из ${PLAN_TOTAL} сделок. Результат близкий к целевому.`);
@@ -3449,7 +3454,7 @@ function generateAiSummary(){
   }
 
   // 2. Средний чек
-  if(checkDiff>=0){
+  if(PLAN.avgCheck===null){parts.push('Средний чек '+fmtK(avgCheck)+'.');}else if(checkDiff>=0){
     parts.push(`Средний чек выше плана: ${fmtK(avgCheck)} (+${fmtK(checkDiff)} к норме ${fmtK(PLAN.avgCheck)}).`);
   } else {
     parts.push(`Средний чек ниже плана: ${fmtK(avgCheck)} (норма ${fmtK(PLAN.avgCheck)}, отклонение ${fmtK(checkDiff)}).`);
@@ -3460,7 +3465,7 @@ function generateAiSummary(){
     const ln=leader[0].split(' ');
     const lname=ln[0]+' '+(ln[1]?ln[1][0]+'.':(ln[2]?ln[2][0]+'.':''));
     let mopNote=`Лидер месяца - ${lname} (${leader[1]} сд.).`;
-    if(outsider&&outsider[0]!==leader[0]&&outsider[1]<PLAN.deals){
+    if(outsider&&outsider[0]!==leader[0]&&outsider[1]<(managerSalesPlan(outsider[0])?.deals??0)){
       const on=outsider[0].split(' ');
       const oname=on[0]+' '+(on[1]?on[1][0]+'.':(on[2]?on[2][0]+'.':''));
       mopNote+=` Требует поддержки - ${oname} (${outsider[1]} сд.).`;
