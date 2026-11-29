@@ -24,3 +24,5 @@
 .has-sales-plans .manager-checks{display:grid;grid-template-columns:auto auto;justify-items:end;gap:2px 3px}
 .has-sales-plans .check-overall{grid-column:1/-1}
 .has-sales-plans .ranking-conversion{display:grid;justify-items:end;justify-content:end;gap:3px}
+.plan-detail input[data-field="check"]{width:96px}
+.plans-foot #plans-footer-actions{flex-basis:100%}
