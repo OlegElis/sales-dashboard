@@ -204,3 +204,54 @@ function installPlans(){
   });
 }
 document.addEventListener('DOMContentLoaded',installPlans);
+
+function goodsTarget(keys,name,person){
+  const totals={total:0,separate:0,embedded:0};
+  for(const key of keys){
+    const m=salesMonths[key];
+    let row;
+    if(m&&!m.archive){
+      const names=planRoster(key,m);
+      const plan=person?(names.includes(person)?PulsePlans.personal(m,person):null):PulsePlans.department(m,names).plan;
+      row=plan?.products[name];
+    }else if(!person){
+      const total=(m?.archive?.products||settings.productPlans[key]||{})[name];
+      if(total!=null)row={total};
+    }
+    for(const field of Object.keys(totals)){
+      const value=field==='embedded'?(row?.separate==null?null:row.total-row.separate):row?.[field];
+      if(value==null)totals[field]=null;else if(totals[field]!==null)totals[field]+=value;
+    }
+  }
+  return totals;
+}
+function renderGoods(){
+  const select=planEl('goods-owner'),person=select.value,rows=productPeriodRows(true).filter(r=>!person||r[COL.responsible]===person);
+  const facts=salesByProduct(rows),keys=productPlanMonths(),names=new Set([...productPlanNames(),...Object.keys(facts)]);
+  for(const key of keys){
+    const m=salesMonths[key];if(!m||m.archive)continue;
+    const p=person?PulsePlans.personal(m,person):PulsePlans.department(m,planRoster(key,m)).plan;
+    Object.keys(p?.products||{}).forEach(n=>names.add(n));
+  }
+  const cell=(v,t)=>'<td><b>'+fmt(v)+'</b><small> / '+(t==null?'–':fmt(t))+'</small></td>';
+  planEl('goods-period').textContent=planEl('period-desc').textContent+' · '+fmt(rows.length)+' дог. · '+fmt(rows.reduce((s,r)=>s+parseSum(r[COL.sum]),0))+' ₽';
+  planEl('goods-body').innerHTML=[...names].map(n=>({n,f:facts[n]||{total:0,separate:0,embedded:0},p:goodsTarget(keys,n,person)}))
+    .sort((a,b)=>(a.n==='БФЛ'?-1:b.n==='БФЛ'?1:0)||b.f.total-a.f.total||a.n.localeCompare(b.n,'ru'))
+    .map(({n,f,p})=>'<tr><th>'+htmlText(n)+'</th>'+cell(f.total,p.total)+cell(f.separate,p.separate)+cell(f.embedded,p.embedded)+'</tr>').join('');
+}
+function openGoods(){
+  if(!window.PulseAccess?.ready)return;
+  const select=planEl('goods-owner'),keys=productPlanMonths(),names=new Set(productPeriodRows(true).map(r=>r[COL.responsible]));
+  for(const k of keys)if(salesMonths[k])planRoster(k,salesMonths[k]).forEach(n=>names.add(n));
+  select.innerHTML='<option value="">Отдел</option>'+[...names].sort((a,b)=>a.localeCompare(b,'ru')).map(n=>'<option>'+htmlText(n)+'</option>').join('');
+  select.value=activeMop||'';renderGoods();openPulseModal('goods-dialog');
+}
+function renderProductTile(rows){
+  const facts=salesByProduct(rows),keys=productPlanMonths(),deptOnly=null;
+  const names=['БФЛ','ВКИ','Адвокатский запрет'];
+  const chosen=Object.keys(facts).filter(n=>!names.includes(n)&&goodsTarget(keys,n,deptOnly).total!==null);
+  planEl('tile-goods').innerHTML=[...names,...chosen].filter(n=>facts[n]?.total||goodsTarget(keys,n,deptOnly).total!==null).map(n=>{
+    const f=facts[n]||{total:0,separate:0,embedded:0},p=goodsTarget(keys,n,deptOnly);
+    return '<span><b>'+htmlText(n)+'</b> '+f.total+' / '+(p.total??'–')+' <small>('+f.separate+' / '+f.embedded+')</small></span>';
+  }).join('');
+}

@@ -1089,7 +1089,7 @@ function sourceSignature(meta){return JSON.stringify([meta[16],meta[17],String(m
   <section class="stats-strip cockpit-stats" aria-label="Итоги периода">
     <div class="stat-cell"><div class="stat-lbl">Встречи и конверсия</div><div class="tile-value"><strong class="stat-val" id="tile-meetings">-</strong><span class="tile-unit">проведено</span></div><div class="tile-conversions" id="tile-conversions"></div><div class="tile-foot" id="tile-sameday"></div></div>
     <div class="stat-cell"><div class="stat-lbl">Средний чек</div><div class="tile-value"><strong class="stat-val" id="m-avg">-</strong><span class="tile-unit" id="tile-check-plan"></span></div><div class="tile-progress" id="tile-check-bar"></div><div class="tile-foot" id="tile-check-groups"></div></div>
-    <div class="stat-cell"><div class="stat-lbl">Из чего продажи</div><div class="tile-mix" id="tile-mix-bar"></div><div class="tile-mix-counts" id="tile-mix-counts"></div><div class="tile-foot" id="tile-agents"></div><div class="product-composition" id="product-composition"></div></div>
+    <div class="stat-cell"><button type="button" class="stat-lbl goods-link" onclick="openGoods()" title="Товары отдела и менеджеров">Из чего продажи ↗</button><div class="tile-mix" id="tile-mix-bar"></div><div class="tile-mix-counts" id="tile-mix-counts"></div><div id="tile-goods" class="tile-goods" title="Всего / план. В скобках отдельно / в составе"></div><div class="tile-foot" id="tile-agents"></div><div class="product-composition" id="product-composition"></div></div>
     <div class="stat-cell" id="tile-collections"><div class="stat-lbl">Собрано денег</div><div class="tile-value"><strong class="stat-val" id="tile-collected">-</strong><span class="tile-unit">₽</span></div><div class="tile-progress" id="tile-collected-bar"></div><div class="tile-foot" id="tile-collected-sub"></div></div>
     <div class="stat-cell"><div class="stat-lbl">ФОТ отдела</div><div class="tile-value"><strong class="stat-val" id="m-fot">-</strong><span class="tile-unit">₽</span></div><div class="tile-foot" id="tile-payroll-sub"></div><div class="tile-foot" id="tile-payroll-people"></div></div>
   </section>
@@ -1135,6 +1135,10 @@ function sourceSignature(meta){return JSON.stringify([meta[16],meta[17],String(m
 
 </div><!-- /page-grid -->
 
+<dialog id="goods-dialog" class="modal-shell" aria-labelledby="goods-title"><section class="modal-frame">
+  <header class="plans-head"><div class="plans-top"><h2 id="goods-title">ТОВАРЫ</h2><select id="goods-owner" aria-label="Товары отдела или менеджера" onchange="renderGoods()"></select><button class="sb-btn modal-close" aria-label="Закрыть">×</button></div><p id="goods-period"></p></header>
+  <div class="modal-body"><table class="goods-table"><thead><tr><th>Товар</th><th>Всего, факт / план</th><th>Отдельно, факт / план</th><th>В составе, факт / план</th></tr></thead><tbody id="goods-body"></tbody></table></div>
+</section></dialog>
 <dialog id="plans-dialog" class="modal-shell" aria-labelledby="plans-title"><section class="modal-frame">
   <header class="plans-head"><div class="plans-top"><h2 id="plans-title">ПЛАНЫ</h2>
     <div class="plan-period"><button class="sb-btn sb-icon" data-shift="-1" aria-label="Предыдущий месяц">‹</button><b id="plans-period"></b><button class="sb-btn sb-icon" data-shift="1" aria-label="Следующий месяц">›</button></div>
@@ -1552,9 +1556,9 @@ function selectedProductPlan(){
   return names.length?{names,...(names.length===1?productTarget(names[0]):{target:null,missing:null})}:null;
 }
 function displayTotalPlan(){const p=selectedProductPlan();return p?p.target:PLAN_TOTAL;}
-function productPeriodRows(){
+function productPeriodRows(allManagers=false){
   const today=pulseSnapshot?.date||dateKey(new Date());
-  return filteredStatRows().filter(r=>{if(!isPaidRow(r)||isTechMop(r[COL.responsible])||!selectedMops.has(r[COL.responsible])||(activeMop&&r[COL.responsible]!==activeMop))return false;
+  return filteredStatRows().filter(r=>{if(!isPaidRow(r)||isTechMop(r[COL.responsible])||!selectedMops.has(r[COL.responsible])||(!allManagers&&activeMop&&r[COL.responsible]!==activeMop))return false;
     const d=parseDate(r[COL.datePaid]);return d&&yearInPeriod(d.getFullYear())&&(!activeMonths.size||activeMonths.has(d.getMonth()+1))&&dateKey(d)<=today&&!(singlePeriodMonth()&&activeDay!==null&&d.getDate()>activeDay);
   });
 }
@@ -2885,6 +2889,7 @@ function renderSummaryTiles({totalDeals,totalSum,totalAvg,totalMeetings,totalSam
   document.getElementById('tile-mix-bar').innerHTML=Object.entries(SERVICE_COLORS).map(([g,color])=>`<i style="background:${color};width:${totalDeals?(groups.all?.[g]||0)/totalDeals*100:0}%" title="${g}: ${groups.all?.[g]||0}"></i>`).join('');
   document.getElementById('tile-mix-counts').innerHTML=Object.entries(SERVICE_COLORS).map(([g,color])=>`<span title="${g}"><i style="background:${color}"></i>${g==='Внесудебное банкротство'?'Внесудебное':g==='Прочие услуги'?'Прочие':g} <b>${groups.all?.[g]||0}</b></span>`).join('');
   document.getElementById('tile-agents').textContent='С агентом '+(agents.all||0)+' сделок';
+  if(typeof renderProductTile==='function')renderProductTile(filteredAll);
   const collection=collectionTotal(mopResults.map(r=>r.name)),ratio=collection.value===null||!totalSum?null:collection.value/totalSum*100;
   document.getElementById('tile-collected').textContent=collection.value===null?'-':fmtM(collection.value);
   document.getElementById('tile-collected-bar').innerHTML='<i style="width:'+Math.min(100,Math.max(0,ratio||0))+'%"></i>';
@@ -3352,7 +3357,7 @@ function clearProtectedView(){
   settings={planDefault:{...PLAN_DEFAULT},planMonths:{},productPlans:{},startDates:{...START_DATES_DEFAULT}};applyPlanToGlobals(settings.planDefault);
   document.querySelectorAll('dialog[open]').forEach(node=>node.close());
   document.querySelectorAll('.open').forEach(node=>node.classList.remove('open'));
-  for(const id of ['rtbody','day-deals-wrap','day-meetings-wrap','zp-deals-tbody','zp-conv-detail','zp-detail-rows','zp-formula-table','zp-salary-stack','zp-stack-legend','zp-deal-summary','zp-calculation-note','zp-name','zp-total','zp-gap','id-result-body','access-list']){const node=document.getElementById(id);if(node)node.innerHTML='';}
+  for(const id of ['rtbody','day-deals-wrap','day-meetings-wrap','zp-deals-tbody','zp-conv-detail','zp-detail-rows','zp-formula-table','zp-salary-stack','zp-stack-legend','zp-deal-summary','zp-calculation-note','zp-name','zp-total','zp-gap','zp-sales-plan','goods-owner','goods-period','goods-body','tile-goods','id-result-body','access-list']){const node=document.getElementById(id);if(node)node.innerHTML='';}
   for(const [selector,markup] of protectedMarkup){const node=document.querySelector(selector);if(node){node.innerHTML=markup;node.removeAttribute('title');}}
   document.querySelectorAll('#settings-panel input').forEach(node=>{node.value='';});
   for(const id of ['zp-prev','zp-next']){const node=document.getElementById(id);if(node)node.removeAttribute('title');}
