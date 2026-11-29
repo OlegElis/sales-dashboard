@@ -29,7 +29,7 @@ const reader={config:fakeConfig,user,token:'test',epoch:1,controllers:new Set(),
       assert.ok(Number.isInteger(index)&&index>=0&&index<=next.length);
       assert.match(v.newSheetName,/^(Планы|Параметры ЗП)_до_\d\d\.\d\d\.\d{4}/);
       next.splice(index,0,{title:v.newSheetName,sheetId:v.newSheetId,grid:structuredClone(source.grid)});
-      assert.equal(Math.abs(next.indexOf(source)-index),1,'The dated backup must be next to its source in Sheets');
+      assert.equal(index,next.indexOf(source)+1,'The dated backup must be immediately to the right of its source');
     }
     else if(op==='createDeveloperMetadata'){const t=checkSheet(v.developerMetadata.location.sheetId);if(next.some(x=>x.tags?.some(tag=>tag.metadataId===v.developerMetadata.metadataId)))return {ok:false,status:400};(t.tags??=[]).push(v.developerMetadata);}
     else if(op==='appendCells'){checkSheet(v.sheetId).grid.push(...v.rows.map(r=>r.values.map(cell=>Object.values(cell.userEnteredValue)[0])));}
@@ -40,6 +40,7 @@ const reader={config:fakeConfig,user,token:'test',epoch:1,controllers:new Set(),
   return ok({replies:[]});
  }};
 (async()=>{
+ const order=()=>tables.map(t=>t.sheetId),initialOrder=order();
  const store=T.attach(reader,S),consent=async()=>{confirm++;return true;};
  const base=[['2027-01','Отдел','Режим месяца','Отделу']],first=[...base,['2027-01','Отдел','Сбор, тыс. ₽',23]];
  for(const forbidden of ['RawData_BFL','RawData_Pulse_B24','_Pulse_Revision','Настройки_Пульса','_Pulse_B24_upload','Планы!A1','Планы_до_29.11','Параметры ЗП '])await assert.rejects(store.save(forbidden,[],[],consent),/только в листы/);
@@ -50,6 +51,8 @@ const reader={config:fakeConfig,user,token:'test',epoch:1,controllers:new Set(),
  assert.deepEqual((await reader.readControls(1)).settings.plansGrid,base,'A manually prepared sheet is visible before its first backup');
  await assert.rejects(store.save(T.SALES,base,first,()=>false),/отменена/);assert.equal(writes,0);
  await store.save(T.SALES,base,first,consent);assert.equal(confirm,1);
+ const salesBackup=tables.find(t=>t.title.startsWith(T.SALES+'_до_'));
+ assert.deepEqual(order(),[...initialOrder.slice(0,3),salesBackup.sheetId,...initialOrder.slice(3)]);
  assert.deepEqual(tables.find(t=>t.title.startsWith('Планы_до_')).grid,[T.HEADER,...base]);
  assert.deepEqual((await reader.readControls(1)).settings.plansGrid,first);assert.equal(readChecks,2);
  const second=[[...base[0]],['2027-01','Отдел','Сбор, тыс. ₽',55]];
@@ -57,8 +60,13 @@ const reader={config:fakeConfig,user,token:'test',epoch:1,controllers:new Set(),
  dropOnce=true;await assert.rejects(store.save(T.SALES,first,second,consent),e=>e.code==='network');
  const writesBeforeRetry=writes;await store.save(T.SALES,first,second,consent);assert.equal(writes,writesBeforeRetry);
  await assert.rejects(store.save(T.SALES,first,base,consent),/изменился/);assert.equal(writes,writesBeforeRetry);
+ const orderBeforePay=order();
  const salary=[['2026-10','Отдел','Средний чек, ₽',215000]];await store.save(T.PAY,[],salary,consent);assert.equal(confirm,2);
- assert.deepEqual(tables.find(t=>t.title.startsWith('Параметры ЗП_до_')).grid,[]);
+ const salarySheet=tables.find(t=>t.title===T.PAY),salaryBackup=tables.find(t=>t.title.startsWith(T.PAY+'_до_'));
+ assert.deepEqual(salaryBackup.grid,[]);
+ const orderAfterPay=[...orderBeforePay,salarySheet.sheetId,salaryBackup.sheetId];
+ assert.deepEqual(order(),orderAfterPay,'A new settings sheet and its backup are appended, preserving the entire existing order');
+ await store.save(T.PAY,salary,salary,consent);assert.deepEqual(order(),orderAfterPay);assert.equal(confirm,2);
  assert.deepEqual((await reader.readControls(1)).settings.salaryGrid,salary);
  const race=await Promise.allSettled([59,63].map(value=>store.save(T.SALES,second,[[...base[0]],['2027-01','Отдел','Сбор, тыс. ₽',value]],consent)));
  assert.equal(race.filter(r=>r.status==='fulfilled').length,1,'Only one revision can win the same starting version');

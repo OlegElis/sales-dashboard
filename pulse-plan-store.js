@@ -86,13 +86,14 @@
       function newId(){let n;do{n=Math.floor(Math.random()*1e9)+1;}while(ids.has(n));ids.add(n);return n;}
       const sheetId=tab?.properties.sheetId??newId();
       if(!tab)requests.push({addSheet:{properties:{sheetId,title,gridProperties:{columnCount:4,frozenRowCount:1}}}});
+      let backupId=null;
       if(!managed){
         const date=new Intl.DateTimeFormat('ru-RU',{timeZone:'Asia/Novosibirsk',day:'2-digit',month:'2-digit',year:'numeric'}).format(new Date());
         const baseName=title+'_до_'+date;let backup=baseName,i=2;
         while(sheets.some(s=>s.properties.title===backup))backup=baseName+'_'+i++;
-        // Insert directly before the source. Omitting the index puts the copy at the front of the workbook.
         const sourceIndex=tab?.properties.index??sheets.length;
-        requests.push({duplicateSheet:{sourceSheetId:sheetId,newSheetId:newId(),newSheetName:backup,insertSheetIndex:sourceIndex}});
+        backupId=newId();
+        requests.push({duplicateSheet:{sourceSheetId:sheetId,newSheetId:backupId,newSheetName:backup,insertSheetIndex:sourceIndex+1}});
       }
       const generation=Math.max(0,...markers.filter(m=>m.metadataKey===VERSION).map(m=>Number(m.metadataValue)||0))+1;
       // The same expected version produces the same unique metadata ID. A concurrent save fails atomically.
@@ -113,6 +114,11 @@
       }
       if(newRows.length)requests.push({appendCells:{sheetId,rows:newRows,fields:'userEnteredValue'}});
       await request(':batchUpdate','POST',{requests},epoch,true);
+      if(backupId!==null){
+        const updated=await list(epoch,true);
+        const source=updated.find(s=>s.properties.sheetId===sheetId),backup=updated.find(s=>s.properties.sheetId===backupId);
+        if(!source||!backup||backup.properties.index!==source.properties.index+1)throw Error('Google принял запись. Проверьте в книге порядок вкладок: резервная копия должна стоять сразу справа от «'+title+'».');
+      }
       const verified=records((await reader.batch([range(title)],epoch))[0]);
       if(!same(verified,next))throw Error('Google вернул другие значения при проверке. Введённые значения остались в окне.');
       return verified;
