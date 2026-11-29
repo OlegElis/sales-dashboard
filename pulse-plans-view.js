@@ -11,16 +11,6 @@ function planRoster(key,m){
   }
   return [...names].filter(n=>n&&!isTechMop(n)&&n!=='Не указан').sort((a,b)=>a.localeCompare(b,'ru'));
 }
-function saleItems(row){
-  const names=dealProducts(row),service=productPlanName(row._service);
-  let primary=!String(row._service||'').includes(' + ')&&names.has(service)?service:null;
-  if(!primary&&row._group==='БФЛ'&&names.has('БФЛ'))primary='БФЛ';
-  if(!primary&&row._group==='Внесудебное банкротство'&&names.has(row._group))primary=row._group;
-  // Keep one contract even when its other services have no CRM priority or its lines are missing.
-  primary=primary||(names.size?'Основной товар не определён':'Без товарных строк');
-  names.add(primary);
-  return {names,primary};
-}
 function salesByProduct(rows){
   const products=Object.create(null);
   for(const r of rows){
@@ -92,7 +82,7 @@ function renderPlanEditor(){
   function numeric(value,attr,label,disabled= false,step='1',max=''){
     return '<input type="number" min="0" '+(max?'max="'+max+'" ':'')+'step="'+step+'" aria-label="'+htmlText(label)+'" '+attr+' value="'+(value??'')+'" '+(enabled&&!disabled?'':'disabled')+'>';
   }
-  const items=Object.entries(visiblePlan.products);
+  const items=Object.entries(visiblePlan.products).filter(([name])=>!isTrusteeDeposit(name));
   const rows=items.map(([n,v])=>'<tr data-product="'+htmlText(n)+'"><th>'+htmlText(n)+'</th><td>'+numeric(v.total,'data-field="total"','Всего '+n)+'</td><td>'+
     numeric(v.separate,'data-field="separate"','Отдельно '+n,n==='БФЛ')+'</td><td>'+numeric(v.check,'data-field="check"','Чек '+n,false,'0.001')+'</td><td data-embedded>'+fmt(v.total-v.separate)+'</td><td>'+(enabled&&n!=='БФЛ'?action('remove','×'):'')+'</td></tr>').join('');
   const available=productPlanNames().filter(n=>!Object.hasOwn(visiblePlan.products,n));
@@ -123,7 +113,7 @@ function showArchivedPlan(m,names){
     const d=person==='Отдел'?old.total:old.deals;
     return '<button type="button" class="plan-person" data-person="'+htmlText(person)+'" aria-pressed="'+(n===person)+'">'+planAvatar(person,32,'inherited')+'<span><b>'+htmlText(person)+'</b><small>'+fmt(d)+' сд. · '+boardNumber(d*old.avgCheck/1e6,2)+' млн · архив</small></span></button>';
   }).join('');
-  const products=Object.entries(m.archive.products);
+  const products=Object.entries(m.archive.products).filter(([name])=>!isTrusteeDeposit(name));
   planEl('plans-detail').innerHTML='<div class="plan-detail-head">'+planAvatar(n,44,'inherited')+'<div><h3>'+htmlText(n)+'</h3><p>'+planNumbers({deals:qty,amount:qty*old.avgCheck})+' · чек '+fmt(old.avgCheck/1000)+' тыс. ₽</p></div></div>'+
     '<div class="plan-dist"><b>Архивный план</b><p>OFBFL '+old.conv1+'% · AG/R/OP '+old.conv24+'%</p><p>'+(products.length?products.map(([p,v])=>htmlText(p)+' '+v+' шт.').join(' · '):'Планы по отдельным товарам за месяц не задавались.')+'</p></div>'+
     (owner?'<button class="plan-action archive-activate" data-action="activate">Задать товарный план на этот месяц</button>':'');
@@ -248,7 +238,7 @@ function renderGoods(){
   for(const key of keys){
     const m=salesMonths[key];if(!m||m.archive)continue;
     const p=person?PulsePlans.personal(m,person):PulsePlans.department(m,planRoster(key,m)).plan;
-    Object.keys(p?.products||{}).forEach(n=>names.add(n));
+    Object.keys(p?.products||{}).filter(n=>!isTrusteeDeposit(n)).forEach(n=>names.add(n));
   }
   const cell=(v,t)=>'<td><b>'+fmt(v)+'</b><small> / '+(t==null?'–':fmt(t))+'</small></td>';
   planEl('goods-period').textContent=planEl('period-desc').textContent+' · '+fmt(rows.length)+' дог. · '+fmt(rows.reduce((s,r)=>s+parseSum(r[COL.sum]),0))+' ₽';

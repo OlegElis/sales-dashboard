@@ -161,7 +161,7 @@ Email/password для Пульса не используется: он не вы
 
 ### А4. Ключ Picker
 
-**Зачем:** показать окно выбора файла. Этот ключ не читает таблицу вместо пользователя.
+Ключ Picker нужен для окна выбора файла. Sheets API читает таблицу с OAuth-токеном пользователя.
 
 **Где:** Google Cloud → «APIs & Services» → «Credentials» → «Create credentials» →
 «API key». Название, например `Pulse Picker web`.
@@ -172,14 +172,15 @@ Email/password для Пульса не используется: он не вы
 https://olegelis.github.io/*
 http://127.0.0.1:8137/*
 http://localhost:8137/*
-https://docs.google.com/*
 ```
 
-Последний источник нужен запросам из окна Picker. «API restrictions» →
-«Restrict key» → **Google Picker API**. Не разрешать Sheets API этому ключу.
+В «API restrictions» выберите «Restrict key» и оставьте только **Google Picker API**.
+Сохраните ключ. Три шаблона выше разрешают пути на указанных адресах и портах.
+Для проверки первого выбора книги нужен аккаунт с доступом, который ещё не
+выбирал эту книгу в Picker. Убедитесь, что в настройках ключа отсутствует
+Google Sheets API. [Ограничения ключей Google Cloud](https://cloud.google.com/docs/authentication/api-keys#add_application_restrictions)
 
-**Проверка:** ключ ограничен сайтами и Picker API. **Прислать:** этот публичный
-ограниченный ключ и номер проекта. Ключ уже сохранён в игнорируемом файле
+После сохранения ограничений сообщите о готовности ключа. Для localhost ключ сохранён в игнорируемом файле
 `data/google-access.local.json`. При настоящем входе с localhost/127.0.0.1 страница
 читает только pickerApiKey из этого файла; локальный preview и опубликованный
 адрес его не запрашивают. В Git ключ не включать. Приватные ключи, пароли и

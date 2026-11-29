@@ -794,7 +794,8 @@ function encodeSalary(months){
   return Object.entries(months).sort().flatMap(([m,p])=>Object.keys(SALARY_LABELS).map(k=>[m,'Отдел',SALARY_LABELS[k],p[k]]));
 }
 function loadSalesGrid(rows){
-  salesMonths=window.PulsePlans?Object.assign(window.PulsePlans.migrate(settings),window.PulsePlans.decode(rows)):{};salesGrid=rows;
+  salesMonths=window.PulsePlans?Object.assign(window.PulsePlans.migrate(settings),window.PulsePlans.decode(rows.filter(r=>!isTrusteeDeposit(r[2])))):{};
+  salesGrid=rows;
 }
 async function saveConfigRows(title,base,next){
   if(!payrollOwner())throw Error('Для записи требуется владелец.');
@@ -1290,7 +1291,7 @@ function filterOptions(key){
     if(!isPaidRow(r))return;
     if(key==='services')values.set(r._service,r._service);
     if(key==='types')values.set(r._type,r._type||'Без типа');
-    if(key==='products')(r._products||[]).forEach(p=>values.set(p,p));
+    if(key==='products')(r._products||[]).filter(p=>!isTrusteeDeposit(p)).forEach(p=>values.set(p,p));
     if(key==='agents')values.set(r._agentId||'',r._agentId?(r._agent||'Карточка недоступна')+' · ID '+r._agentId:'Без агента');
   });
   return [...values].sort((a,b)=>a[1].localeCompare(b[1],'ru'));
@@ -1530,7 +1531,9 @@ function collectionLine(names){const c=collectionTotal(names);return '<span clas
 function productPlansForFirebase(plans,decode=false){
   return Object.fromEntries(Object.entries(plans||{}).map(([month,values])=>[month,Object.fromEntries(Object.entries(values||{}).map(([name,value])=>[decode?decodeURIComponent(name):encodeURIComponent(name).replace(/\./g,'%2E'),value]))]));
 }
+function isTrusteeDeposit(name){return /депозит\s+а\.?\s*у(?=[.\s(]|$)/i.test(String(name||'').trim());}
 function productPlanName(name){
+  if(isTrusteeDeposit(name))return '';
   const clean=String(name||'').replace(/\(ОБ\)/gi,'').replace(/\s+/g,' ').trim(),low=clean.toLowerCase();
   if(/мфц|внесудебн/.test(low))return 'Внесудебное банкротство';
   if(/банкрот|реструктуриза/.test(low)&&!/упрощ/.test(low))return 'БФЛ';
@@ -1540,14 +1543,25 @@ function productPlanName(name){
   return clean;
 }
 function dealProducts(row){return new Set((row._products||[]).map(productPlanName).filter(Boolean));}
+function saleItems(row){
+  const names=dealProducts(row),service=productPlanName(row._service);
+  let primary=!String(row._service||'').includes(' + ')&&names.has(service)?service:null;
+  if(!primary&&row._group==='БФЛ'&&names.has('БФЛ'))primary='БФЛ';
+  if(!primary&&row._group==='Внесудебное банкротство'&&names.has(row._group))primary=row._group;
+  // Keep one contract when the sale has no identifiable primary product.
+  primary=primary||(names.size?'Основной товар не определён':'Без товарных строк');
+  names.add(primary);
+  return {names,primary};
+}
 function productPlanNames(){
   const names=new Set(['БФЛ','ВКИ','Адвокатский запрет','Внесудебное банкротство']);
   allRows.filter(isPaidRow).forEach(r=>dealProducts(r).forEach(p=>names.add(p)));
-  Object.values(settings.productPlans||{}).forEach(month=>Object.keys(month).forEach(p=>names.add(p)));
+  Object.values(settings.productPlans||{}).forEach(month=>Object.keys(month).filter(p=>!isTrusteeDeposit(p)).forEach(p=>names.add(p)));
   return [...names];
 }
 function productPlanMonths(){return periodMonths().map(({y,m})=>y+'-'+String(m).padStart(2,'0'));}
 function productTarget(name,months=productPlanMonths()){
+  if(isTrusteeDeposit(name))return {target:null,known:0,missing:months.length};
   const values=months.map(k=>{
     const entry=salesMonths[k];if(entry?.archive)return entry.archive.products?.[name];
     return entry?PulsePlans.department(entry,planRoster(k,entry)).plan.products[name]?.total:settings.productPlans?.[k]?.[name];
@@ -1556,7 +1570,7 @@ function productTarget(name,months=productPlanMonths()){
   return {target:filled.length===months.length?filled.reduce((a,b)=>a+b,0):null,known:filled.reduce((a,b)=>a+b,0),missing:months.length-filled.length};
 }
 function selectedProductPlan(){
-  const names=[...new Set([...segmentFilters.products].map(productPlanName))];
+  const names=[...new Set([...segmentFilters.products].map(productPlanName).filter(Boolean))];
   return names.length?{names,...(names.length===1?productTarget(names[0]):{target:null,missing:null})}:null;
 }
 function displayTotalPlan(){const p=selectedProductPlan();return p?p.target:PLAN_TOTAL;}
@@ -1568,7 +1582,13 @@ function productPeriodRows(allManagers=false){
 }
 function productComposition(rows,name){
   const counts={standalone:0,bfl:0,other:0};
-  rows.filter(r=>dealProducts(r).has(name)).forEach(r=>{if(name==='БФЛ'||productPlanName(r._service)===name||name==='Внесудебное банкротство'&&r._group===name)counts.standalone++;else if(r._group==='БФЛ')counts.bfl++;else counts.other++;});
+  for(const row of rows){
+    const {names,primary}=saleItems(row);
+    if(!names.has(name))continue;
+    if(primary===name)counts.standalone++;
+    else if(row._group==='БФЛ')counts.bfl++;
+    else counts.other++;
+  }
   return {...counts,total:counts.standalone+counts.bfl+counts.other};
 }
 function renderProductComposition(){
