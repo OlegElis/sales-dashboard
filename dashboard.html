@@ -2,14 +2,14 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="pulse-build" content="0be94de91830f640">
+<meta name="pulse-build" content="161e0c054e9d30ef">
 <meta name="pulse-writer" content="a30c22c58377e9e4">
 <script src="pulse-release.js?v=1e7c0e32c7402031" integrity="sha256-HnwOMsdAIDGRZTLZq421zv2Lcgj92TDv9Cc1ripDy4M="></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Пульс отдела продаж - ГК ОПОРА</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23fff'/%3E%3Cpolyline points='0,32 10,32 18,10 26,54 34,18 40,42 48,32 64,32' stroke='%23A32D2D' stroke-width='5' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap&v=0be94de91830f640" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap&v=161e0c054e9d30ef" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js?v=4.4.1"></script>
 <style>
 :root{--bg:#f5f4f0;--surface:#fff;--s2:#f0ede8;--border:rgba(0,0,0,0.08);--border2:rgba(0,0,0,0.15);--text:#1a1a18;--t2:#6b6a65;--t3:#9b9a95;--green:#3B6D11;--gbg:#EAF3DE;--amber:#854F0B;--abg:#FAEEDA;--aborder:#FAC775;--red:#A32D2D;--rbg:#FCEBEB;--blue:#185FA5;--bbg:#E6F1FB;--r:12px;--rs:8px;}
@@ -444,6 +444,13 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-h
 .cockpit-menu{position:relative;}
 .cockpit-menu>summary{list-style:none;}
 .cockpit-menu>summary::-webkit-details-marker{display:none;}
+#presence-menu[hidden]{display:none}
+#presence-menu summary{white-space:nowrap}
+#presence-menu summary:before{content:'';width:7px;height:7px;border-radius:50%;background:#aab2bf;flex:none}
+#presence-menu[data-state="ok"] summary:before{background:#59d9af}
+#presence-menu .period-menu{width:max-content;max-width:calc(100vw - 32px);color:var(--text);font-size:13px}
+#presence-list{list-style:none;padding:0;margin:0;max-height:50vh;overflow:auto}
+#presence-list li+li{margin-top:7px}
 .period-menu,.filter-panel-body{position:absolute;top:calc(100% + 7px);right:0;background:white;border:1px solid var(--border2);border-radius:10px;box-shadow:0 10px 30px #0002;padding:12px;z-index:60;}
 .period-menu{width:265px;}.period-menu .month-btns{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;}.period-menu small{display:block;margin-top:9px;font-size:11px;color:var(--t2);}.period-menu #all-months{width:100%;margin-bottom:7px;}
 .filter-panel-body{width:650px;max-width:calc(100vw - 36px);}
@@ -1047,6 +1054,7 @@ function sourceSignature(meta){return JSON.stringify([meta[16],meta[17],String(m
     <div class="cockpit-source"><span id="sdot" class="dot loading"></span><span id="stxt">Загрузка...</span><span id="supd" hidden></span></div>
     </div>
   <nav class="cockpit-controls no-print" aria-label="Период и управление">
+    <details class="cockpit-menu" id="presence-menu" hidden><summary class="sb-btn sb-chev"><span id="presence-label">Сейчас на сайте</span></summary><div class="period-menu"><span id="presence-status" role="status"></span><ul id="presence-list" aria-label="Сотрудники на сайте"></ul></div></details>
     <details class="cockpit-menu" id="year-picker"><summary class="sb-btn sb-chev" id="year-label" aria-label="Год">2026</summary><div class="period-menu"><button type="button" class="mbtn" id="all-years" onclick="selectAllYears()">Все годы</button><div id="year-btns" class="month-btns"></div><small>Нажмите год, чтобы добавить или убрать</small></div></details>
     <details class="cockpit-menu" id="month-picker"><summary class="sb-btn sb-chev" aria-label="Месяцы"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M16 3v4M8 3v4M4 11h16"/></svg><span id="period-desc">Период</span></summary><div class="period-menu"><button type="button" class="mbtn" id="all-months" onclick="selectWholeYear()">Весь год</button><div id="month-btns" class="month-btns"></div><small>Можно выбрать несколько месяцев</small></div></details>
     <details class="cockpit-menu" id="filter-panel"><summary class="sb-btn sb-chev"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v2.2a2 2 0 0 1-.6 1.4L15 12v7l-6 2v-8.5L4.5 7.6A2 2 0 0 1 4 6.2z"/></svg><span id="filters-label">Фильтры (0)</span></summary><div class="filter-panel-body"><div class="segment-filters" id="segment-filters" aria-label="Фильтры статистики"></div></div></details>
@@ -4091,12 +4099,13 @@ document.addEventListener('DOMContentLoaded',renderDirectionLabels);
 <script src="firebase-config.js?v=34c57b00bb248656" integrity="sha256-NMV7ALskhlaN3yFRb33B5tJGxwiW7rVA7/cRH4D20ms="></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js?v=10.12.2"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js?v=10.12.2"></script>
-<script src="google-access-config.js?v=108b2be9010162a2" integrity="sha256-EIsr6QEBYqLwli9cFoK6cH+eCI4IZauSlyvs76db8ps="></script>
+<script src="google-access-config.js?v=8634bdcedf40d8a5" integrity="sha256-hjS9zt9A2KU4qfF4RiwBrA1w/1rODjztUhJCNhIqoiI="></script>
 <script src="pulse-plans.js?v=4f94113ad2647b1b" integrity="sha256-T5QROtJkextwWeu+N31TCWMgMqh2XdEKitK1Zw8PIXY="></script>
 <script src="pulse-plan-store.js?v=df0782fa54863314" integrity="sha256-3weC+lSGMxQFwbBwcSB6yKi7VkAerUm/yrVvfcQy2bw="></script>
 <script src="pulse-plans-view.js?v=539d7cb7cbeec00d" integrity="sha256-U518t8vuwA2po4Rn3+i//eyiDBAd7nF5VZ46MGDvz2M="></script>
 <script src="pulse-sheets.js?v=f13daf9dd0fa1c5d" integrity="sha256-8T2vndD6HF2HMwBet8fu4kRd36LZMtKPddvDieBVlK8="></script>
-<script src="pulse-access.js?v=6a3fffceccdfb145" integrity="sha256-aj//zszfsUW1NId6Mpl8wXI9EHvjKKYcQepUPQorx9s="></script>
+<script src="pulse-presence.js?v=a491a6ea46536dbb" integrity="sha256-pJGm6kZTbbs3Vu/8aevj+RJFg9mwVOkDXi+chYHWFv4="></script>
+<script src="pulse-access.js?v=1508bca09bc040b9" integrity="sha256-FQi8oJvAQLnCwGKDAWlA5jSXdb6WUiwXcQif/LsYFUc="></script>
 
 </body>
 </html>

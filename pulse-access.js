@@ -13,7 +13,7 @@
     config.pickerApiKey=key;
   }
   if(typeof module==='object'&&module.exports){module.exports={mode,loadLocalPickerKey};return;}
-  let planStore=null;
+  let planStore=null,presence=null;
   const state=root.PulseAccess={mode:mode(root.location),ready:false,admin:false,user:null,version:0};
   let auth,reader,canSignIn=false,busy=false,leaveTimer,tokenTimer,feed=null,settingsSignature='',pickerInstance=null,pickerReject=null;
   const el=id=>document.getElementById(id),text=(id,value)=>{const node=el(id);if(node)node.textContent=value;};
@@ -26,8 +26,9 @@
     el('login-switch').hidden=!state.user||view!=='denied';el('login-advice').hidden=view!=='denied';
   }
   function notice(message='',resume=false){el('google-session-banner').hidden=!message;text('google-session-message',message);el('google-resume').hidden=!resume;el('google-resume').disabled=busy;}
-  function expired(){if(state.ready)notice('Сессия Google истекла ·',true);}
+  function expired(){presence?.stop();if(state.ready)notice('Сессия Google истекла ·',true);}
   function lock(message='',view=message?'warning':'idle'){
+    presence?.stop();
     state.ready=false;state.admin=false;state.version++;feed=null;settingsSignature='';
     clearTimeout(leaveTimer);clearTimeout(tokenTimer);pickerInstance?.setVisible(false);pickerInstance=null;
     pickerReject?.(new PulseSheets.SheetsError('cancelled','Сессия закрыта.'));pickerReject=null;
@@ -75,6 +76,7 @@
     document.body.classList.remove('auth-locked');document.querySelectorAll('body > :not(#login-screen):not(script)').forEach(node=>{node.inert=false;});
     el('settings-panel').inert=!el('settings-panel').classList.contains('open');
     await init(!first);if(!state.ready)return;
+    if(presence&&reader.checkToken())presence.start(reader.token);
     const version=state.version,screen=el('login-screen');screen.classList.add('login-leaving');
     const finish=()=>{if(state.ready&&version===state.version){screen.style.display='none';screen.classList.remove('login-leaving');}};
     if(root.matchMedia?.('(prefers-reduced-motion: reduce)').matches)finish();else leaveTimer=setTimeout(finish,300);
@@ -108,6 +110,7 @@
     const wasReady=state.ready,startVersion=state.version;
     try{
       const provider=new firebase.auth.GoogleAuthProvider();provider.addScope(PulseSheets.SCOPE);
+      if(presence)provider.addScope('https://www.googleapis.com/auth/userinfo.email');
       if(state.user)provider.setCustomParameters({login_hint:state.user.email});
       const result=state.ready?await state.user.reauthenticateWithPopup(provider):await auth.signInWithPopup(provider);
       if(startVersion!==state.version)throw new PulseSheets.SheetsError('cancelled','Сессия закрыта.');
@@ -166,6 +169,7 @@
     try{
       if(!root.firebase?.auth||!root.PULSE_FIREBASE_CONFIG||!root.PulseSheets||!config)throw Error('Configuration missing');
       await loadLocalPickerKey(root.location,config,(...args)=>root.fetch(...args));
+      presence=root.PulsePresence?.connect(root,config.presenceDeploymentId);
       reader=new PulseSheets.Reader(config,{onExpired:expired});if(root.PulsePlanStore)planStore=root.PulsePlanStore.attach(reader,PulseSheets,()=>root.PulseRelease.beforeWrite(root.PulsePlanStore));firebase.initializeApp(root.PULSE_FIREBASE_CONFIG);auth=firebase.auth();
       await auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
       canSignIn=true;showLoginState();el('login-btn').onclick=signIn;
@@ -177,6 +181,8 @@
       });
       document.addEventListener('visibilitychange',()=>{if(!document.hidden&&state.ready)state.checkToken();});
       root.addEventListener('focus',()=>{if(state.ready)state.checkToken();});
+      root.addEventListener('pagehide',()=>presence?.stop());
+      root.addEventListener('pageshow',event=>{if(event.persisted&&state.ready&&reader.checkToken())presence?.start(reader.token);});
     }catch(error){lock(error?.code==='local-config'?error.message:'Вход пока недоступен. Проверьте настройку Google и Firebase.');}
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
