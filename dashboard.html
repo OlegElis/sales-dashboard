@@ -2,14 +2,14 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="pulse-build" content="714333bae7f2b5b8">
+<meta name="pulse-build" content="5214b5236967fc4c">
 <meta name="pulse-writer" content="60d73c0c6f35b608">
 <script src="pulse-release.js?v=1e7c0e32c7402031" integrity="sha256-HnwOMsdAIDGRZTLZq421zv2Lcgj92TDv9Cc1ripDy4M="></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Пульс отдела продаж - ГК ОПОРА</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23fff'/%3E%3Cpolyline points='0,32 10,32 18,10 26,54 34,18 40,42 48,32 64,32' stroke='%23A32D2D' stroke-width='5' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap&v=714333bae7f2b5b8" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap&v=5214b5236967fc4c" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js?v=4.4.1"></script>
 <style>
 :root{--bg:#f5f4f0;--surface:#fff;--s2:#f0ede8;--border:rgba(0,0,0,0.08);--border2:rgba(0,0,0,0.15);--text:#1a1a18;--t2:#6b6a65;--t3:#9b9a95;--green:#3B6D11;--gbg:#EAF3DE;--amber:#854F0B;--abg:#FAEEDA;--aborder:#FAC775;--red:#A32D2D;--rbg:#FCEBEB;--blue:#185FA5;--bbg:#E6F1FB;--r:12px;--rs:8px;}
@@ -755,7 +755,7 @@ body.auth-locked{overflow:hidden}
 <link rel="stylesheet" href="pulse-acquisition.css?v=3728a4c70a4f63cd" integrity="sha256-NyikxwpPY81M/J4V8DlK8+debxwUQmSzP48SE4m1i1Y=">
 <link rel="stylesheet" href="modal-frame.css?v=6e2767f1391c0888" integrity="sha256-bidn8TkcCIiU+K1uz6C4bUlk/AHbOZcoL2C5Bd6ks4U=">
 <link rel="stylesheet" href="pulse-login.css?v=504e55674ecb4620" integrity="sha256-UE5VZ07LRiDMA7/4Q5QwyCrq52LzJTmauwBKvo0UI3I=">
-<link rel="stylesheet" href="pulse-plans.css?v=85514d508ecd0320" integrity="sha256-hVFNUI7NAyBd/ThFRu/80IWZik00wTO0DS1NIKSa0Yk=">
+<link rel="stylesheet" href="pulse-plans.css?v=72a3c71384586671" integrity="sha256-cqPHE4RYZnGRzjwE3oUBYztnXBYrR05tO8D3j6eZSJw=">
 <script src="modal-frame.js?v=f5b832c94b18881e" defer integrity="sha256-9bgyyUsYiB4v2HyUPzt8zQe1YL+g8SFBjbIXuQQxP+4="></script>
 </head>
 <body class="cockpit auth-locked">
@@ -804,7 +804,7 @@ const NO_ZP_MOPS = new Set(['Кривчикова Мария Ивановна'])
 const SETTINGS_KEY='opora_settings_v3';
 const PLAN_DEFAULT={deals:16,avgCheck:225000,conv1:25,conv24:65,total:100};
 const ZP_DEFAULT=Object.freeze({deals:16,avgCheck:225000,conv1:25,conv24:65});
-let salesMonths=Object.create(null),salesGrid=[],salaryGrid=[],salaryEditorBase=[];
+let salesMonths=Object.create(null),salesGrid=[],salaryGrid=[];
 const SALARY_LABELS={deals:'Сделки, шт.',avgCheck:'Средний чек, ₽',conv1:'Конверсия OFBFL, %',conv24:'Конверсия AG/R/OP, %'};
 let ZP_PARAMS=Object.create(null);
 let motivationMonths=Object.create(null),payrollView=null;
@@ -956,7 +956,9 @@ function loadSettings(){
   refreshSalaryParams(settings);
   try{
     salaryGrid=JSON.parse(localStorage.getItem('pulse_preview_sheet_Параметры ЗП')||'[]');
-    Object.assign(ZP_PARAMS,decodeSalary(salaryGrid));loadSalesGrid(JSON.parse(localStorage.getItem('pulse_preview_sheet_Планы')||'[]'));
+    Object.assign(ZP_PARAMS,decodeSalary(salaryGrid));
+    const privateBook=JSON.parse(localStorage.getItem('pulse_preview_payroll_book')||'null');
+    receivePayView(privateBook);loadSalesGrid(privateBook?.plansGrid||JSON.parse(localStorage.getItem('pulse_preview_sheet_Планы')||'[]'));
   }catch(error){settingsSync.error=error.message;}
   applyPlanToGlobals(settings.planDefault);
 }
@@ -1197,7 +1199,7 @@ function sourceSignature(meta){return JSON.stringify([meta[16],meta[17],String(m
     <div class="plan-period"><button class="sb-btn sb-icon" data-shift="-1" aria-label="Предыдущий месяц">‹</button><b id="plans-period"></b><button class="sb-btn sb-icon" data-shift="1" aria-label="Следующий месяц">›</button></div>
     <div class="plan-switch" id="plans-modes" aria-label="Режим месяца" hidden><button class="sb-btn" data-mode="department">Отделу</button><button class="sb-btn" data-mode="managers">По менеджерам</button></div><b class="plan-switch" id="plans-read-mode" hidden></b>
     <button class="sb-btn sb-icon modal-close" aria-label="Закрыть">×</button></div><div class="plan-score" id="plans-score"></div></header>
-  <div class="plan-columns"><aside class="plan-side"><div id="plans-list"></div><button id="plans-add-person" class="plan-action" data-action="add-person" hidden>+ Добавить менеджера</button></aside><section id="plans-detail" class="plan-detail"></section></div>
+  <div class="plan-columns"><aside class="plan-side"><div id="plans-list"></div><button id="plans-add-person" class="plan-action" data-action="add-person" hidden>+ Добавить менеджера</button></aside><section class="plan-pane"><nav id="plan-tabs" class="plan-tabs" aria-label="Раздел плана"><button type="button" data-plan-tab="sales" aria-pressed="true">Продажи</button><button type="button" data-plan-tab="motivation" aria-pressed="false">Мотивация (ФОТ)</button></nav><section id="plans-detail" class="plan-detail"></section></section></div>
   <p id="plans-fact-note" class="plans-fact-note" role="status"></p>
   <p id="plans-error" class="plans-error" role="alert"></p><footer class="plans-foot">
     <div id="plans-footer-actions" class="plan-tools" hidden><button class="plan-action" data-action="copy-previous">Скопировать с прошлого месяца</button>
@@ -3303,37 +3305,10 @@ window.addEventListener('beforeprint',_resizeCharts);
 window.addEventListener('afterprint',_resizeCharts);
 
 function payrollOwner(){return !!(window.PulseAccess?.ready&&window.PulseAccess.admin);}
-function salaryFields(key,values=salaryParamsFor(key)){
-  const el=id=>document.getElementById(id);
-  el('salary-month').value=key;
-  for(const k of Object.keys(SALARY_LABELS))el('salary-'+k).value=values[k];
-  el('salary-status').textContent='';
-  el('salary-resume').hidden=true;
-}
-function editSalarySettings(){
-  const section=document.getElementById('salary-settings');section.hidden=!payrollOwner();
-  if(section.hidden)return;
-  salaryEditorBase=salaryGrid;
-  salaryFields(monthKey(activeYear,singlePeriodMonth()?[...activeMonths][0]:new Date().getMonth()+1));
-}
-async function saveSalarySettings(){
-  if(!payrollOwner())return;
-  const el=id=>document.getElementById(id),key=el('salary-month').value;
-  const params=Object.fromEntries(Object.keys(SALARY_LABELS).map(k=>[k,el('salary-'+k).value===''?NaN:Number(el('salary-'+k).value)]));
-  if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(key)||!validSalaryParams(params)){el('salary-status').textContent='Проверьте месяц и четыре числовых параметра.';return;}
-  const version=window.PulseAccess.version;
-  el('salary-save').disabled=true;
-  try{
-    const written=await saveConfigRows('Параметры ЗП',salaryEditorBase,encodeSalary({...ZP_PARAMS,[key]:params}));
-    if(!payrollOwner()||version!==window.PulseAccess.version)return;
-    salaryGrid=written;salaryEditorBase=written;ZP_PARAMS[key]=params;
-    el('salary-status').textContent='Сохранено';el('salary-resume').hidden=true;render({preserveMops:true});
-  }catch(error){if(version===window.PulseAccess.version){el('salary-status').textContent=error.message;el('salary-resume').hidden=error.code!=='expired';}}
-  finally{el('salary-save').disabled=false;}
-}
 function openSettings(){
   if(!window.PulseAccess?.ready||!window.PulseAccess.admin)return;
-  editSalarySettings();
+  const hires=document.getElementById('settings-hires');
+  if(hires)hires.textContent=Object.entries(settings.startDates).sort(([a],[b])=>a.localeCompare(b,'ru')).map(([n,d])=>shortMopName(n)+' · '+d).join('\n');
 
   document.getElementById('settings-overlay').classList.add('open');
   const panel=document.getElementById('settings-panel');panel.inert=false;panel.classList.add('open');
@@ -3387,7 +3362,7 @@ function rememberProtectedMarkup(){
 function clearProtectedView(){
   if(typeof clearPlansProtectedView==='function')clearPlansProtectedView();
   allRows=[];allMops=[];periodMops=[];selectedMops.clear();activeMop=null;pulseSnapshot=null;staffPhotos={};
-  salaryManagers=[];activeSalary=null;receivePayView(null);ZP_PARAMS=Object.create(null);salesMonths=Object.create(null);salesGrid=[];salaryGrid=[];salaryEditorBase=[];document.getElementById("salary-settings").hidden=true;
+  salaryManagers=[];activeSalary=null;receivePayView(null);ZP_PARAMS=Object.create(null);salesMonths=Object.create(null);salesGrid=[];salaryGrid=[];if(document.getElementById('settings-hires'))document.getElementById('settings-hires').textContent='';
   scoreboardState=null;dealsAdjusted=null;dealsForecast=null;
   pulseTechnicalNames.clear();Object.keys(colorMap).forEach(key=>delete colorMap[key]);colorIdx=0;
   Object.values(segmentFilters).forEach(values=>values.clear());
@@ -4074,25 +4049,14 @@ document.addEventListener('DOMContentLoaded',renderDirectionLabels);
     <button class="settings-close" onclick="closeSettings()">×</button>
   </div>
   <div class="settings-body">
-    <div class="s-section">
-      <div class="s-section-title">Общие настройки</div>
-      <p class="compact-note">Аккаунт: <span id="auth-account"></span>. Доступ выдаётся в Google Таблицах. Даты найма хранятся на листе «Настройки_Пульса».</p>
-      <a id="settings-sheet-link" class="cfg-btn" target="_blank" rel="noopener noreferrer">Открыть таблицу</a>
-    </div>
-
-    <div class="s-section"><button class="cfg-btn" type="button" onclick="openPlans()">Открыть планы</button></div>
-    <section id="salary-settings" class="s-section" hidden>
-      <h3 class="s-section-title">Параметры ЗП на месяц</h3>
-      <label class="s-row">Месяц <input type="month" id="salary-month" onchange="if(this.value)salaryFields(this.value)"></label>
-      <label class="s-row">Сделки, шт. <input class="s-input" id="salary-deals" type="number" min="1"></label>
-      <label class="s-row">Средний чек, ₽ <input class="s-input" id="salary-avgCheck" type="number" min="1"></label>
-      <label class="s-row">Конверсия OFBFL, % <input class="s-input" id="salary-conv1" type="number" min="0" max="100"></label>
-      <label class="s-row">Конверсия AG/R/OP, % <input class="s-input" id="salary-conv24" type="number" min="0" max="100"></label>
-      <button class="cfg-btn" type="button" onclick="const k=document.getElementById('salary-month').value;if(k)salaryFields(k,salaryParamsFor(relativeMonth(k,-1)))">Как в прошлом месяце</button>
-      <button class="s-save" id="salary-save" type="button" onclick="saveSalarySettings()">Сохранить параметры ЗП</button>
-      <button class="cfg-btn" id="salary-resume" type="button" onclick="window.PulseAccess.resume()" hidden>Продолжить работу через Google</button>
-      <p id="salary-status" role="status"></p>
-    </section>
+    <section class="s-section"><h3 class="s-section-title">Сотрудники</h3>
+      <details><summary>Даты найма</summary><p id="settings-hires" style="white-space:pre-line"></p></details>
+      <a id="settings-staff-link" class="cfg-btn" target="_blank" rel="noopener noreferrer">Открыть даты найма в таблице</a></section>
+    <section class="s-section"><h3 class="s-section-title">Доступ</h3>
+      <p>Владелец назначает доступ в Google. Текущий аккаунт · <span id="auth-account"></span></p>
+      <a id="settings-access-link" class="cfg-btn" target="_blank" rel="noopener noreferrer">Участники Пульса</a></section>
+    <section class="s-section"><h3 class="s-section-title">Данные</h3>
+      <a id="settings-sheet-link" class="cfg-btn" target="_blank" rel="noopener noreferrer">Открыть рабочую таблицу</a></section>
     <div class="s-hint" id="settings-sync-status" role="status">Загружаем настройки из таблицы</div>
   </div>
 </div>
@@ -4106,10 +4070,11 @@ document.addEventListener('DOMContentLoaded',renderDirectionLabels);
 <script src="pulse-plans.js?v=4f94113ad2647b1b" integrity="sha256-T5QROtJkextwWeu+N31TCWMgMqh2XdEKitK1Zw8PIXY="></script>
 <script src="pulse-motivation.js?v=00d58e44718ee776" integrity="sha256-ANWORHGO53ZiFvYHGjZ3RdMyvAn7TWl7MsQK69NeZaY="></script>
 <script src="pulse-plan-store.js?v=c227619577b166d0" integrity="sha256-widhlXexZtDEk3fo5VG/ls/YWF2U0uQliyavlE++duQ="></script>
-<script src="pulse-plans-view.js?v=539d7cb7cbeec00d" integrity="sha256-U518t8vuwA2po4Rn3+i//eyiDBAd7nF5VZ46MGDvz2M="></script>
+<script src="pulse-motivation-view.js?v=cadc8e8537738139" integrity="sha256-ytyOhTdzgTlmjIb1WtM0XxbD9EFE2ATBQxUEeUlOmPM="></script>
+<script src="pulse-plans-view.js?v=d59a2017328d86d4" integrity="sha256-1ZogFzKNhtSLrLL/O0UVWMSngcBoQkuPQCXvGSg29WY="></script>
 <script src="pulse-sheets.js?v=f13daf9dd0fa1c5d" integrity="sha256-8T2vndD6HF2HMwBet8fu4kRd36LZMtKPddvDieBVlK8="></script>
 <script src="pulse-presence.js?v=2dcd0a594076d6e7" integrity="sha256-Lc0KWUB21ue666wV0hrWZrdanlVA110Y5snGp1OUL3M="></script>
-<script src="pulse-access.js?v=351c2a3408d74c4b" integrity="sha256-NRwqNAjXTEsPcjc1gI3pyzz5HvJBoEtSk6z/4UMsvng="></script>
+<script src="pulse-access.js?v=5f53a07587711221" integrity="sha256-X1OgdYdxEiGw5Ljkki3cswvW54l6Y9Hi5PUFEANKhLE="></script>
 
 </body>
 </html>

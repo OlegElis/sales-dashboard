@@ -188,7 +188,10 @@
   if(channel)channel.onmessage=event=>{if(event.data?.type==='logout')state.logout(false);};
   async function boot(){
     rememberProtectedMarkup();el('auth-logout').onclick=()=>state.logout();el('login-switch').onclick=()=>state.logout();el('google-resume').onclick=signIn;
-    el('settings-sheet-link').href='https://docs.google.com/spreadsheets/d/'+config.sheetId+'/edit';
+    const sheetUrl='https://docs.google.com/spreadsheets/d/'+config.sheetId+'/edit';
+    el('settings-sheet-link').href=sheetUrl;
+    if(el('settings-staff-link'))el('settings-staff-link').href=sheetUrl+'#gid=2026112901';
+    if(el('settings-access-link'))el('settings-access-link').href=sheetUrl+'#gid=2026113001';
     if(state.mode==='preview'){
       canSignIn=true;showLoginState();el('login-btn').querySelector('img').hidden=true;text('login-hint','Локальный просмотр. Это не проверка Google-входа.');
       el('login-btn').onclick=async()=>{

@@ -26,3 +26,21 @@
 .has-sales-plans .ranking-conversion{display:grid;justify-items:end;justify-content:end;gap:3px}
 .plan-detail input[data-field="check"]{width:96px}
 .plans-foot #plans-footer-actions{flex-basis:100%}
+.plan-pane{display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden}
+.plan-pane>.plan-detail{flex:1;min-height:0;overflow:auto}
+.plan-tabs,.mot-switch{display:flex;gap:4px}
+.plan-tabs{padding:8px 18px 0;border-bottom:1px solid #dce3e9}
+.plan-tabs button,.mot-switch button{border:0;background:transparent;color:#526478;font:inherit;font-size:12px;padding:7px 11px;cursor:pointer}
+.plan-tabs button[aria-pressed=true]{color:#173f69;font-weight:650;border-bottom:2px solid #275e91}
+.mot-switch{margin-top:5px}.mot-switch button{border:1px solid #cad6e1;border-radius:5px;padding:4px 9px}
+.mot-switch button[aria-pressed=true]{color:#214b75;background:#e9f2f8}.mot-switch button:disabled{cursor:default}
+.mot-scenarios{display:flex;gap:10px;margin:12px 0}.mot-scenario{padding:8px 12px;border-left:2px solid #7395ad;background:#f1f5f7}
+.mot-scenario small,.mot-scenario b{display:block}.mot-scenario small{color:#516072;font-size:10px}.mot-scenario b{margin-top:3px;font-size:17px}
+.mot-table input[type=number]{width:84px;max-width:100%}.mot-table input:disabled,.mot-extra input:disabled,.mot-extra select:disabled,.mot-default input:disabled{background:#f0f2f4;color:#596674;border-color:transparent;opacity:1}
+.mot-table th:first-child{text-align:left}.mot-goal{font-variant-numeric:tabular-nums}
+.mot-default,.mot-extra{display:block;margin-top:12px;font-size:12px}.mot-extra summary{cursor:pointer}
+.mot-extra-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 16px;margin-top:10px}
+.mot-extra-grid label,.mot-default{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.plan-pay-score>strong{font-variant-numeric:tabular-nums}.plan-score{column-gap:19px;row-gap:9px}
+@media(max-width:899px){.plan-pane{flex:1}.plan-tabs{padding:4px 8px 0}.mot-table input[type=number]{min-width:55px;width:68px}}
+@media(max-width:600px){.mot-extra-grid{grid-template-columns:1fr}.mot-scenarios{gap:4px}.mot-scenario{padding:6px}.mot-scenario b{font-size:14px}.mot-table{min-width:490px}}

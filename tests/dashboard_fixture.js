@@ -8,6 +8,7 @@ function dashboard(source,date='2026-11-28T10:00:00+07:00',options={}){
   class Element{
     constructor(){this.style={setProperty(k,v){this[k]=v;}};this.dataset={};this.children=[];this.value='';this.textContent='';this.attrs={};this.listeners={};this.classList={add(){},remove(){},toggle(){},contains(){return false;}};}
     set innerHTML(value){this._html=value;this.children=[];}get innerHTML(){return this._html||'';}
+    insertAdjacentHTML(_,value){this._html=(this._html||'')+value;}
     appendChild(el){this.children.push(el);return el;}append(...els){els.forEach(el=>this.appendChild(el));}
     replaceChildren(...els){this.children=[];this.append(...els);}showModal(){this.open=true;}close(){this.open=false;}
     addEventListener(name,fn){(this.listeners[name]??=[]).push(fn);}
@@ -32,7 +33,7 @@ vm.createContext(ctx);const run=code=>vm.runInContext(code,ctx),json=code=>JSON.
     for(const name of ['pulse-plans.js','pulse-plan-store.js','pulse-plans-view.js'])run(asset(name));
     ctx.PulsePlans=ctx.window.PulsePlans;
     ctx.PulsePlanStore=ctx.window.PulsePlanStore;
-    if(source.includes('src="pulse-motivation.js'))ctx.PulseMotivation=ctx.window.PulseMotivation=require('../pulse-motivation');
+    if(source.includes('src="pulse-motivation.js')){ctx.PulseMotivation=ctx.window.PulseMotivation=require('../pulse-motivation');run(asset('pulse-motivation-view.js'));}
     // These fixtures replace the network. Dedicated release tests exercise the actual manifest and writer check.
     ctx.window.PulseRelease={checkWriter(){},async beforeWrite(){}};
   }
