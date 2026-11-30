@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Шапка Пульса v2 - кнопки, «на сайте», пики без цифр</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;padding:12px 18px;background:#F5F4F0;font-family:Inter,sans-serif;min-width:1280px}
+header.cockpit-header{display:flex;flex-direction:column;gap:6px;padding:10px 16px;border-radius:14px;color:#fff;
+  background:radial-gradient(rgba(255,255,255,.07) 1px,transparent 1.6px) 0 0/7px 7px,
+  radial-gradient(ellipse 55% 150% at 10% -50%,rgba(170,200,255,.32),transparent 60%),
+  radial-gradient(ellipse 45% 150% at 90% -60%,rgba(170,200,255,.26),transparent 60%),
+  linear-gradient(180deg,#16263f 0%,#0d1828 100%)}
+
+/* Строка 1 - одна линия: слева название, LIVE, «на сайте», источник; справа кнопки */
+.r1{display:flex;align-items:center;gap:12px}
+.ttl{font-size:15px;font-weight:700;letter-spacing:.08em;white-space:nowrap}
+.live{font-size:10px;font-weight:600;letter-spacing:.1em;color:#FFC2C2;border:1px solid #FF8A8A;border-radius:4px;padding:1px 6px;white-space:nowrap}
+.live i{font-style:normal;animation:blink 1.4s infinite}
+.online{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#C9D6EA;border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:2px 9px 2px 3px;white-space:nowrap}
+.online .av{width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:9px;font-weight:600;color:#fff;border:1.5px solid #0d1828;margin-left:-7px}
+.online .av:first-child{margin-left:0}
+.src{font-size:12px;color:#C9D6EA;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.tools{margin-left:auto;display:flex;align-items:center;gap:6px;flex:none}
+.btn{height:32px;padding:0 11px;border-radius:8px;font:500 13px Inter,sans-serif;display:inline-flex;align-items:center;gap:7px;cursor:pointer;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.20);color:#fff;white-space:nowrap}
+.btn:hover{background:rgba(255,255,255,.18)}
+.btn svg{width:15px;height:15px;color:#C9D6EA}
+.btn.icon{width:32px;padding:0;justify-content:center}
+.btn.chev::after{content:'';width:5px;height:5px;border-right:1.5px solid #C9D6EA;border-bottom:1.5px solid #C9D6EA;transform:rotate(45deg);margin:-3px 0 0 1px}
+.btn.exit{background:#F1EFE8;border-color:#F1EFE8;color:#1A1A18}
+.btn.exit .me{width:20px;height:20px;border-radius:50%;background:#378ADD;color:#fff;font-size:9px;font-weight:600;display:inline-flex;align-items:center;justify-content:center}
+.sep{width:1px;height:20px;background:rgba(255,255,255,.22);margin:0 3px}
+
+/* Строка 2 - как сейчас: счёт слева, пульс + дни справа */
+.r2{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 22px;align-items:end}
+.score{display:grid;grid-template-columns:repeat(4,auto);gap:0 24px;padding-right:22px;border-right:1px solid rgba(255,255,255,.16);align-self:stretch;align-content:end;font-variant-numeric:tabular-nums}
+.k{font-size:10px;font-weight:500;letter-spacing:.1em;color:#C9D6EA}
+.v{font-size:28px;font-weight:700;line-height:1.1;white-space:nowrap}
+.v span{font-size:15px;font-weight:500;color:#9FB2CC}
+.v.met,.v.met span{color:#A8E07A}
+.sub{font-size:11px;color:#C9D6EA;white-space:nowrap}
+#hb{position:relative;height:50px}
+#hb svg{position:absolute;inset:0;width:100%;height:50px;overflow:visible}
+.tip{position:absolute;top:-6px;transform:translate(-50%,-100%);background:#fff;color:#0d1828;font-size:12px;padding:3px 8px;border-radius:6px;white-space:nowrap;pointer-events:none;display:none;z-index:2}
+.days-row{display:flex;align-items:center;gap:8px}
+#days{flex:1;display:grid;grid-template-columns:repeat(30,minmax(0,1fr));gap:3px}
+.dbtn{height:34px;border-radius:7px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);border-top:3px solid var(--lvl,transparent)}
+.dbtn b{font-size:13px;font-weight:700;line-height:1}
+.dbtn span{font-size:10px;line-height:1;color:#C9D6EA}
+.dbtn span.we{color:#FF9C9C}
+.dbtn.today{background:#fff;border-color:#fff;border-top-color:var(--lvl)}
+.dbtn.today b{color:#0d1828}.dbtn.today span{color:#4a5d78}
+.dbtn.future{opacity:.4;border-top-color:transparent}
+.wm{height:34px;padding:0 12px;border-radius:8px;font:500 12px Inter,sans-serif;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.20);color:#fff;white-space:nowrap}
+
+/* переключатель вариантов - только для просмотра, в пульс не переносится */
+.pick{margin:14px 0 0;display:flex;gap:8px;align-items:center;font-size:13px;color:#555}
+.pick button{font:500 13px Inter,sans-serif;height:34px;padding:0 12px;border-radius:8px;border:1px solid #ccc;background:#fff;cursor:pointer}
+.pick button.on{border:2px solid #185FA5}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+@keyframes run{from{stroke-dashoffset:110}to{stroke-dashoffset:-1500}}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<header class="cockpit-header">
+  <div class="r1">
+    <span class="ttl">ПУЛЬС · ОТДЕЛ ПРОДАЖ</span>
+    <span class="live"><i>●</i> LIVE</span>
+    <span class="online" title="Сейчас на сайте: Олег Е., Панова А., Лаврик К."><span><span class="av" style="background:#378ADD">ОЕ</span><span class="av" style="background:#1D9E75">ПА</span><span class="av" style="background:#7F77DD">ЛК</span></span>3 на сайте</span>
+    <span class="src">ГК ОПОРА · БФЛ · рук. Кривчикова М.И. · срез 27.11, 16:56 НСК</span>
+    <div class="tools">
+      <button class="btn chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M16 3v4M8 3v4M4 11h16"/></svg>Ноябрь 2026</button>
+      <button class="btn chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v2.2a2 2 0 0 1-.6 1.4L15 12v7l-6 2v-8.5L4.5 7.6A2 2 0 0 1 4 6.2z"/></svg>Фильтры (0)</button>
+      <span class="sep"></span>
+      <button class="btn">Планы</button>
+      <button class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 4.3c.4-1.8 2.9-1.8 3.4 0a1.7 1.7 0 0 0 2.6 1.1c1.5-.9 3.3.8 2.4 2.4a1.7 1.7 0 0 0 1 2.6c1.8.4 1.8 2.9 0 3.4a1.7 1.7 0 0 0-1 2.6c.9 1.5-.8 3.3-2.4 2.4a1.7 1.7 0 0 0-2.6 1c-.4 1.8-2.9 1.8-3.4 0a1.7 1.7 0 0 0-2.6-1c-1.5.9-3.3-.8-2.4-2.4a1.7 1.7 0 0 0-1-2.6c-1.8-.4-1.8-2.9 0-3.4a1.7 1.7 0 0 0 1-2.6c-.9-1.5.8-3.3 2.4-2.4c1 .6 2.3.1 2.6-1.1z"/><circle cx="12" cy="12" r="3"/></svg>Настройки</button>
+      <button class="btn icon" title="Справка" aria-label="Справка"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 17v.01"/><path d="M12 13.5a2 2 0 1 0-1.9-2.6"/></svg></button>
+      <span class="sep"></span>
+      <button class="btn exit" title="o017ev@gmail.com"><span class="me">ОЕ</span>Выход</button>
+    </div>
+  </div>
+  <div class="r2">
+    <div class="score">
+      <div><div class="k">СДЕЛКИ</div><div class="v">100<span> : 100</span></div></div>
+      <div><div class="k">СУММА, МЛН</div><div class="v">22,6<span> : 22,5</span></div></div>
+      <div><div class="k">ДО ФИНИША</div><div class="v">2<span> дн.</span></div></div>
+      <div><div class="k">ПРОГНОЗ</div><div class="v met">107<span> (+7)</span></div><div class="sub">≈ 24,2 млн · темп 3,6 / день</div></div>
+    </div>
+    <div>
+      <div id="hb"><svg aria-hidden="true"></svg><div class="tip" id="tip"></div></div>
+      <div class="days-row"><div id="days"></div><button class="wm">Весь месяц</button></div>
+    </div>
+  </div>
+</header>
+<div class="pick">Отметка сильных дней (от 6 сделок), контуром:
+  <button data-m="circle" class="on">Кружок</button>
+  <button data-m="heart">Сердце</button>
+  <button data-m="cup">Кубок</button>
+  <span style="color:#888">· день без сделок - «тромб» на линии · наведи на день - число сделок</span>
+</div>
+<script>
+const DAYS=30, TODAY=28, DEALS=[2,3,2,2,2,6,1,4,2,6,5,4,6,3,2,3,5,9,6,4,2,0,2,2,10,4,3];
+const PLAN_DAY=100/30, STRONG=Math.round(PLAN_DAY*2-0.66); // = 6
+const DOW=['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
+const lvl=n=>n>=6?'#4FE0B0':n>=4?'#A8E07A':n>=2?'#FFB547':'#FF5A5A';
+const box=document.getElementById('days');
+for(let d=1;d<=DAYS;d++){const w=DOW[(d-1)%7],n=DEALS[d-1],e=document.createElement('div');
+  e.className='dbtn'+(d===TODAY?' today':'')+(d>TODAY?' future':'');if(n!==undefined)e.style.setProperty('--lvl',lvl(n));
+  e.innerHTML='<b>'+d+'</b><span'+((w==='Сб'||w==='Вс')?' class="we"':'')+'>'+w+'</span>';box.appendChild(e);}
+let mode='circle';
+// контурные значки в системе 24×24, низ значка - в точке (12,22)
+const ICON={
+  circle:'<circle cx="12" cy="15" r="6"/>',
+  heart:'<path d="M12 21c-4-2.8-7-5.6-7-9a3.6 3.6 0 0 1 7-1.3A3.6 3.6 0 0 1 19 12c0 3.4-3 6.2-7 9z"/>',
+  cup:'<path d="M8 6h8v4a4 4 0 0 1-8 0z"/><path d="M8 7H6a2 2 0 0 0 2 3.5M16 7h2a2 2 0 0 1-2 3.5"/><path d="M12 14v4M9.5 21h5M10.5 18h3"/>'
+};
+function mark(px,py,big){const s=big?0.95:0.72,x=px-12*s,y=py-22*s-1;
+  return '<g transform="translate('+x+','+y+') scale('+s+')" fill="none" stroke="'+(big?'#FFE1E1':'#FFB3B3')+'" stroke-width="'+(1.4/s)+'" stroke-linecap="round" stroke-linejoin="round" opacity="'+(big?1:.8)+'">'+ICON[mode]+'</g>';}
+function draw(){
+  const area=document.getElementById('hb'),svg=area.querySelector('svg'),ar=area.getBoundingClientRect();
+  const BASE=40,MAXH=26,mx=Math.max(...DEALS),k=MAXH/mx,cells=[...box.children];
+  const X=i=>{const r=cells[i].getBoundingClientRect();return{l:r.left-ar.left,c:r.left-ar.left+r.width/2,r:r.right-ar.left,w:r.width}};
+  let full='M'+X(0).l+' '+BASE;const seg=[];
+  DEALS.forEach((n,i)=>{const x=X(i),h=n*k;const s=' L'+(x.c-x.w*.22)+' '+BASE+' L'+(x.c-x.w*.07)+' '+(BASE-h)+' L'+(x.c+x.w*.08)+' '+(BASE+h*.22)+' L'+(x.c+x.w*.22)+' '+BASE+' L'+x.r+' '+BASE;
+    full+=s;seg.push({d:'M'+x.l+' '+BASE+s,px:x.c-x.w*.07,py:BASE-h,n,x});});
+  const t=X(TODAY-1),end=X(DAYS-1).r,last=X(DEALS.length-1).r,gy=BASE-PLAN_DAY*k;
+  let o='<line x1="0" x2="'+end+'" y1="'+gy+'" y2="'+gy+'" stroke="rgba(255,255,255,.16)" stroke-dasharray="2 4"/>'+
+        '<text x="'+end+'" y="'+(gy-4)+'" text-anchor="end" font-size="10" fill="#C9D6EA">план в день</text>'+
+        '<path d="M'+last+' '+BASE+' L'+end+' '+BASE+'" stroke="rgba(255,255,255,.25)" stroke-dasharray="3 3"/>';
+  const lineD=full+' L'+t.c+' '+BASE;
+  o+='<path id="pl" d="'+lineD+'" fill="none" stroke="#FF8A8A" stroke-width="1.6" stroke-linejoin="round" opacity=".55"/>';
+  // «тромб»: в дни без сделок - тусклый сгусток на линии и серый участок
+  seg.filter(s=>s.n===0).forEach(s=>{o+='<line x1="'+s.x.l+'" x2="'+s.x.r+'" y1="'+BASE+'" y2="'+BASE+'" stroke="#5F6B7D" stroke-width="2"/>'+
+    '<ellipse cx="'+s.x.c+'" cy="'+BASE+'" rx="'+(s.x.w*.22)+'" ry="3" fill="#5A1E22" stroke="#B4646A" stroke-width="1" opacity=".9"/>';});
+  // контурные отметки на вершинах сильных дней, рекорд - крупнее
+  seg.filter(s=>s.n>=STRONG).forEach(s=>{o+=mark(s.px,s.py,s.n===mx);});
+  // бегущий импульс, как на сайте
+  o+='<path d="'+lineD+'" fill="none" stroke="#FF5A5A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="110 4000" style="filter:drop-shadow(0 0 3px #FF6B6B);animation:run 5s linear infinite"/>';
+  o+='<circle cx="'+t.c+'" cy="'+BASE+'" r="4" fill="#FF5A5A" style="animation:blink 1.4s infinite"/>';
+  DEALS.forEach((n,i)=>{const x=X(i);o+='<rect x="'+x.l+'" y="0" width="'+x.w+'" height="50" fill="transparent" data-i="'+i+'"/>';});
+  svg.setAttribute('viewBox','0 0 '+ar.width+' 50');svg.innerHTML=o;
+}
+draw();addEventListener('resize',draw);
+document.querySelectorAll('.pick button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;document.querySelectorAll('.pick button').forEach(x=>x.classList.toggle('on',x===b));draw();});
+const tip=document.getElementById('tip'),svgEl=document.querySelector('#hb svg');
+svgEl.addEventListener('mousemove',e=>{const r=e.target.closest('[data-i]');if(!r){tip.style.display='none';return;}const i=+r.dataset.i,rb=r.getBoundingClientRect(),ab=document.getElementById('hb').getBoundingClientRect();tip.textContent=(i+1)+' ноября: '+DEALS[i]+' сд.';tip.style.left=(rb.left-ab.left+rb.width/2)+'px';tip.style.display='block';});
+svgEl.addEventListener('mouseleave',()=>tip.style.display='none');
+</script>
+</body>
+</html>
