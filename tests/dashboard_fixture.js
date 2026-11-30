@@ -1,7 +1,10 @@
 const vm=require('node:vm');
-const feed=JSON.parse(require('node:fs').readFileSync(process.env.PULSE_FEED||'out/legacy-pulse-feed.json','utf8'));
-const shared=JSON.parse(require('node:fs').readFileSync('out/google-access/settings-source.json','utf8'));
-function dashboard(source,date='2026-11-28T10:00:00+07:00'){
+const fs=require('node:fs');
+let defaultInput,defaultSettings;
+function dashboard(source,date='2026-11-28T10:00:00+07:00',options={}){
+  const feed=options.feed||(defaultInput??=JSON.parse(fs.readFileSync(process.env.PULSE_FEED||'out/legacy-pulse-feed.json','utf8')));
+  const shared=options.settings||(defaultSettings??=JSON.parse(fs.readFileSync('out/google-access/settings-source.json','utf8')));
+  const asset=options.asset||(name=>fs.readFileSync(name,'utf8'));
   class Element{
     constructor(){this.style={setProperty(k,v){this[k]=v;}};this.dataset={};this.children=[];this.value='';this.textContent='';this.attrs={};this.listeners={};this.classList={add(){},remove(){},toggle(){},contains(){return false;}};}
     set innerHTML(value){this._html=value;this.children=[];}get innerHTML(){return this._html||'';}
@@ -26,7 +29,7 @@ vm.createContext(ctx);const run=code=>vm.runInContext(code,ctx),json=code=>JSON.
     ctx.PulsePayroll=ctx.window.PulsePayroll=require('../pulse-payroll');
   }
   if(/src="pulse-plans\.js(?:\?|")/.test(source)){
-    for(const name of ['pulse-plans.js','pulse-plan-store.js','pulse-plans-view.js'])run(require('node:fs').readFileSync(name,'utf8'));
+    for(const name of ['pulse-plans.js','pulse-plan-store.js','pulse-plans-view.js'])run(asset(name));
     ctx.PulsePlans=ctx.window.PulsePlans;
     ctx.PulsePlanStore=ctx.window.PulsePlanStore;
     // These fixtures replace the network. Dedicated release tests exercise the actual manifest and writer check.
