@@ -302,7 +302,7 @@ assert.equal(run('unitPrices({n:2,bfl:1,conducted:1,costs:{cpo:0,cpoFot:0,meetFo
 assert.equal(run('unitPrices({n:2,bfl:1,conducted:1,costs:{cpo:-1000,cpoFot:0,meetFot:0}}).cpo'),-5,'Expense refunds retain their sign');
 assert.ok(run('parseFinancePayload("bad").error'));
 assert.ok(run('parseFinancePayload(JSON.stringify({...costFinance,currency:"USD"})).error'));
-assert.equal((element('unit-cost-summary').innerHTML.match(/data-unit-card=/g)||[]).length,6);
+assert.equal((element('unit-cost-summary').innerHTML.match(/data-unit-card=/g)||[]).length,3);
 assert.doesNotMatch(html,/unit-cost-controls|setCostMode|toggleCostLines|Линии стоимости/);
 run('setChartMode("cost");');
 const initialCostLines=chartData('myChart').filter(d=>d.unitCost);

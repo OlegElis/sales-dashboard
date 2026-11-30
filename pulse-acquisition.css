@@ -1,0 +1,68 @@
+@media screen and (min-width: 1101px) {
+  .cockpit-lower { grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, min(340px, calc((100% - 30px) / 4))) minmax(0, 1fr); }
+}
+.acquisition-panel .cost-heading,
+.acquisition-panel .cost-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 3px 5px;
+}
+.acquisition-panel .cost-heading { margin-bottom: 6px; }
+.acquisition-panel .cost-heading .block-title { margin: 0; font-size: 11px; }
+.acquisition-panel .unit-period-toggle,
+.acquisition-panel .unit-period-label { margin: 0 0 0 auto; }
+.acquisition-panel .unit-period-toggle button { font-size: 10px; padding: 3px 5px; }
+.acquisition-panel .cost-fot-notice {
+  background: #fff4d7;
+  color: #704e13;
+  border-radius: 4px;
+  padding: 4px 6px;
+  margin: 0 0 5px;
+  font-size: 10px;
+  line-height: 1.25;
+}
+.acquisition-panel .cost-grid,
+.cockpit .acquisition-panel .unit-card.cost-grid {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr) 66px 38px;
+  gap: 4px;
+  align-items: center;
+  width: 100%;
+  box-sizing: border-box;
+}
+.acquisition-panel .cost-col-head {
+  font-size: 9px;
+  line-height: 1.12;
+  color: var(--t2);
+  text-align: right;
+}
+.acquisition-panel .cost-col-head span:nth-child(2) { text-align: center; }
+.acquisition-panel .unit-cards { margin: 1px 0 4px; }
+.cockpit .acquisition-panel .unit-card { padding: 3px 0; min-height: 36px; }
+.cockpit .acquisition-panel .cost-label { white-space: normal; color: var(--text); line-height: 1.16; }
+.acquisition-panel .cost-value { text-align: right; font-variant-numeric: tabular-nums; }
+.cockpit .acquisition-panel .cost-value strong { margin: 0; font-size: 13px; font-weight: 650; line-height: 1.1; }
+.acquisition-panel .cost-actual { display: block; font-size: 9px; line-height: 1.08; white-space: normal; margin-top: 2px; color: var(--t2); }
+.acquisition-panel .cost-actual bdi { white-space: nowrap; }
+.acquisition-panel .unit-spark { display: block; width: 100%; height: 32px; overflow: visible; }
+.unit-spark .cost-line { stroke: #7b838c; stroke-width: 1.45; }
+.unit-spark .cost-reference { stroke: #8493a2; stroke-width: 1; }
+.unit-spark .cost-observed { fill: #606a74; }
+.unit-spark .cost-projected { fill: white; stroke: #1769ae; stroke-width: 1.6; }
+.unit-spark .cost-clipped { fill: #535e68; font: bold 11px Inter, sans-serif; }
+.unit-spark-empty { color: var(--t3); text-align: center; }
+.cockpit .acquisition-panel .unit-change.good { color: var(--green); }
+.cockpit .acquisition-panel .unit-change.bad { color: var(--red); }
+.acquisition-panel .cost-footer { font-size: 9px; color: var(--t2); }
+.acquisition-panel .cost-footer .text-button { font-size: 10px; margin-left: auto; }
+.cost-details-extra { display: grid; gap: 3px; max-width: 420px; margin: 8px 0 12px; }
+.cost-details-extra div { display: flex; justify-content: space-between; gap: 12px; }
+.cost-details-extra dd { margin: 0; font-variant-numeric: tabular-nums; }
+@media print {
+  .cockpit .acquisition-panel .unit-card.cost-grid,
+  .acquisition-panel .cost-col-head { grid-template-columns: 52px minmax(0,1fr) 45px 25px !important; gap: 2px; }
+  .cockpit .acquisition-panel .unit-card .unit-change { display: block !important; }
+  .acquisition-panel .cost-footer .text-button { display: none; }
+}
