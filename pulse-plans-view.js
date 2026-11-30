@@ -62,8 +62,9 @@ function activityText(key,name,m){
   const stored=m.members[name]&&!activeSince(dates,relativeMonth(key,-3)+'-01');
   return '<p class="plan-activity">Последняя встреча '+display(dates?.meeting)+' · Последняя сделка '+display(dates?.deal)+(stored?' · сотрудник есть в плане месяца':'')+'</p>';
 }
-function personRow(name,selected,label,detail){
-  return '<button type="button" class="plan-person" data-person="'+htmlText(name)+'" title="'+htmlText(name)+'" aria-pressed="'+(name===selected)+'">'+planAvatar(name,32,label)+'<span><b>'+htmlText(shortMopName(name))+'</b><small>'+detail+'</small></span></button>';
+function personRow(name,selected,label,detail,personal=false){
+  const badge=personal?'<span class="plan-person-badge" title="Личные условия мотивации">личн.</span>':'';
+  return '<button type="button" class="plan-person" data-person="'+htmlText(name)+'" title="'+htmlText(name)+'" aria-pressed="'+(name===selected)+'">'+planAvatar(name,32,label)+'<span><span class="plan-person-title"><b>'+htmlText(shortMopName(name))+'</b>'+badge+'</span><small>'+detail+'</small></span></button>';
 }
 function salesByProduct(rows,standaloneMinor){
   const products=Object.create(null);

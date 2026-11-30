@@ -2,14 +2,14 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="pulse-build" content="a1e277fb6b02b134">
-<meta name="pulse-writer" content="60d73c0c6f35b608">
+<meta name="pulse-build" content="a140a19777f3a9b0">
+<meta name="pulse-writer" content="28e7f495772b9d0d">
 <script src="pulse-release.js?v=1e7c0e32c7402031" integrity="sha256-HnwOMsdAIDGRZTLZq421zv2Lcgj92TDv9Cc1ripDy4M="></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Пульс отдела продаж - ГК ОПОРА</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23fff'/%3E%3Cpolyline points='0,32 10,32 18,10 26,54 34,18 40,42 48,32 64,32' stroke='%23A32D2D' stroke-width='5' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap&v=a1e277fb6b02b134" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap&v=a140a19777f3a9b0" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js?v=4.4.1"></script>
 <style>
 :root{--bg:#f5f4f0;--surface:#fff;--s2:#f0ede8;--border:rgba(0,0,0,0.08);--border2:rgba(0,0,0,0.15);--text:#1a1a18;--t2:#6b6a65;--t3:#9b9a95;--green:#3B6D11;--gbg:#EAF3DE;--amber:#854F0B;--abg:#FAEEDA;--aborder:#FAC775;--red:#A32D2D;--rbg:#FCEBEB;--blue:#185FA5;--bbg:#E6F1FB;--r:12px;--rs:8px;}
@@ -755,7 +755,7 @@ body.auth-locked{overflow:hidden}
 <link rel="stylesheet" href="pulse-acquisition.css?v=3728a4c70a4f63cd" integrity="sha256-NyikxwpPY81M/J4V8DlK8+debxwUQmSzP48SE4m1i1Y=">
 <link rel="stylesheet" href="modal-frame.css?v=6e2767f1391c0888" integrity="sha256-bidn8TkcCIiU+K1uz6C4bUlk/AHbOZcoL2C5Bd6ks4U=">
 <link rel="stylesheet" href="pulse-login.css?v=504e55674ecb4620" integrity="sha256-UE5VZ07LRiDMA7/4Q5QwyCrq52LzJTmauwBKvo0UI3I=">
-<link rel="stylesheet" href="pulse-plans.css?v=72a3c71384586671" integrity="sha256-cqPHE4RYZnGRzjwE3oUBYztnXBYrR05tO8D3j6eZSJw=">
+<link rel="stylesheet" href="pulse-plans.css?v=107f5a1aca014ceb" integrity="sha256-EH9aGsoBTOtejF1OkHXLUUVG1syZO5GPdKvxFARCLqs=">
 <script src="modal-frame.js?v=f5b832c94b18881e" defer integrity="sha256-9bgyyUsYiB4v2HyUPzt8zQe1YL+g8SFBjbIXuQQxP+4="></script>
 </head>
 <body class="cockpit auth-locked">
@@ -3560,7 +3560,7 @@ function salaryInfluence(row,entry,plan){
   if(row.label==='Ср. чек')return `${fmt(plan.avg/1000)} тыс. из ${fmt(params.avgCheck/1000)} · +${fmt(c.rules.checkStep)} ₽ к чеку = +${fmt(plan.checkStep)} ₽`;
   const first=row.label==='Конв. #1',value=first?v.conv1:v.conv24,target=first?params.conv1:params.conv24,threshold=first?c.rules.conv1Threshold:c.rules.conv24Threshold;
   const needed=first?plan.needed1:plan.needed24,until=first?plan.threshold1:plan.threshold24;
-  return `${value}% из ${target}% · `+(value<threshold?`до порога ${threshold}% нужно ~${until??'-'}, сейчас 0 ₽`:needed===null?'нет встреч для оценки':needed>0?`нужно ещё ~${needed} сделок ${first?'OFBFL':'AG/R/OP'}`:'план выполнен');
+  return `${value}% из ${target}% · `+(value<threshold?`до порога ${threshold}% нужно ~${until??'-'}, сейчас ${fmt(row.amount)} ₽`:needed===null?'нет встреч для оценки':needed>0?`нужно ещё ~${needed} сделок ${first?'OFBFL':'AG/R/OP'}`:'план выполнен');
 }
 function selectSalaryTab(key){
   if(!['calculation','deals','conversion'].includes(key))return;
@@ -4084,12 +4084,12 @@ document.addEventListener('DOMContentLoaded',renderDirectionLabels);
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js?v=10.12.2"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js?v=10.12.2"></script>
 <script src="google-access-config.js?v=f9d24da2ac067713" integrity="sha256-+dJNoqwGdxMSBeEgcCHVVMGe7R6sGroI/WQ7wXVRjgI="></script>
-<script src="pulse-payroll.js?v=0518d038f4098199" integrity="sha256-BRjQOPQJgZl2TuoyevFsF4ZCtCftCmwvcmCb4oOubq4="></script>
+<script src="pulse-payroll.js?v=853d0f55698db128" integrity="sha256-hT0PVWmNsSiU0Fx8hBaX5TeyFVwVd6Rtvieyb4LEHRo="></script>
 <script src="pulse-plans.js?v=4f94113ad2647b1b" integrity="sha256-T5QROtJkextwWeu+N31TCWMgMqh2XdEKitK1Zw8PIXY="></script>
-<script src="pulse-motivation.js?v=8a5f0e10a5695ee3" integrity="sha256-il8OEKVpXuOMkud5Fis87/eYo/i6CzYTaEdiI/6m2Js="></script>
-<script src="pulse-plan-store.js?v=c227619577b166d0" integrity="sha256-widhlXexZtDEk3fo5VG/ls/YWF2U0uQliyavlE++duQ="></script>
-<script src="pulse-motivation-view.js?v=cadc8e8537738139" integrity="sha256-ytyOhTdzgTlmjIb1WtM0XxbD9EFE2ATBQxUEeUlOmPM="></script>
-<script src="pulse-plans-view.js?v=d59a2017328d86d4" integrity="sha256-1ZogFzKNhtSLrLL/O0UVWMSngcBoQkuPQCXvGSg29WY="></script>
+<script src="pulse-motivation.js?v=4bf4492de4fcb528" integrity="sha256-S/RJLeT8tSgLXg5voKW5kl5lE2EVjauCk9fxo6tAppc="></script>
+<script src="pulse-plan-store.js?v=0f0158afeab9ec25" integrity="sha256-DwFYr+q57CX38hfkAcopy8Z/nx7bTgezli4pIEHP/jM="></script>
+<script src="pulse-motivation-view.js?v=0d573f091d1601df" integrity="sha256-DVc/CR0WAd9DvQZtikguw2U7FBJ0CBSERAtqkzKE3cw="></script>
+<script src="pulse-plans-view.js?v=8ecc2ce8c7f7587b" integrity="sha256-jsws6Mf3WHvMh4TlLDu2rQY0OYTOLFdyaqwRVHBr4Sw="></script>
 <script src="pulse-sheets.js?v=f13daf9dd0fa1c5d" integrity="sha256-8T2vndD6HF2HMwBet8fu4kRd36LZMtKPddvDieBVlK8="></script>
 <script src="pulse-presence.js?v=2dcd0a594076d6e7" integrity="sha256-Lc0KWUB21ue666wV0hrWZrdanlVA110Y5snGp1OUL3M="></script>
 <script src="pulse-access.js?v=5f53a07587711221" integrity="sha256-X1OgdYdxEiGw5Ljkki3cswvW54l6Y9Hi5PUFEANKhLE="></script>

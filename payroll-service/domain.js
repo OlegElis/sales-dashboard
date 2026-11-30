@@ -57,9 +57,14 @@ function actual(key,sales,m,n,included,dept,facts,startDates,now){
 function readModels(tables,shared){
   const active=tables.managed;
   const privateSales=Store.records(tables.sales),privatePay=Store.records(tables.motivation);
-  const salesRows=active||privateSales.length?privateSales:Store.records(shared.sales);
+  function overlay(base,rows){
+    const byKey=new Map();
+    for(const row of [...base,...rows])byKey.set(JSON.stringify(row.slice(0,3)),row);
+    return [...byKey.values()];
+  }
+  const salesRows=active?privateSales:overlay(Store.records(shared.sales),privateSales);
   const sales={...Plans.migrate(shared.settings),...Plans.decode(salesRows)};
-  const motivation=active||privatePay.length?M.decode(privatePay):migrate(shared.salary);
+  const motivation=active?M.decode(privatePay):M.decode(overlay(M.encode(migrate(shared.salary)),privatePay));
   return {sales,motivation};
 }
 function project(models,shared,actor,version,now=new Date()){

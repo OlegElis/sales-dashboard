@@ -9,6 +9,7 @@
     dealBase:'База за сделки',dealBelow:'Шаг ниже цели по сделкам',dealAbove:'Шаг выше цели по сделкам',dealFloor:'Минимум KPI сделок',dealAtZero:'KPI при нуле сделок',dealWarnGap:'Отставание по сделкам для красной подсветки',
     conv1Base:'База OFBFL',conv1Threshold:'Порог OFBFL, %',conv1Below:'Шаг ниже цели OFBFL',conv1Above:'Шаг выше цели OFBFL',conv1Floor:'Минимум премии OFBFL',
     conv24Base:'База AG/R/OP',conv24Threshold:'Порог AG/R/OP, %',conv24Below:'Шаг ниже цели AG/R/OP',conv24Above:'Шаг выше цели AG/R/OP',conv24Floor:'Минимум премии AG/R/OP',
+    conv1UnderThreshold:'Выплата OFBFL ниже порога, ₽',conv24UnderThreshold:'Выплата AG/R/OP ниже порога, ₽',checkUnderThreshold:'Выплата за чек ниже порога, ₽',
     checkBase:'База за средний чек',checkThreshold:'Порог среднего чека, ₽',checkBelow:'Шаг ниже целевого чека',checkAbove:'Шаг выше целевого чека',checkStep:'Размер шага среднего чека, ₽',
     minDealsPayroll:'Минимум сделок для начисления',minDealsPremium:'Минимум сделок для конверсий и чека',conversionMonths:'Окно конверсии, месяцев',totalFloor:'Минимум итоговой ЗП',fallbackDeals:'Норма сделок без раскладки',
     prorateSalary:'Оклад по дням',prorateSeniority:'Стаж по дням',prorateDeals:'Сделки по дням',prorateConv1:'OFBFL по дням',prorateConv24:'AG/R/OP по дням',prorateCheck:'Чек по дням'
@@ -31,6 +32,7 @@
     fields(m.template);
     for(const [name,p] of Object.entries(m.personal)){
       if(!Plans.safeName(name)||['Шаблон','Отдел'].includes(name)||!p||typeof p!=='object'||Array.isArray(p))throw Error('Некорректные личные условия.');
+      if(Object.hasOwn(p,'fallbackDeals'))throw Error('Норма сделок без раскладки задаётся в шаблоне отдела.');
       fields(p);
     }
     if(m.historicalGoals!=null){
@@ -49,12 +51,12 @@
     const own=Plans.personal(sales,name);
     if(!own&&sales.mode==='department'&&sales.archive){
       const {avgCheck,conv1,conv24}=sales.archive.plan;
-      return {deals:effective(m,name).fallbackDeals,avgCheck,conv1,conv24};
+      return {deals:m.template.fallbackDeals,avgCheck,conv1,conv24};
     }
     const p=own||(sales.mode==='department'?department?.plan||sales.department:null);
     if(!p)return null;
     const totals=Plans.sum(p);
-    return {deals:own?totals.deals:effective(m,name).fallbackDeals,avgCheck:totals.avgCheck,conv1:p.conv1,conv24:p.conv24};
+    return {deals:own?totals.deals:m.template.fallbackDeals,avgCheck:totals.avgCheck,conv1:p.conv1,conv24:p.conv24};
   }
   function complete(g){return !!g&&['deals','avgCheck','conv1','conv24'].every(k=>Number.isFinite(g[k])&&g[k]>=0);}
   function dateParts(key){const [y,m]=key.split('-').map(Number);return {y,m,length:new Date(Date.UTC(y,m,0)).getUTCDate()};}

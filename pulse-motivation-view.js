@@ -22,7 +22,7 @@ function renderMotivationEditor(sales,names,keepFields){
   planEl('plans-list').innerHTML=['Отдел',...names].map(s=>{
     if(s==='Отдел')return personRow(s,n,'own',fmt(department.deals)+' сд. · ФОТ '+(summary.total==null?'–':boardNumber(summary.total/1000,1)+' тыс.'));
     const v=forecastInEditor(key,sales,m,s),pay=v.salary(100),special=Object.hasOwn(m.personal,s);
-    return personRow(s,n,special?'own':'inherited',(v.included?(v.goals?.deals??'–')+' сд. · ЗП '+(pay==null?'–':boardNumber(pay/1000,1)+' тыс.'):'вне расчёта')+(special?' · личн.':''));
+    return personRow(s,n,special?'own':'inherited',(v.included?(v.goals?.deals??'–')+' сд. · ЗП '+(pay==null?'–':boardNumber(pay/1000,1)+' тыс.'):'вне расчёта'),special);
   }).join('');
   if(planEditor.tab!=='motivation')return;
   const info=dept?null:forecastInEditor(key,sales,m,n),g=info?.goals,canWrite=writable&&(dept||personal);
@@ -41,16 +41,16 @@ function renderMotivationEditor(sales,names,keepFields){
   const scenarios=dept?'<div class="mot-scenario"><small>ФОТ отдела по плану</small><b>'+moneyOrDash(summary.total)+'</b></div>':[50,100,125].map(k=>'<div class="mot-scenario"><small>'+k+'% · '+(g?Math.round(g.deals*k/100):'–')+' сд.</small><b>'+moneyOrDash(info.salary(k))+'</b></div>').join('');
   if(keepFields&&detail.querySelector('[data-mot-scenarios]')){detail.querySelector('[data-mot-scenarios]').innerHTML=scenarios;return;}
   const switcher=dept?'<span>Шаблон месяца</span>':'<div class="mot-switch"><button type="button" data-pay-mode="template" aria-pressed="'+!personal+'" '+(!writable?'disabled':'')+'>Шаблон</button><button type="button" data-pay-mode="personal" aria-pressed="'+personal+'" '+(!writable?'disabled':'')+'>Личные условия</button></div>';
-  const rows=component('Оклад','salary','–')+component('Стаж','seniorityRate',dept?'–':target(tenure.years,' лет'),'seniorityFrom')+
+  const rows=component('Оклад','salary','–')+component('Стаж','seniorityRate',dept||!tenure.startDate?'–':target(Math.max(0,tenure.years),' лет'),'seniorityFrom')+
     component('Сделки','dealBase',dept?'Из плана':target(g?.deals,' сд.'),null,'dealBelow','dealAbove')+
     component('OFBFL','conv1Base',dept?'Из плана':target(g?.conv1,'%'),'conv1Threshold','conv1Below','conv1Above')+
     component('AG/R/OP','conv24Base',dept?'Из плана':target(g?.conv24,'%'),'conv24Threshold','conv24Below','conv24Above')+
     component('Средний чек','checkBase',dept?'Из плана':target(g?.avgCheck,' ₽'),'checkThreshold','checkBelow','checkAbove');
-  const extras=['conversionMonths','checkStep','minDealsPayroll','minDealsPremium','dealAtZero','dealFloor','conv1Floor','conv24Floor','totalFloor','yearDays','dealWarnGap','prorateSalary','prorateSeniority','prorateDeals','prorateConv1','prorateConv24','prorateCheck'];
+  const extras=['conversionMonths','checkStep','minDealsPayroll','minDealsPremium','conv1UnderThreshold','conv24UnderThreshold','checkUnderThreshold','dealAtZero','dealFloor','conv1Floor','conv24Floor','totalFloor','yearDays','dealWarnGap','prorateSalary','prorateSeniority','prorateDeals','prorateConv1','prorateConv24','prorateCheck'];
   detail.innerHTML='<div class="plan-detail-head">'+planAvatar(n,44,personal||dept?'own':'inherited')+'<div><h3>'+html(n)+'</h3>'+switcher+'</div></div>'+
     '<div class="mot-scenarios" data-mot-scenarios>'+scenarios+'</div>'+
     '<div class="plan-table-wrap"><table class="plan-table mot-table"><thead><tr><th>Составляющая</th><th>База, ₽</th><th>Цель</th><th>Порог</th><th>Шаг ниже, ₽</th><th>Шаг выше, ₽</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
-    '<label class="mot-default">Норма сделок без раскладки '+input('fallbackDeals')+'</label>'+
+    (dept?'<label class="mot-default">Норма сделок без раскладки '+input('fallbackDeals')+'</label>':'')+
     '<details class="mot-extra"><summary>Правила начисления</summary><div class="mot-extra-grid">'+extras.map(k=>'<label>'+html(PulseMotivation.labels[k])+' '+input(k)+'</label>').join('')+'</div></details>';
 }
 function changeMotivationField(input){

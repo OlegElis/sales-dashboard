@@ -8,9 +8,9 @@
   const defaults = Object.freeze({
     salary:30000, seniorityRate:2000, seniorityFrom:1, yearDays:365.25,
     dealBase:72000, dealBelow:4500, dealAbove:5000, dealFloor:0, dealAtZero:0, dealWarnGap:4,
-    conv1Base:18000, conv1Threshold:15, conv1Below:1800, conv1Above:750, conv1Floor:0,
-    conv24Base:18000, conv24Threshold:45, conv24Below:900, conv24Above:750, conv24Floor:0,
-    checkBase:12000, checkThreshold:150000, checkBelow:160, checkAbove:1000, checkStep:1000,
+    conv1Base:18000, conv1Threshold:15, conv1UnderThreshold:0, conv1Below:1800, conv1Above:750, conv1Floor:0,
+    conv24Base:18000, conv24Threshold:45, conv24UnderThreshold:0, conv24Below:900, conv24Above:750, conv24Floor:0,
+    checkBase:12000, checkThreshold:150000, checkUnderThreshold:0, checkBelow:160, checkAbove:1000, checkStep:1000,
     minDealsPayroll:1, minDealsPremium:1, conversionMonths:3, totalFloor:0, fallbackDeals:16,
     prorateSalary:true, prorateSeniority:true, prorateDeals:false, prorateConv1:true,
     prorateConv24:true, prorateCheck:true
@@ -60,7 +60,11 @@
       function conversion(key,label,value,count,paid,prorate) {
         const target=goals[key], threshold=rules[key+'Threshold'], base=rules[key+'Base'];
         const fact=value+'%'+(count>0?' ['+paid+' сд / '+count+' встр]':'');
-        if(value==null||value<threshold){row(label,fact+' < '+rate(threshold)+'% (порог) = 0',0,'pr');return;}
+        if(value==null||value<threshold){
+          const amount=value==null?0:rules[key+'UnderThreshold'];
+          const detail=value==null?'Нет встреч':fact+' < '+rate(threshold)+'% (порог)';
+          row(label,detail+' = '+rate(amount)+(prorate&&amount?proportion:''),adjust(amount,prorate),'pr');return;
+        }
         const diff=value-target, below=diff<0, step=rules[key+(below?'Below':'Above')];
         const initial=base+diff*step, amount=below?Math.max(rules[key+'Floor'],initial):initial;
         const formula=fact+' ('+signed(diff)+' к плану '+target+'%) = ('+rate(base)+' + '+
@@ -70,7 +74,11 @@
       conversion('conv1','Конв. #1',conv1,raw?.c1,raw?.p1,rules.prorateConv1);
       conversion('conv24','Конв. #2-4',conv24,raw?.c24,raw?.p24,rules.prorateConv24);
       const avg=deals?Math.round(sum/deals):0;
-      if(!deals||avg<rules.checkThreshold)row('Ср. чек',thousands(avg)+' < '+thousands(rules.checkThreshold)+' (порог) = 0',0,'pr');
+      if(!deals||avg<rules.checkThreshold){
+        const amount=deals?rules.checkUnderThreshold:0;
+        row('Ср. чек',thousands(avg)+' < '+thousands(rules.checkThreshold)+' (порог) = '+rate(amount)+
+          (rules.prorateCheck&&amount?proportion:''),adjust(amount,rules.prorateCheck),'pr');
+      }
       else{
         const diff=Math.round((avg-goals.avgCheck)/rules.checkStep), below=diff<0, step=below?rules.checkBelow:rules.checkAbove;
         const units=rules.checkStep===1000?' тыс.':' шаг. по '+rate(rules.checkStep)+' ₽';

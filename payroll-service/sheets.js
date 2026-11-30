@@ -3,9 +3,16 @@ const {randomInt}=require('node:crypto');
 const D=require('./domain'),Sheets=require('../pulse-sheets'),Plans=require('../pulse-plans'),M=require('../pulse-motivation');
 const PAY='Мотивация',SALES='Планы',LOG='История условий',VERSION='PulsePayrollRevision';
 const mHeader=['Месяц','Кому','Параметр','Значение'];
-const logHeader=['Время НСК','Аккаунт','Месяц','Кому','Раздел','Параметр','Было','Стало','Операция'];
+const logHeader=['Время НСК','Аккаунт','Месяц','Кому','Раздел','Параметр','Было','Стало','Операция','Действовало','Действует'];
 const range=(s,r)=>"'"+s+"'!"+r;
 const cells=r=>({values:r.map(v=>({userEnteredValue:typeof v==='number'?{numberValue:v}:{stringValue:String(v??'')}}))});
+const fieldsByLabel=new Map(Object.entries(M.labels).map(([key,label])=>[label,key]));
+function effectiveValue(model,key,name,field,fallback){
+  const rule=fieldsByLabel.get(field),m=model.motivation[key];
+  if(!rule||!m)return fallback;
+  const value=name==='Шаблон'?m.template[rule]:M.effective(m,name)[rule];
+  return typeof value==='boolean'?(value?'Да':'Нет'):value;
+}
 function repository(request,config){
   if(!config.publicBook||!config.privateBook||config.publicBook===config.privateBook)throw Error('Нужна отдельная закрытая книга ФОТ.');
   const api=(book,path,body)=>request({url:'https://sheets.googleapis.com/v4/spreadsheets/'+encodeURIComponent(book)+path,method:body?'POST':'GET',...(body?{data:body}:{})}).then(v=>v.data);
@@ -60,8 +67,19 @@ function repository(request,config){
     for(const [title,header,previous,updated] of [[SALES,D.header,Plans.encode(before.sales),Plans.encode(next.sales)],[PAY,mHeader,M.encode(before.motivation),M.encode(next.motivation)]]){
       const raw=old.raw[title]||[],t=find(title)||newTab(title,Math.max(previous.length,updated.length)+2);
       let persisted=raw.slice(1);
-      if(!persisted.some(r=>r[3]!==''&&r[3]!=null)&&!old.managed){ensure(t,previous.length+1);write(t.sheetId,0,0,[header,...previous]);persisted=previous;}
       if(!old.managed){
+        if(!raw.length)write(t.sheetId,0,0,[header]);
+        const locations=new Map(persisted.map((row,i)=>[JSON.stringify(row.slice(0,3)),i]));
+        const missing=[];
+        for(const row of previous){
+          const pos=locations.get(JSON.stringify(row.slice(0,3)));
+          if(pos===undefined)missing.push(row);
+          else if(persisted[pos][3]!==row[3])write(t.sheetId,pos+1,3,[[row[3]]]);
+        }
+        if(missing.length){
+          ensure(t,persisted.length+missing.length+1);
+          write(t.sheetId,persisted.length+1,0,missing);persisted=[...persisted,...missing];
+        }
         const copy=title+'_до_'+date;
         if(find(copy))throw Error('Резервная копия уже существует. Проверьте состояние первой записи.');
         const index=tabs.indexOf(t)+1,copyId=newId();
@@ -72,7 +90,9 @@ function repository(request,config){
       for(const [k,n,field,was,value] of delta){
         const position=positions.get(JSON.stringify([k,n,field]));
         if(position===undefined)append.push([k,n,field,value]);else write(t.sheetId,position,3,[[value]]);
-        audit.push([stamp,actor.email,k,n,title,field,was,value,id]);
+        const prevValue=title===PAY?effectiveValue(before,k,n,field,was):was;
+        const nextValue=title===PAY?effectiveValue(next,k,n,field,value):value;
+        audit.push([stamp,actor.email,k,n,title,field,was,value,id,prevValue,nextValue]);
       }
       if(append.length){ensure(t,persisted.length+1+append.length);write(t.sheetId,persisted.length+1,0,append);}
     }

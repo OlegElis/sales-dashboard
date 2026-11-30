@@ -27,13 +27,14 @@ function dashboard(source,date='2026-11-28T10:00:00+07:00',options={}){
 vm.createContext(ctx);const run=code=>vm.runInContext(code,ctx),json=code=>JSON.parse(run('JSON.stringify('+code+')'));
   const scripts=[...source.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(m=>m[1]);scripts.forEach(s=>new vm.Script(s));
   if(source.includes('src="pulse-payroll.js')){
-    ctx.PulsePayroll=ctx.window.PulsePayroll=require('../pulse-payroll');
+    run(asset('pulse-payroll.js'));ctx.PulsePayroll=ctx.window.PulsePayroll;
   }
   if(/src="pulse-plans\.js(?:\?|")/.test(source)){
     for(const name of ['pulse-plans.js','pulse-plan-store.js','pulse-plans-view.js'])run(asset(name));
     ctx.PulsePlans=ctx.window.PulsePlans;
     ctx.PulsePlanStore=ctx.window.PulsePlanStore;
-    if(source.includes('src="pulse-motivation.js')){ctx.PulseMotivation=ctx.window.PulseMotivation=require('../pulse-motivation');run(asset('pulse-motivation-view.js'));}
+    if(source.includes('src="pulse-motivation.js')){run(asset('pulse-motivation.js'));ctx.PulseMotivation=ctx.window.PulseMotivation;}
+    if(source.includes('src="pulse-motivation-view.js'))run(asset('pulse-motivation-view.js'));
     // These fixtures replace the network. Dedicated release tests exercise the actual manifest and writer check.
     ctx.window.PulseRelease={checkWriter(){},async beforeWrite(){}};
   }

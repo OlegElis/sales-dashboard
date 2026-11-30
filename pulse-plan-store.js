@@ -4,7 +4,7 @@
   if(typeof module==='object'&&module.exports)module.exports=api;else root.PulsePlanStore=api;
 })(typeof window==='undefined'?globalThis:window,function(){
   'use strict';
-  const WRITER_VERSION='60d73c0c6f35b608';
+  const WRITER_VERSION='28e7f495772b9d0d';
   const SALES='Планы',PAY='Параметры ЗП',HEADER=['Месяц','Кому','Товар или показатель','Значение'];
   const OWNER='o017ev@gmail.com',MARK='pulseSettingsTable_v1',VERSION='pulseSettingsVersion_v1';
   function target(title){if(title!==SALES&&title!==PAY)throw Error('Запись разрешена только в листы «Планы» и «Параметры ЗП».');}
@@ -71,7 +71,14 @@
       if(c.privatePayroll){
         const [meta,old]=await reader.batch([`'${c.revisionSheet}'!A1:G2`,`'${c.settingsSheet}'!A1:D2000`],epoch);
         const settings=Sheets.parseSettings(old);
-        const payroll=await reader.readPrivatePayroll();reader.valid(epoch);
+        let payroll;
+        try{payroll=await reader.readPrivatePayroll();}
+        catch(error){
+          reader.valid(epoch);
+          if(error.code==='cancelled'||error.code==='expired')throw error;
+          payroll={unavailable:true,ownName:'',plansGrid:[],motivationGrid:[],department:{}};
+        }
+        reader.valid(epoch);
         settings.payroll=payroll;settings.plansGrid=payroll.plansGrid||[];
         return {meta:Sheets.parseMeta(meta,c.dataSheet),settings};
       }
