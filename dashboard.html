@@ -2,14 +2,14 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="pulse-build" content="3134dde74e9d1d15">
+<meta name="pulse-build" content="3c8cb0ef4d572482">
 <meta name="pulse-writer" content="a30c22c58377e9e4">
 <script src="pulse-release.js?v=1e7c0e32c7402031" integrity="sha256-HnwOMsdAIDGRZTLZq421zv2Lcgj92TDv9Cc1ripDy4M="></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Пульс отдела продаж - ГК ОПОРА</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23fff'/%3E%3Cpolyline points='0,32 10,32 18,10 26,54 34,18 40,42 48,32 64,32' stroke='%23A32D2D' stroke-width='5' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap&v=3134dde74e9d1d15" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap&v=3c8cb0ef4d572482" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js?v=4.4.1"></script>
 <style>
 :root{--bg:#f5f4f0;--surface:#fff;--s2:#f0ede8;--border:rgba(0,0,0,0.08);--border2:rgba(0,0,0,0.15);--text:#1a1a18;--t2:#6b6a65;--t3:#9b9a95;--green:#3B6D11;--gbg:#EAF3DE;--amber:#854F0B;--abg:#FAEEDA;--aborder:#FAC775;--red:#A32D2D;--rbg:#FCEBEB;--blue:#185FA5;--bbg:#E6F1FB;--r:12px;--rs:8px;}
@@ -944,18 +944,10 @@ function loadSettings(){
   }catch(error){settingsSync.error=error.message;}
   applyPlanToGlobals(settings.planDefault);
 }
-function getSeniorityBonus(name,periodDays,monthDays){
-  const ds=settings.startDates[name]; if(!ds)return{bonus:0,years:0,daysToNext:null,startDate:null};
-  const start=parseDate(ds); if(!start)return{bonus:0,years:0,daysToNext:null,startDate:null};
-  const today=new Date();
-  const msPerDay=1000*60*60*24;
-  const years=Math.floor((today-start)/(365.25*msPerDay));
-  // Дата следующего повышения - ближайший день годовщины
-  const nextAnniv=new Date(start);
-  nextAnniv.setFullYear(start.getFullYear()+years+1);
-  const daysToNext=Math.ceil((nextAnniv-today)/msPerDay);
-  const bonus=years>0?Math.round(years*2000/monthDays*periodDays):0;
-  return{bonus,years,daysToNext,startDate:ds};
+function getSeniorityBonus(name,periodDays,monthDays,rules=PulsePayroll.defaults,asOf=new Date()){
+  const ds=settings.startDates[name],start=ds&&parseDate(ds);
+  if(!start)return {bonus:0,years:0,daysToNext:null,startDate:null};
+  return {...PulsePayroll.tenure(start,asOf,periodDays,monthDays,rules),startDate:ds};
 }
 const COL = {
   id:0, clientName:3, sum:5, direction:7, responsible:8, responsibleText:9,
@@ -1821,108 +1813,8 @@ function calcConversions(rows,mopName,year,month){
   return{conv1:conversionValue(p1,c1,available),conv24:conversionValue(p24,c24,available),c1,c24,p1,p24,available,month:{y:year,m:month},meet1,meet24,deal1,deal24};
 }
 
-function calcZP(deals,sumTotal,conv1,conv24,periodDays,monthDays,seniorityBonus=0,seniorityYears=0,seniorityDaysToNext=null,seniorityStartDate=null,convRaw=null,params=ZP_DEFAULT){
-  const bd=[]; // breakdown: {label,formula,amount,cls}
-  function row(label,formula,amount,cls){bd.push({label,formula,amount,cls});}
-
-  // Оклад
-  const oklad=Math.round(30000/monthDays*periodDays);
-  row('Оклад',`30 000 ÷ ${monthDays} дн. × ${periodDays} дн. отраб.`,oklad,'pg');
-  let zp=oklad;
-
-  // Надбавка за стаж (сразу после оклада)
-  if(seniorityDaysToNext!==null){
-    const nextTxt=seniorityDaysToNext>0?` · до повышения ${seniorityDaysToNext} дн.`:'';
-    const dateTxt=seniorityStartDate?` (с ${seniorityStartDate})`:'';
-    if(seniorityYears>0){
-      const yLabel=seniorityYears===1?'год':seniorityYears<5?'года':'лет';
-      row('Надбавка за стаж',`${seniorityYears} ${yLabel} × 2 000 ₽ ÷ ${monthDays} × ${periodDays} дн.${nextTxt}${dateTxt}`,seniorityBonus,'pg');
-    }else{
-      row('Надбавка за стаж',`Первый год не завершён${nextTxt}${dateTxt}`,0,'');
-    }
-    zp+=seniorityBonus;
-  }
-
-  // KPI сделки
-  const diff=deals-params.deals;
-  let kpiD;
-  const sign=n=>n>0?'+'+n:String(n);
-  if(deals===0){
-    kpiD=0;
-    row('KPI (сделки)',`${deals} сд. = 0`,0,'pr');
-  } else if(diff>=0){
-    kpiD=72000+diff*5000;
-    const extra=diff>0?` + ${diff}×5 000`:'' ;
-    row('KPI (сделки)',`${deals} сд. (${sign(diff)} к плану ${params.deals}) = 72 000${extra}`,kpiD,'pg');
-  } else {
-    kpiD=Math.max(0,72000+diff*4500);
-    row('KPI (сделки)',`${deals} сд. (${sign(diff)} к плану ${params.deals}) = 72 000 + (${diff})×4 500 = ${fmt(72000+diff*4500)}${kpiD===0?' = мин. 0':''}`,kpiD,diff<-4?'pr':'pa');
-  }
-  zp+=kpiD;
-
-  // Коэффициент пропорции дней (для конверсий - как оклад)
-  const dayK=periodDays/monthDays;
-
-  // Конверсии и чек - только если есть сделки
-  if(deals>0){
-    // Конв. #1
-    const dc1=conv1-params.conv1;
-    const src1=convRaw&&convRaw.c1>0?` [${convRaw.p1} сд / ${convRaw.c1} встр]`:'';
-    let kC1raw;
-    if(conv1<15){
-      kC1raw=0;
-      row('Конв. #1',`${conv1}%${src1} < 15% (порог) = 0`,0,'pr');
-    } else if(dc1<0){
-      kC1raw=Math.max(0,18000+dc1*1800);
-      row('Конв. #1',`${conv1}%${src1} (${sign(dc1)} к плану ${params.conv1}%) = (18 000 + (${dc1})×1 800) ÷ ${monthDays} × ${periodDays}`,Math.round(kC1raw*dayK),'pa');
-    } else {
-      kC1raw=18000+dc1*750;
-      row('Конв. #1',`${conv1}%${src1} (${sign(dc1)} к плану ${params.conv1}%) = (18 000 + ${dc1}×750) ÷ ${monthDays} × ${periodDays}`,Math.round(kC1raw*dayK),'pg');
-    }
-    const kC1=Math.round(kC1raw*dayK);
-    zp+=kC1;
-
-    // Конв. #2-4 (план 65%, порог 45%, штраф 900/ед, бонус 750/ед)
-    const dc24=conv24-params.conv24;
-    const src24=convRaw&&convRaw.c24>0?` [${convRaw.p24} сд / ${convRaw.c24} встр]`:'';
-    let kC24raw;
-    if(conv24<45){
-      kC24raw=0;
-      row('Конв. #2-4',`${conv24}%${src24} < 45% (порог) = 0`,0,'pr');
-    } else if(dc24<0){
-      kC24raw=Math.max(0,18000+dc24*900);
-      row('Конв. #2-4',`${conv24}%${src24} (${sign(dc24)} к плану ${params.conv24}%) = (18 000 + (${dc24})×900) ÷ ${monthDays} × ${periodDays}`,Math.round(kC24raw*dayK),'pa');
-    } else {
-      kC24raw=18000+dc24*750;
-      row('Конв. #2-4',`${conv24}%${src24} (${sign(dc24)} к плану ${params.conv24}%) = (18 000 + ${dc24}×750) ÷ ${monthDays} × ${periodDays}`,Math.round(kC24raw*dayK),'pg');
-    }
-    const kC24=Math.round(kC24raw*dayK);
-    zp+=kC24;
-
-    // Средний чек (план 225к, штраф 168/тыс, бонус 1000/тыс)
-    const avg=Math.round(sumTotal/deals);
-    const davg=Math.round((avg-params.avgCheck)/1000);
-    let kAvg;
-    const AVG_MIN=150000;
-    let kAvgRaw;
-    if(avg<AVG_MIN){
-      kAvgRaw=0;
-      row('Ср. чек',`${fmtK(avg)} < 150 тыс. (порог) = 0`,0,'pr');
-    } else if(davg<0){
-      kAvgRaw=12000+davg*160;
-      row('Ср. чек',`${fmtK(avg)} (${sign(davg)} тыс. к плану ${fmtK(params.avgCheck)}) = (12 000 + (${davg})×160) ÷ ${monthDays} × ${periodDays}`,Math.round(kAvgRaw*dayK),'pa');
-    } else {
-      kAvgRaw=12000+davg*1000;
-      row('Ср. чек',`${fmtK(avg)} (${sign(davg)} тыс. к плану ${fmtK(params.avgCheck)}) = (12 000 + ${davg}×1 000) ÷ ${monthDays} × ${periodDays}`,Math.round(kAvgRaw*dayK),'pg');
-    }
-    kAvg=Math.round(kAvgRaw*dayK);
-    zp+=kAvg;
-  }
-
-  zp=Math.max(0,zp);
-  // pills для таблицы (совместимость)
-  const pills=bd.map(r=>({t:`${r.label}: ${fmt(r.amount)} ₽`,cls:r.cls}));
-  return{zp,pills,bd};
+function calcZP(deals,sumTotal,conv1,conv24,periodDays,monthDays,seniorityBonus=0,seniorityYears=0,seniorityDaysToNext=null,seniorityStartDate=null,convRaw=null,params=ZP_DEFAULT,rules=PulsePayroll.defaults){
+  return PulsePayroll.calculate(deals,sumTotal,conv1,conv24,periodDays,monthDays,seniorityBonus,seniorityYears,seniorityDaysToNext,seniorityStartDate,convRaw,params,rules);
 }
 
 function getAvailableYears(){
@@ -2492,7 +2384,7 @@ function render({preserveMops=false}={}){
     // используется и в таблице, и в расчёте ЗП. Помесячная разбивка - для расшифровки.
     let conv;
     if(isSingleMonth){
-      conv=calcConversionsWindow(statsRows,name,y,m,3);
+      conv=calcConversionsWindow(statsRows,name,y,m,PulsePayroll.defaults.conversionMonths);
       conv.perMonth=conv.win.map(w=>{
         const cc=calcConversions(statsRows,name,w.y,w.m);
         return{y:w.y,m:w.m,conv1:cc.conv1,c1:cc.c1,p1:cc.p1,conv24:cc.conv24,c24:cc.c24,p24:cc.p24,
@@ -2515,7 +2407,7 @@ function render({preserveMops=false}={}){
       }
     }
     const{bonus:senBonus,years:senYears,daysToNext:senDays,startDate:senStart}=isSingleMonth?getSeniorityBonus(name,effectiveDays,mdays):{bonus:0,years:0,daysToNext:null,startDate:null};
-    const{zp,pills,bd}=(!isSingleMonth||payrollSegmented()||!d.deals||NO_ZP_MOPS.has(name)||!conv.available)?{zp:null,pills:[],bd:[]}:calcZP(d.deals,d.sum,conv.conv1,conv.conv24,effectiveDays,mdays,senBonus,senYears,senDays,senStart,conv,salaryParamsFor(monthKey(y,m)));
+    const{zp,pills,bd}=(!isSingleMonth||payrollSegmented()||d.deals<PulsePayroll.defaults.minDealsPayroll||NO_ZP_MOPS.has(name)||!conv.available)?{zp:null,pills:[],bd:[]}:calcZP(d.deals,d.sum,conv.conv1,conv.conv24,effectiveDays,mdays,senBonus,senYears,senDays,senStart,conv,salaryParamsFor(monthKey(y,m)));
     if(isSingleMonth&&zp!==null)totalZP+=zp;
     mopResults.push({name,d,conv,zp,pills,bd,rows:d.rows,calculation:isSingleMonth?{params:salaryParamsFor(monthKey(y,m)),effectiveDays,mdays,senBonus,senYears,senDays,senStart}:null});
   });
@@ -4194,6 +4086,7 @@ document.addEventListener('DOMContentLoaded',renderDirectionLabels);
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js?v=10.12.2"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js?v=10.12.2"></script>
 <script src="google-access-config.js?v=b936e638f3a5cd15" integrity="sha256-uTbmOPOlzRUIT6X1+DPn1u3mDiOueTT72RuMqJ0+Ug4="></script>
+<script src="pulse-payroll.js?v=0518d038f4098199" integrity="sha256-BRjQOPQJgZl2TuoyevFsF4ZCtCftCmwvcmCb4oOubq4="></script>
 <script src="pulse-plans.js?v=4f94113ad2647b1b" integrity="sha256-T5QROtJkextwWeu+N31TCWMgMqh2XdEKitK1Zw8PIXY="></script>
 <script src="pulse-plan-store.js?v=df0782fa54863314" integrity="sha256-3weC+lSGMxQFwbBwcSB6yKi7VkAerUm/yrVvfcQy2bw="></script>
 <script src="pulse-plans-view.js?v=539d7cb7cbeec00d" integrity="sha256-U518t8vuwA2po4Rn3+i//eyiDBAd7nF5VZ46MGDvz2M="></script>

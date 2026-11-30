@@ -22,6 +22,9 @@ function dashboard(source,date='2026-11-28T10:00:00+07:00'){
   ctx.openPulseModal=id=>{element(id).showModal();element(id).classList.add('open');};ctx.closePulseModal=id=>{element(id).close();element(id).classList.remove('open');};
 vm.createContext(ctx);const run=code=>vm.runInContext(code,ctx),json=code=>JSON.parse(run('JSON.stringify('+code+')'));
   const scripts=[...source.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(m=>m[1]);scripts.forEach(s=>new vm.Script(s));
+  if(source.includes('src="pulse-payroll.js')){
+    ctx.PulsePayroll=ctx.window.PulsePayroll=require('../pulse-payroll');
+  }
   if(/src="pulse-plans\.js(?:\?|")/.test(source)){
     for(const name of ['pulse-plans.js','pulse-plan-store.js','pulse-plans-view.js'])run(require('node:fs').readFileSync(name,'utf8'));
     ctx.PulsePlans=ctx.window.PulsePlans;
