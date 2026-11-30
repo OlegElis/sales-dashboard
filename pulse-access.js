@@ -133,6 +133,31 @@
     }catch(error){await handleError(error);}
     finally{busy=false;el('google-resume').disabled=false;showLoginState(el('login-screen').dataset.state,el('login-error').textContent||'');}
   }
+  async function privatePayroll(payload){
+    if(!config.payrollServiceUrl)return {unavailable:true,ownName:'',plansGrid:[],motivationGrid:[],department:{}};
+    const endpoint=new URL(config.payrollServiceUrl);
+    if(endpoint.protocol!=='https:'&&!isLocal(endpoint))throw Error('Некорректный адрес закрытой книги.');
+    const user=state.user,version=state.version;
+    const idToken=await user.getIdToken();
+    const response=await root.fetch(endpoint.href,{method:'POST',cache:'no-store',credentials:'omit',redirect:'error',
+      signal:AbortSignal.timeout(30000),headers:{Authorization:'Bearer '+idToken,'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    if(state.user!==user||state.version!==version)throw new PulseSheets.SheetsError('cancelled','Сессия закрыта.');
+    if(!response.ok){
+      if(response.status===401||response.status===403)throw new PulseSheets.SheetsError('denied','Нет доступа к закрытой книге.');
+      const message=await response.json().catch(()=>({}));
+      throw new PulseSheets.SheetsError('payroll',message.error||'Закрытая книга временно недоступна.');
+    }
+    const result=await response.json();
+    if(!result.version||typeof result.ownName!=='string'||!Array.isArray(result.plansGrid)||!Array.isArray(result.motivationGrid))throw Error('Неполный ответ сервиса ФОТ.');
+    return result;
+  }
+  state.savePayroll=async(edits,expected,id)=>{
+    if(!state.ready||!state.admin||!state.checkToken()||!config.payrollServiceUrl)throw Error('Для записи нужна закрытая книга и вход владельца.');
+    await root.PulseRelease.beforeWrite(root.PulsePlanStore);
+    if(expected==='initial'&&(!root.confirm('Создать датированные копии листов «Планы» и «Мотивация» справа от исходных?')||
+       !root.confirm('Сохранить изменения в закрытой книге и записать их в историю?')))throw Error('Сохранение отменено.');
+    return privatePayroll({action:'save',edits,expected,id,confirmBackup:expected==='initial'});
+  };
   state.saveConfig=async(title,base,next)=>{
     if(!state.ready||!state.admin||!state.user?.emailVerified||state.user.email?.toLowerCase()!==config.ownerEmail)throw Error('Для записи войдите как владелец таблицы.');
     if(!planStore||!root.PulseRelease)throw Error('Обновите страницу');
@@ -175,7 +200,7 @@
       await loadLocalPickerKey(root.location,config,(...args)=>root.fetch(...args));
       presence=root.PulsePresence?.connect(root,config.presenceDeploymentId,async()=>{const [rows]=await reader.batch(["'Участники Пульса'!A:B"]);return rows;},
         ()=>state.logout(false,'Владелец завершил ваш сеанс Пульса. Чтобы вернуться, войдите снова.'));
-      reader=new PulseSheets.Reader(config,{onExpired:expired});if(root.PulsePlanStore)planStore=root.PulsePlanStore.attach(reader,PulseSheets,()=>root.PulseRelease.beforeWrite(root.PulsePlanStore));firebase.initializeApp(root.PULSE_FIREBASE_CONFIG);auth=firebase.auth();
+      reader=new PulseSheets.Reader(config,{onExpired:expired});reader.readPrivatePayroll=()=>privatePayroll({action:'read'});if(root.PulsePlanStore)planStore=root.PulsePlanStore.attach(reader,PulseSheets,()=>root.PulseRelease.beforeWrite(root.PulsePlanStore));firebase.initializeApp(root.PULSE_FIREBASE_CONFIG);auth=firebase.auth();
       await auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
       canSignIn=true;showLoginState();el('login-btn').onclick=signIn;
       auth.onAuthStateChanged(async user=>{

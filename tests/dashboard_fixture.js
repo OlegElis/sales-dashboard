@@ -32,6 +32,7 @@ vm.createContext(ctx);const run=code=>vm.runInContext(code,ctx),json=code=>JSON.
     for(const name of ['pulse-plans.js','pulse-plan-store.js','pulse-plans-view.js'])run(asset(name));
     ctx.PulsePlans=ctx.window.PulsePlans;
     ctx.PulsePlanStore=ctx.window.PulsePlanStore;
+    if(source.includes('src="pulse-motivation.js'))ctx.PulseMotivation=ctx.window.PulseMotivation=require('../pulse-motivation');
     // These fixtures replace the network. Dedicated release tests exercise the actual manifest and writer check.
     ctx.window.PulseRelease={checkWriter(){},async beforeWrite(){}};
   }

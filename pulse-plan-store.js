@@ -4,7 +4,7 @@
   if(typeof module==='object'&&module.exports)module.exports=api;else root.PulsePlanStore=api;
 })(typeof window==='undefined'?globalThis:window,function(){
   'use strict';
-  const WRITER_VERSION='a30c22c58377e9e4';
+  const WRITER_VERSION='60d73c0c6f35b608';
   const SALES='Планы',PAY='Параметры ЗП',HEADER=['Месяц','Кому','Товар или показатель','Значение'];
   const OWNER='o017ev@gmail.com',MARK='pulseSettingsTable_v1',VERSION='pulseSettingsVersion_v1';
   function target(title){if(title!==SALES&&title!==PAY)throw Error('Запись разрешена только в листы «Планы» и «Параметры ЗП».');}
@@ -67,7 +67,15 @@
     }
     // Discover optional sheets by exact title, including ones prepared by the owner in Sheets.
     reader.readControls=async function(epoch){
-      const c=reader.config,sheets=await list(epoch);
+      const c=reader.config;
+      if(c.privatePayroll){
+        const [meta,old]=await reader.batch([`'${c.revisionSheet}'!A1:G2`,`'${c.settingsSheet}'!A1:D2000`],epoch);
+        const settings=Sheets.parseSettings(old);
+        const payroll=await reader.readPrivatePayroll();reader.valid(epoch);
+        settings.payroll=payroll;settings.plansGrid=payroll.plansGrid||[];
+        return {meta:Sheets.parseMeta(meta,c.dataSheet),settings};
+      }
+      const sheets=await list(epoch);
       const titles=[SALES,PAY].filter(title=>sheets.some(s=>s.properties.title===title));
       const [meta,old,...values]=await reader.batch([`'${c.revisionSheet}'!A1:G2`,`'${c.settingsSheet}'!A1:D2000`,...titles.map(range)],epoch);
       const settings=Sheets.parseSettings(old);
@@ -76,7 +84,7 @@
       return {meta:Sheets.parseMeta(meta,c.dataSheet),settings};
     };
     async function save(title,base,next,confirmFirst){
-      target(title);owner();checkRows(base);checkRows(next);
+      target(title);owner();if(reader.config.privatePayroll)throw Error('Используйте закрытую книгу ФОТ.');checkRows(base);checkRows(next);
       const epoch=reader.epoch;
       const sheets=await list(epoch,true),tab=sheets.find(x=>x.properties.title===title);
       if(tab&&(!Number.isInteger(tab.properties.sheetId)||sheets.filter(s=>s.properties.sheetId===tab.properties.sheetId).length!==1)){

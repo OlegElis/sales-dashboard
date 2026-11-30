@@ -2,14 +2,14 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="pulse-build" content="3c8cb0ef4d572482">
-<meta name="pulse-writer" content="a30c22c58377e9e4">
+<meta name="pulse-build" content="714333bae7f2b5b8">
+<meta name="pulse-writer" content="60d73c0c6f35b608">
 <script src="pulse-release.js?v=1e7c0e32c7402031" integrity="sha256-HnwOMsdAIDGRZTLZq421zv2Lcgj92TDv9Cc1ripDy4M="></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Пульс отдела продаж - ГК ОПОРА</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23fff'/%3E%3Cpolyline points='0,32 10,32 18,10 26,54 34,18 40,42 48,32 64,32' stroke='%23A32D2D' stroke-width='5' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap&v=3c8cb0ef4d572482" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap&v=714333bae7f2b5b8" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js?v=4.4.1"></script>
 <style>
 :root{--bg:#f5f4f0;--surface:#fff;--s2:#f0ede8;--border:rgba(0,0,0,0.08);--border2:rgba(0,0,0,0.15);--text:#1a1a18;--t2:#6b6a65;--t3:#9b9a95;--green:#3B6D11;--gbg:#EAF3DE;--amber:#854F0B;--abg:#FAEEDA;--aborder:#FAC775;--red:#A32D2D;--rbg:#FCEBEB;--blue:#185FA5;--bbg:#E6F1FB;--r:12px;--rs:8px;}
@@ -807,6 +807,20 @@ const ZP_DEFAULT=Object.freeze({deals:16,avgCheck:225000,conv1:25,conv24:65});
 let salesMonths=Object.create(null),salesGrid=[],salaryGrid=[],salaryEditorBase=[];
 const SALARY_LABELS={deals:'Сделки, шт.',avgCheck:'Средний чек, ₽',conv1:'Конверсия OFBFL, %',conv24:'Конверсия AG/R/OP, %'};
 let ZP_PARAMS=Object.create(null);
+let motivationMonths=Object.create(null),payrollView=null;
+function motivationFor(key){
+  return motivationMonths[key]||PulseMotivation.month(key<PulseMotivation.firstSalesMonth?salaryParamsFor(key):null);
+}
+function canSeeSalary(name){
+  const access=window.PulseAccess;
+  if(!access)return true;
+  if(payrollView?.unavailable)return false;
+  return !!access.ready&&(access.admin||!!name&&name===payrollView?.ownName);
+}
+function receivePayView(value){
+  payrollView=value||null;
+  motivationMonths=value?PulseMotivation.decode(value.motivationGrid||[]):Object.create(null);
+}
 function monthKey(y,m){return String(y)+'-'+String(m).padStart(2,'0');}
 function relativeMonth(key,offset){
   const [y,m]=key.split('-').map(Number),date=new Date(y,m-1+offset,1);
@@ -873,6 +887,7 @@ function updateSettingsStatus(){
 }
 function receiveSharedSettings(value){
   const data=value||{};
+  receivePayView(data.payroll);
   const legacy={planDefault:{...PLAN_DEFAULT,...data.planDefault},planMonths:data.planMonths||{},
     startDates:{...START_DATES_DEFAULT,...data.startDates},productPlans:productPlansForFirebase(data.productPlans||{},true)};
   const plans=data.plansGrid||[],salary=data.salaryGrid||[];
@@ -908,6 +923,7 @@ function salesPeriodPlans(){
   return {total,amount,avgCheck:total?amount/total:null,deals:null,conv1:conv('conv1'),conv24:conv('conv24'),collection:months.every(p=>p.collection!=null)?months.reduce((s,p)=>s+p.collection,0):null};
 }
 function managerSalesPlan(name){
+  if(!canSeeSalary(name))return null;
   if(!singlePeriodMonth())return null;
   const m=[...activeMonths][0],key=monthKey(activeYear,m),entry=salesMonths[key],product=selectedProductPlan();
   if(!entry||entry.archive&&!entry.members[name]?.allocated){
@@ -3371,7 +3387,7 @@ function rememberProtectedMarkup(){
 function clearProtectedView(){
   if(typeof clearPlansProtectedView==='function')clearPlansProtectedView();
   allRows=[];allMops=[];periodMops=[];selectedMops.clear();activeMop=null;pulseSnapshot=null;staffPhotos={};
-  salaryManagers=[];activeSalary=null;ZP_PARAMS=Object.create(null);salesMonths=Object.create(null);salesGrid=[];salaryGrid=[];salaryEditorBase=[];document.getElementById("salary-settings").hidden=true;
+  salaryManagers=[];activeSalary=null;receivePayView(null);ZP_PARAMS=Object.create(null);salesMonths=Object.create(null);salesGrid=[];salaryGrid=[];salaryEditorBase=[];document.getElementById("salary-settings").hidden=true;
   scoreboardState=null;dealsAdjusted=null;dealsForecast=null;
   pulseTechnicalNames.clear();Object.keys(colorMap).forEach(key=>delete colorMap[key]);colorIdx=0;
   Object.values(segmentFilters).forEach(values=>values.clear());
@@ -4085,14 +4101,15 @@ document.addEventListener('DOMContentLoaded',renderDirectionLabels);
 <script src="firebase-config.js?v=34c57b00bb248656" integrity="sha256-NMV7ALskhlaN3yFRb33B5tJGxwiW7rVA7/cRH4D20ms="></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js?v=10.12.2"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js?v=10.12.2"></script>
-<script src="google-access-config.js?v=b936e638f3a5cd15" integrity="sha256-uTbmOPOlzRUIT6X1+DPn1u3mDiOueTT72RuMqJ0+Ug4="></script>
+<script src="google-access-config.js?v=f9d24da2ac067713" integrity="sha256-+dJNoqwGdxMSBeEgcCHVVMGe7R6sGroI/WQ7wXVRjgI="></script>
 <script src="pulse-payroll.js?v=0518d038f4098199" integrity="sha256-BRjQOPQJgZl2TuoyevFsF4ZCtCftCmwvcmCb4oOubq4="></script>
 <script src="pulse-plans.js?v=4f94113ad2647b1b" integrity="sha256-T5QROtJkextwWeu+N31TCWMgMqh2XdEKitK1Zw8PIXY="></script>
-<script src="pulse-plan-store.js?v=df0782fa54863314" integrity="sha256-3weC+lSGMxQFwbBwcSB6yKi7VkAerUm/yrVvfcQy2bw="></script>
+<script src="pulse-motivation.js?v=00d58e44718ee776" integrity="sha256-ANWORHGO53ZiFvYHGjZ3RdMyvAn7TWl7MsQK69NeZaY="></script>
+<script src="pulse-plan-store.js?v=c227619577b166d0" integrity="sha256-widhlXexZtDEk3fo5VG/ls/YWF2U0uQliyavlE++duQ="></script>
 <script src="pulse-plans-view.js?v=539d7cb7cbeec00d" integrity="sha256-U518t8vuwA2po4Rn3+i//eyiDBAd7nF5VZ46MGDvz2M="></script>
 <script src="pulse-sheets.js?v=f13daf9dd0fa1c5d" integrity="sha256-8T2vndD6HF2HMwBet8fu4kRd36LZMtKPddvDieBVlK8="></script>
 <script src="pulse-presence.js?v=2dcd0a594076d6e7" integrity="sha256-Lc0KWUB21ue666wV0hrWZrdanlVA110Y5snGp1OUL3M="></script>
-<script src="pulse-access.js?v=da878bc32b0ad2fc" integrity="sha256-2oeLwysK0vwJYv1nol8dfblbFqwFf5PFj01qxqv9Gu4="></script>
+<script src="pulse-access.js?v=351c2a3408d74c4b" integrity="sha256-NRwqNAjXTEsPcjc1gI3pyzz5HvJBoEtSk6z/4UMsvng="></script>
 
 </body>
 </html>
