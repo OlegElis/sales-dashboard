@@ -60,7 +60,7 @@ function repository(request,config){
     for(const [title,header,previous,updated] of [[SALES,D.header,Plans.encode(before.sales),Plans.encode(next.sales)],[PAY,mHeader,M.encode(before.motivation),M.encode(next.motivation)]]){
       const raw=old.raw[title]||[],t=find(title)||newTab(title,Math.max(previous.length,updated.length)+2);
       let persisted=raw.slice(1);
-      if(!raw.length){ensure(t,previous.length+1);write(t.sheetId,0,0,[header,...previous]);persisted=previous;}
+      if(!persisted.some(r=>r[3]!==''&&r[3]!=null)&&!old.managed){ensure(t,previous.length+1);write(t.sheetId,0,0,[header,...previous]);persisted=previous;}
       if(!old.managed){
         const copy=title+'_до_'+date;
         if(find(copy))throw Error('Резервная копия уже существует. Проверьте состояние первой записи.');

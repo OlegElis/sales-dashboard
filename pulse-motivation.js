@@ -47,6 +47,10 @@
     if(!included)return null;
     if(m.historicalGoals)return {...m.historicalGoals};
     const own=Plans.personal(sales,name);
+    if(!own&&sales.mode==='department'&&sales.archive){
+      const {avgCheck,conv1,conv24}=sales.archive.plan;
+      return {deals:effective(m,name).fallbackDeals,avgCheck,conv1,conv24};
+    }
     const p=own||(sales.mode==='department'?department?.plan||sales.department:null);
     if(!p)return null;
     const totals=Plans.sum(p);

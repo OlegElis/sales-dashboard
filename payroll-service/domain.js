@@ -50,15 +50,16 @@ function actual(key,sales,m,n,included,dept,facts,startDates,now){
   const [day,month,year]=String(startDates[n]||'').split('.').map(Number);
   const days=year===y&&month===mo?Math.max(0,endDay-day+1):endDay;
   const tenure=year?Pay.tenure(new Date(year,month-1,day),now,days,totalDays,rules):{bonus:0,years:0,daysToNext:null};
-  const conv=(p,c)=>c?Math.round(100*p/c):null;
+  const conv=(p,c)=>c?Math.round(p/c*100):null;
   return Pay.calculate(fact.deals,fact.sum,conv(counts.p1,counts.c1),conv(counts.p24,counts.c24),
     days,totalDays,tenure.bonus,tenure.years,tenure.daysToNext,startDates[n],counts,goals,rules).zp;
 }
 function readModels(tables,shared){
   const active=tables.managed;
-  const salesRows=active||tables.sales?.length?Store.records(tables.sales):Store.records(shared.sales);
+  const privateSales=Store.records(tables.sales),privatePay=Store.records(tables.motivation);
+  const salesRows=active||privateSales.length?privateSales:Store.records(shared.sales);
   const sales={...Plans.migrate(shared.settings),...Plans.decode(salesRows)};
-  const motivation=active||tables.motivation?.length?M.decode(Store.records(tables.motivation)):migrate(shared.salary);
+  const motivation=active||privatePay.length?M.decode(privatePay):migrate(shared.salary);
   return {sales,motivation};
 }
 function project(models,shared,actor,version,now=new Date()){
@@ -87,7 +88,8 @@ function applyEdits(models,edits){
     if(!Plans.period.test(key)||!value?.sales||!value.motivation)throw Error('Месяц, план и мотивация обязательны.');
     Plans.validate(value.sales); M.validate(value.motivation);
     const previous=models.motivation[key]?.historicalGoals||null;
-    if(JSON.stringify(previous)!==JSON.stringify(value.motivation.historicalGoals||null))throw Error('Исторические цели ЗП берутся из листа «Параметры ЗП».');
+    const proposed=value.motivation.historicalGoals||null;
+    if(Boolean(previous)!==Boolean(proposed)||previous&&Object.keys(previous).some(k=>previous[k]!==proposed[k]))throw Error('Исторические цели ЗП берутся из листа «Параметры ЗП».');
     next.sales[key]=Plans.decode(Plans.encode({[key]:value.sales}))[key];
     next.motivation[key]=M.decode(M.encode({[key]:value.motivation}))[key];
   }
