@@ -23,7 +23,7 @@ function loginFixture({search='',hostname='olegelis.github.io',reduced=false,loc
     fetch:async()=>({ok:localConfigAvailable,json:async()=>({pickerApiKey:'AIza'+'x'.repeat(35)})}),
     localStorage:{removeItem(){}},settingsSync:{},receiveSharedSettings(){},productPlansForFirebase:x=>x,updateSettingsStatus(){},rememberProtectedMarkup(){},loadSettings(){},init:async()=>{inits++;},clearProtectedView:()=>{clears++;},matchMedia:()=>({matches:reduced}),addEventListener:(n,fn)=>events[n]=fn,
     clearInterval(){},setTimeout(fn,ms){const t={fn,ms};timers.push(t);return t;},clearTimeout(t){if(t)t.cancelled=true;},console};
-  if(presence)ctx.PulsePresence={connect:()=>presence};
+  if(presence)ctx.PulsePresence={connect:typeof presence==='function'?presence:()=>presence};
   ctx.window=ctx;vm.createContext(ctx);vm.runInContext(fs.readFileSync('pulse-access.js','utf8'),ctx);
   const flush=async()=>{for(let i=0;i<15;i++)await Promise.resolve();};
   return {ctx,el,reads,timers,events,flush,user,emit:u=>callback(u),account:u=>{account=u;},popup:fn=>{popup=fn;},error:e=>{accessError=e;},reader:()=>reader,stats:()=>({popupCalls,inits,clears,cacheClears})};

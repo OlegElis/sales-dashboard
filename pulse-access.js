@@ -13,7 +13,7 @@
     config.pickerApiKey=key;
   }
   if(typeof module==='object'&&module.exports){module.exports={mode,loadLocalPickerKey};return;}
-  let planStore=null,presence=null;
+  let planStore=null,presence=null,logoutNotice='';
   const state=root.PulseAccess={mode:mode(root.location),ready:false,admin:false,user:null,version:0};
   let auth,reader,canSignIn=false,busy=false,leaveTimer,tokenTimer,feed=null,settingsSignature='',pickerInstance=null,pickerReject=null;
   const el=id=>document.getElementById(id),text=(id,value)=>{const node=el(id);if(node)node.textContent=value;};
@@ -25,6 +25,7 @@
     el('login-state').hidden=!message;text('login-error',message);
     el('login-switch').hidden=!state.user||view!=='denied';el('login-advice').hidden=view!=='denied';
   }
+  function showSignedOut(){showLoginState(logoutNotice?'warning':'idle',logoutNotice);}
   function notice(message='',resume=false){el('google-session-banner').hidden=!message;text('google-session-message',message);el('google-resume').hidden=!resume;el('google-resume').disabled=busy;}
   function expired(){presence?.stop();if(state.ready)notice('Сессия Google истекла ·',true);}
   function lock(message='',view=message?'warning':'idle'){
@@ -108,7 +109,7 @@
     });
   }
   async function signIn(){
-    if(busy)return;busy=true;showLoginState('pending');el('google-resume').disabled=true;
+    if(busy)return;busy=true;logoutNotice='';showLoginState('pending');el('google-resume').disabled=true;
     const wasReady=state.ready,startVersion=state.version;
     try{
       const provider=new firebase.auth.GoogleAuthProvider();provider.addScope(PulseSheets.SCOPE);
@@ -152,11 +153,12 @@
     catch(error){await handleError(error);if(['expired','denied','scope','cancelled'].includes(error.code))return false;throw error;}
   };
   const channel=root.BroadcastChannel?new BroadcastChannel('pulse-sheets-session'):null;
-  state.logout=async(broadcast=true)=>{
+  state.logout=async(broadcast=true,reason='')=>{
+    logoutNotice=reason;
     if(broadcast)channel?.postMessage({type:'logout'});
     await clearData();state.user=null;
     if(state.mode==='preview'){showLoginState();return;}
-    try{await auth?.signOut();showLoginState();}catch{showLoginState('warning','Отчёт закрыт. Для завершения выхода закройте вкладку.');}
+    try{await auth?.signOut();showSignedOut();}catch{showLoginState('warning','Отчёт закрыт. Для завершения выхода закройте вкладку.');}
   };
   if(channel)channel.onmessage=event=>{if(event.data?.type==='logout')state.logout(false);};
   async function boot(){
@@ -171,19 +173,20 @@
     try{
       if(!root.firebase?.auth||!root.PULSE_FIREBASE_CONFIG||!root.PulseSheets||!config)throw Error('Configuration missing');
       await loadLocalPickerKey(root.location,config,(...args)=>root.fetch(...args));
-      presence=root.PulsePresence?.connect(root,config.presenceDeploymentId,async()=>{const [rows]=await reader.batch(["'Участники Пульса'!A:B"]);return rows;});
+      presence=root.PulsePresence?.connect(root,config.presenceDeploymentId,async()=>{const [rows]=await reader.batch(["'Участники Пульса'!A:B"]);return rows;},
+        ()=>state.logout(false,'Владелец завершил ваш сеанс Пульса. Чтобы вернуться, войдите снова.'));
       reader=new PulseSheets.Reader(config,{onExpired:expired});if(root.PulsePlanStore)planStore=root.PulsePlanStore.attach(reader,PulseSheets,()=>root.PulseRelease.beforeWrite(root.PulsePlanStore));firebase.initializeApp(root.PULSE_FIREBASE_CONFIG);auth=firebase.auth();
       await auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
       canSignIn=true;showLoginState();el('login-btn').onclick=signIn;
       auth.onAuthStateChanged(async user=>{
-        if(!user){if(state.user||state.ready)await clearData();state.user=null;if(!busy)showLoginState();return;}
+        if(!user){if(state.user||state.ready)await clearData();state.user=null;if(!busy)showSignedOut();return;}
         if(state.user&&state.user.uid!==user.uid){await clearData();channel?.postMessage({type:'logout'});}
         state.user=user;
         if(!busy&&!state.ready)showLoginState('idle');
       });
       document.addEventListener('visibilitychange',()=>{if(!document.hidden&&state.ready)state.checkToken();});
       root.addEventListener('focus',()=>{if(state.ready)state.checkToken();});
-      root.addEventListener('pagehide',()=>presence?.stop());
+      root.addEventListener('pagehide',event=>{if(event.persisted&&presence?.pause)presence.pause();else presence?.stop();});
       root.addEventListener('pageshow',event=>{if(event.persisted&&state.ready&&reader.checkToken())presence?.start(reader.token,state.user);});
     }catch(error){lock(error?.code==='local-config'?error.message:'Вход пока недоступен. Проверьте настройку Google и Firebase.');}
   }
