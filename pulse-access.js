@@ -35,7 +35,7 @@
     notice();document.body.classList.add('auth-locked');
     document.querySelectorAll('body > :not(#login-screen):not(script)').forEach(node=>{node.inert=true;});
     el('login-screen').style.display='flex';el('login-screen').classList.remove('login-leaving');
-    el('settings-button').hidden=true;el('plans-button').hidden=true;text('auth-account','');showLoginState(view,message);
+    el('settings-button').hidden=true;el('plans-button').hidden=true;el('auth-logout').title='Выход';el('auth-avatar').replaceChildren();text('auth-account','');showLoginState(view,message);
     settingsSync.ready=false;settingsSync.connected=false;
     if(typeof clearProtectedView==='function')clearProtectedView();
   }
@@ -71,12 +71,14 @@
     acceptSettings(value.settings);
     const first=!state.ready;feed=value;state.revision=value.revision;state.ready=true;state.admin=state.user.emailVerified&&state.user.email?.toLowerCase()===config.ownerEmail;
     if(first)state.version++;
-    text('auth-account',state.user.email);el('settings-button').hidden=false;el('plans-button').hidden=!state.admin;
-    el('auth-logout').title='Выйти: '+state.user.email;notice();
+    text('auth-account',state.user.email);el('settings-button').hidden=!state.admin;el('plans-button').hidden=false;
+    el('auth-logout').title=state.user.email;
+    if(first)root.renderHeaderAvatar?.(el('auth-avatar'),state.user.displayName||state.user.email.split('@')[0]);
+    notice();
     document.body.classList.remove('auth-locked');document.querySelectorAll('body > :not(#login-screen):not(script)').forEach(node=>{node.inert=false;});
     el('settings-panel').inert=!el('settings-panel').classList.contains('open');
     await init(!first);if(!state.ready)return;
-    if(presence&&reader.checkToken())presence.start(reader.token);
+    if(presence&&reader.checkToken())presence.start(reader.token,state.user);
     const version=state.version,screen=el('login-screen');screen.classList.add('login-leaving');
     const finish=()=>{if(state.ready&&version===state.version){screen.style.display='none';screen.classList.remove('login-leaving');}};
     if(root.matchMedia?.('(prefers-reduced-motion: reduce)').matches)finish();else leaveTimer=setTimeout(finish,300);
@@ -169,7 +171,7 @@
     try{
       if(!root.firebase?.auth||!root.PULSE_FIREBASE_CONFIG||!root.PulseSheets||!config)throw Error('Configuration missing');
       await loadLocalPickerKey(root.location,config,(...args)=>root.fetch(...args));
-      presence=root.PulsePresence?.connect(root,config.presenceDeploymentId);
+      presence=root.PulsePresence?.connect(root,config.presenceDeploymentId,async()=>{const [rows]=await reader.batch(["'Участники Пульса'!A:B"]);return rows;});
       reader=new PulseSheets.Reader(config,{onExpired:expired});if(root.PulsePlanStore)planStore=root.PulsePlanStore.attach(reader,PulseSheets,()=>root.PulseRelease.beforeWrite(root.PulsePlanStore));firebase.initializeApp(root.PULSE_FIREBASE_CONFIG);auth=firebase.auth();
       await auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
       canSignIn=true;showLoginState();el('login-btn').onclick=signIn;
@@ -182,7 +184,7 @@
       document.addEventListener('visibilitychange',()=>{if(!document.hidden&&state.ready)state.checkToken();});
       root.addEventListener('focus',()=>{if(state.ready)state.checkToken();});
       root.addEventListener('pagehide',()=>presence?.stop());
-      root.addEventListener('pageshow',event=>{if(event.persisted&&state.ready&&reader.checkToken())presence?.start(reader.token);});
+      root.addEventListener('pageshow',event=>{if(event.persisted&&state.ready&&reader.checkToken())presence?.start(reader.token,state.user);});
     }catch(error){lock(error?.code==='local-config'?error.message:'Вход пока недоступен. Проверьте настройку Google и Firebase.');}
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();

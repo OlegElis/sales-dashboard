@@ -49,23 +49,25 @@ allowed.delete(users[2]);assert.ok(!call(users[2],'ping',reader).names);
 time+=91000;assert.deepEqual(call(users[0],'ping',crypto.randomUUID()).names,['Примеров И.И.']);
 allowed.add(users[2]);
 
-function browser(account) {
+function browser(account, readRoster=async()=>roster, fullNames=false) {
   const nodes=new Map(),events={},timers=new Map(),requests=[];
   let number=0, delayed=null;
-  const element=()=>({dataset:{},textContent:'',children:[],addEventListener(){},replaceChildren(...els){this.children=els;}});
+  const element=()=>({dataset:{},attrs:{},events:{},textContent:'',children:[],addEventListener(n,f){this.events[n]=f;},
+    setAttribute(k,v){this.attrs[k]=v;},querySelector(){return this.summary||(this.summary=element());},focus(){this.focused=true;},replaceChildren(...els){this.children=els;}});
   const win={ document:{getElementById(id){if(!nodes.has(id))nodes.set(id,element());return nodes.get(id);},createElement:element,addEventListener:(n,f)=>events[n]=f},
-    addEventListener:(n,f)=>events[n]=f,AbortController,crypto,
+    addEventListener:(n,f)=>events[n]=f,renderHeaderAvatar(node,name){node.textContent=name;},AbortController,crypto,
     setTimeout:()=>++number,clearTimeout(){},setInterval(fn){timers.set(++number,fn);return number;},clearInterval:n=>timers.delete(n),
     async fetch(url,opt){
       assert.equal(url,'https://script.googleapis.com/v1/scripts/test-deployment-123456789:run');
       assert.equal(opt.credentials,'omit');assert.equal(opt.redirect,'error');
       const req=JSON.parse(opt.body);assert.equal(req.function,'pulsePresence');assert.equal(req.parameters.length,2);
       requests.push(req.parameters[0]);const result=call(account,...req.parameters);
+      if(!fullNames){delete result.fullNames;delete result.self;}
       if(delayed&&req.parameters[0]==='ping')await delayed;
       return {ok:true,json:async()=>({done:true,response:{result}})};
     }
   };
-  const api=connect(win,'test-deployment-123456789');
+  const api=connect(win,'test-deployment-123456789',readRoster);
   return {api,win,nodes,events,requests,timers,delay(p){delayed=p;},list:()=>nodes.get('presence-list').children.map(el=>el.textContent)};
 }
 const settled=()=>new Promise(r=>setImmediate(r));
@@ -73,8 +75,14 @@ const settled=()=>new Promise(r=>setImmediate(r));
   assert.equal(connect({},''),null);assert.equal(connect({},'https://elsewhere.example'),null);
   cached.clear();
   const o=browser(users[0]),r=browser(users[2]),s=browser(users[3]);
-  o.api.start('test token');await settled();r.api.start('test token');await settled();
-  assert.deepEqual(r.list(),['Примеров И.И.','Тестова А.П.']);
+  o.api.start('test token',{email:users[0]});await settled();r.api.start('test token',{email:users[2]});await settled();
+  assert.deepEqual(r.list(),['Примеров Иван Игоревич','Тестова Анна Павловна']);
+  assert.equal(r.nodes.get('auth-avatar').textContent,'Тестова Анна Павловна');
+  assert.equal(r.nodes.get('presence-label').textContent,'2 на сайте');
+  const menu=r.nodes.get('presence-menu');
+  menu.events.pointerenter({pointerType:'mouse'});assert.equal(menu.open,true);
+  menu.events.keydown({key:'Escape'});assert.equal(menu.open,false);
+  menu.events.pointerleave({pointerType:'mouse'});assert.equal(menu.open,false);
   await Promise.all([...o.timers.values()].map(fn=>fn()));assert.deepEqual(o.list(),r.list());
   s.api.start('test token');await settled();assert.deepEqual(s.list(),[]);
   r.events.offline();assert.deepEqual(r.list(),[]);await r.events.online();assert.equal(r.list().length,2);
@@ -84,16 +92,45 @@ const settled=()=>new Promise(r=>setImmediate(r));
   allowed.delete(users[2]);await r.events.online();assert.deepEqual(r.list(),[]);r.api.stop();s.api.stop();
   assert.equal(r.timers.size,0);assert.ok(!r.requests.includes('write'));
 
+  // Six online, four visible avatars, full hover roster. Identical initials do not choose a stranger's photo.
+  const extras=['Третий','Четвёртый','Пятый','Шестой'].map((surname,i)=>['member'+i+'@example.test',surname+' Иван Петрович']);
+  extras.forEach(([email])=>allowed.add(email));roster.push(...extras);
+  allowed.add(users[2]);cached.clear();
+  [users[0],users[2],...extras.map(x=>x[0])].forEach(email=>call(email,'ping',crypto.randomUUID()));
+  let loads=0;
+  const six=browser(users[0],async()=>{loads++;return [...roster,['ambiguous@example.test','Тестова Алла Петровна']];});
+  six.api.start('six',{email:users[0]});await settled();
+  assert.equal(six.nodes.get('presence-label').textContent,'6 на сайте');
+  assert.equal(six.nodes.get('presence-avatars').children.length,5);
+  assert.equal(six.nodes.get('presence-avatars').children[4].textContent,'+2');
+  assert.equal(six.list().length,6);assert.ok(six.list().includes('Тестова А.П.'));
+  await six.events.online();assert.equal(loads,1);six.api.stop();
+  assert.deepEqual(six.nodes.get('presence-avatars').children,[]);
+  let finish;const waiting=browser(users[0],()=>new Promise(resolve=>{finish=resolve;}));
+  waiting.api.start('late',{email:users[0]});await settled();waiting.api.stop();finish(roster);await settled();
+  assert.deepEqual(waiting.list(),[]);assert.ok(!waiting.nodes.has('auth-avatar'));
+
+  const twin='homonym@example.test';
+  roster.push([twin,'Тестова Алла Петровна']);allowed.add(twin);
+  call(twin,'ping',crypto.randomUUID());call(users[2],'ping',crypto.randomUUID());
+  let directLookups=0;
+  const full=browser(users[2],async()=>{directLookups++;return [];},true);
+  full.api.start('full',{email:users[2]});await settled();assert.equal(directLookups,0);
+  assert.ok(full.list().includes('Тестова Алла Петровна')&&full.list().includes('Тестова Анна Павловна'));
+  assert.equal(full.nodes.get('auth-avatar').textContent,'Тестова Анна Павловна');full.api.stop();
+
   for(const account of ['owner','reader']){
     const events=[];const f=loginFixture({presence:{start:()=>events.push('start'),stop:()=>events.push('stop')}});
     await f.flush();assert.deepEqual(events,[]);
     if(account==='reader')f.account(f.user(users[2],'reader'));
     await f.el('login-btn').onclick();assert.equal(f.ctx.PulseAccess.admin,account==='owner');assert.equal(events.at(-1),'start');
+    assert.equal(f.el('settings-button').hidden,account!=='owner');assert.equal(f.el('plans-button').hidden,false);
+    assert.equal(f.el('auth-logout').title,account==='owner'?'o017ev@gmail.com':users[2]);
     f.events.pagehide();assert.equal(events.at(-1),'stop');f.events.pageshow({persisted:true});assert.equal(events.at(-1),'start');
     f.reader().token='';f.events.focus();assert.equal(events.at(-1),'stop');
     await f.ctx.PulseAccess.resume();assert.equal(events.at(-1),'start');
     f.error(new SheetsError('denied','Access revoked'));await f.ctx.PulseAccess.hasUpdate();assert.equal(events.at(-1),'stop');
-    assert.equal(f.ctx.PulseAccess.ready,false);
+    assert.equal(f.ctx.PulseAccess.ready,false);assert.equal(f.el('auth-logout').title,'Выход');
   }
   console.log('Presence: owner/reader, roster and live Sheets ACL, two tabs, aliases, expiry, leave ordering, offline, logout, account protection and scoped API passed');
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -39,6 +39,7 @@ assert.match(detail.innerHTML,/План по умолчанию \(как ран�
   assert.equal(el('plans-save').hidden,true);assert.equal(el('plans-footer-actions').hidden,true);assert.equal(el('plans-modes').hidden,true);
   assert.equal(el('plans-add-person').hidden,true);assert.match(detail.innerHTML,/<input[^>]+disabled/);
   const old=el('plans-status').textContent;await button({mode:'department'});assert.equal(el('plans-status').textContent,old);
-  run('openSettings()');assert.equal(el('salary-settings').hidden,true);
+  el('settings-panel').inert=true;
+  run('openSettings()');assert.equal(el('settings-panel').inert,true,'Reader uses the separate read-only Plans button');
   console.log('Editor: owner and reader controls, allocation, mode switch, personal/template, copying, write failure retains draft and successful retry verified');
 })().catch(e=>{console.error(e);process.exitCode=1;});

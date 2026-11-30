@@ -17,18 +17,38 @@ for(const width of [762,938,1418]){
  const cells=Array.from({length:30},(_,i)=>({l:i*step,c:i*step+w/2,r:i*step+w,w}));
  const g=json('heartbeatGeometry(heartbeatModel(),'+JSON.stringify(cells)+')');
  assert.equal(g.peaks.length,28);g.peaks.forEach(([x],i)=>assert.ok(Math.abs(x-cells[i].c)<1e-7));
- assert.equal(g.peaks[24][1],8,'The maximum peak is exactly 30 px above baseline 38');
- assert.equal(g.tx,cells[27].c);assert.equal(g.planY,28);
+ assert.equal(g.peaks[24][1],14,'The maximum is 26 px above baseline 40');
+ assert.equal(g.tx,cells[27].c);assert.ok(Math.abs(g.planY-(40-26/3))<1e-9);
 }
 assert.deepEqual(json('[dayColor(0,true),dayColor(1,true),dayColor(2,true),dayColor(4,true),dayColor(6,true),dayColor(9,false)]'),['#FF5A5A','#FF5A5A','#FFB547','#A8E07A','#4FE0B0','transparent']);
 let svg=element('heartbeat-area').children[0];
-assert.equal(svg.attrs.viewBox,'0 0 1440 46');
+assert.equal(svg.attrs.viewBox,'0 0 1440 50');
 assert.equal(svg.attrs.preserveAspectRatio,'none','Printing with CSS zoom must not add SVG side margins');
-let comet=svg.children.find(e=>e.attrs.class==='pulse-comet');
+const clipped=svg.children.find(e=>e.attrs['clip-path']==='url(#pulse-active-days)');
+const comet=clipped.children.find(e=>e.attrs.class==='pulse-comet');
 assert.equal(comet.attrs.stroke,'#FF5A5A');assert.equal(comet.attrs['stroke-width'],2.6);assert.equal(comet.animation.options.duration,4000);
-assert.equal(comet.attrs['stroke-dasharray'],'120 1120');assert.equal(svg.children.find(e=>e.attrs.class==='pulse-motion-dot').children[0].attrs.dur,'4s');
+assert.equal(comet.attrs['stroke-dasharray'],'120 1120');assert.equal(clipped.children.find(e=>e.attrs.class==='pulse-motion-dot').children[0].attrs.dur,'4s');
 run("window.matchMedia=()=>({matches:true});renderHeartbeat();");
-assert.ok(!element('heartbeat-area').children[0].children.some(e=>e.attrs.class==='pulse-comet'||e.attrs.class==='pulse-motion-dot'));
+const still=element('heartbeat-area').children[0];
+assert.ok(!still.children.find(e=>e.attrs['clip-path']).children.some(e=>['pulse-comet','pulse-motion-dot'].includes(e.attrs.class)));
+assert.equal(still.children.filter(e=>e.attrs.class==='pulse-hit').length,30);
+assert.equal(still.children.filter(e=>e.attrs.class==='pulse-hit')[24].attrs['aria-label'],'25 ноября: 10 сделок');
+assert.equal(element('day-btns').children[24].attrs['aria-label'],'25 ноября: 10 сделок');
+assert.deepEqual(json('[1,2,5,11,14,21,22].map(n=>daySalesTip(25,11,n).split(" ").at(-1))'),['сделка','сделки','сделок','сделок','сделок','сделка','сделки']);
+const cell=Array.from({length:9},(_,i)=>({l:i*20,r:i*20+18,c:i*20+9,w:18}));
+for(const peak of [10,12,15,20]){
+  const values=[0,7,8,peak,0,0,0,peak,0];
+  const fake={single:true,items:values.map((value,i)=>({value,today:i===7,future:i===8})),plan:110/30,strongThreshold:220/30};
+  const g=json('heartbeatGeometry('+JSON.stringify(fake)+','+JSON.stringify(cell)+')');
+  assert.equal(g.peaks[3][1],14);assert.equal(g.peaks[7][1],14);
+  assert.deepEqual(g.labels.map(({value,record})=>[value,record]),[[8,false],[peak,true],[peak,true]]);
+  assert.deepEqual(g.pauses,[9,89,109,129]);
+  assert.deepEqual(g.runs,[{left:19,right:79},{left:139,right:159}]);
+  assert.ok(!g.pauses.some(x=>g.runs.some(r=>r.left<=x&&r.right>=x)));
+}
+run('activeMonths=new Set([12]);settings.planDefault.total=124;');
+assert.equal(run('heartbeatModel().strongThreshold'),8,'Unconfigured month uses the department default');
+run(reset+'settings.planDefault.total=100;render();');
 run('window.matchMedia=undefined;');
 run('activeDay=10;render();');assert.equal(element('board-live').hidden,true);assert.equal(element('board-deals').textContent,30);
 run('selectWholeMonth();');assert.equal(element('board-live').hidden,false);assert.equal(element('board-deals').textContent,100);
@@ -37,7 +57,7 @@ run('activeMonths=new Set([9,10]);render();');assert.equal(json('heartbeatModel(
 run('selectWholeYear();');assert.equal(json('heartbeatModel().items').length,12);assert.equal(element('board-deals').textContent,1133);
 run('activeYears=new Set([2025,2026]);render();');assert.equal(json('heartbeatModel().items').length,24);
 run(reset+'segmentFilters.managers.add("1774");render();');assert.equal(run('heartbeatModel().items.reduce((n,i)=>n+i.value,0)'),run('scoreboardState.totalDeals'));
-run(reset+'segmentFilters.products.add("ВКИ");render();');assert.equal(element('board-deals-plan').textContent,'нет плана');assert.equal(run('heartbeatModel().plan'),null);
+run(reset+'segmentFilters.products.add("ВКИ");render();');assert.equal(element('board-deals-plan').textContent,'нет плана');assert.equal(run('heartbeatModel().plan'),null);assert.equal(run('heartbeatModel().strongThreshold'),200/30);
 assert.match(html,/@media\(prefers-reduced-motion:reduce\)\{.pulse-today\{animation:none!important/);
 assert.equal((html.match(/function renderHeartbeat\(/g)||[]).length,1);assert.doesNotMatch(html,/id="heartbeat-caption"/);
 for(const cls of ['sb-row1','sb-row2','sb-primary'])assert.match(html,new RegExp('class="[^"]*'+cls));

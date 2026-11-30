@@ -41,10 +41,12 @@ function pulsePresence(action, tabId) {
     const name = roster.get(k);
     if (name && Object.values(JSON.parse(value)).some(expiry => expiry > now)) people.set(name.toLowerCase(), name);
   }
-  return { status: 'ok', names: Array.from(people.values()).sort((a,b) => a.localeCompare(b,'ru')).map(name => {
+  const fullNames = Array.from(people.values()).sort((a,b) => a.localeCompare(b,'ru'));
+  const names = fullNames.map(name => {
     const [surname, ...rest] = name.split(' ');
     return [surname, rest.map(part => part[0].toUpperCase() + '.').join('')].filter(Boolean).join(' ');
-  }) };
+  });
+  return { status: 'ok', names, fullNames, self: roster.get(key) };
 }
 
 function accountKey_(email) {

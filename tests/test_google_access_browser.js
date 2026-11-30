@@ -42,7 +42,7 @@ const authMock=`(()=>{
     return route.fulfill({contentType:'text/html',body:html});
   });
   await context.route('https://www.gstatic.com/firebasejs/**',r=>r.fulfill({contentType:'application/javascript',body:r.request().url().includes('firebase-app-')?authMock:''}));
-  await context.route(url=>url.origin===root&&url.pathname==='/google-access-config.js',async r=>r.fulfill({contentType:'application/javascript',body:fs.readFileSync('google-access-config.js','utf8').replace(/pickerApiKey:'[^']*'/,"pickerApiKey:'test-picker-key'")}));
+  await context.route(url=>url.origin===root&&url.pathname==='/google-access-config.js',async r=>r.fulfill({contentType:'application/javascript',body:fs.readFileSync('google-access-config.js','utf8').replace(/pickerApiKey:'[^']*'/,"pickerApiKey:'test-picker-key'").replace(/presenceDeploymentId:'[^']*'/,"presenceDeploymentId:''")}));
   await context.route(url=>url.origin===root&&url.pathname==='/pulse-sheets.js',r=>r.fulfill({contentType:'application/javascript',body:fs.readFileSync('pulse-sheets.js','utf8')+'\n{const Reader=PulseSheets.Reader;PulseSheets.Reader=class extends Reader{constructor(...args){super(...args);window.testReader=this;}};}'}));
   await context.route('https://sheets.googleapis.com/**',async route=>{
    const req=route.request(),url=new URL(req.url());requests.push(req.method());count++;
@@ -72,11 +72,22 @@ const authMock=`(()=>{
   await login();console.log('Browser: report loaded');assert.equal(count,11);assert.equal(maxActive,4);assert.equal(await cacheCount(),1);
   assert.deepEqual(await page.evaluate(()=>testAuth.scopes),[S.SCOPE]);assert.equal(await visible('#google-session-banner'),false);
   const first=await totals();assert.equal(first.deals,expected.deals);assert.equal(first.sum,expected.sum);
-  await page.evaluate(()=>openSettings());
-  assert.equal(await page.locator('#s-save-btn').count(),0); // No legacy write button id.
-  assert.equal(await page.locator('#salary-settings').isVisible(),false);
-  assert.equal(await page.locator('#plans-button').isVisible(),false);
-  await page.getByRole('button',{name:'Открыть планы'}).click();
+  assert.equal(await page.locator('#settings-button').isVisible(),false);
+  assert.equal(await page.locator('#plans-button').isVisible(),true);
+  for(const width of [1100,1440,1920]){
+    await page.setViewportSize({width,height:900});
+    const geometry=await page.locator('header.cockpit-header').evaluate(header=>{
+      const box=selector=>header.querySelector(selector).getBoundingClientRect();
+      const controls=box('.sb-row1'),calendar=box('#heartbeat-area');
+      return {buttonHeight:box('#auth-logout').height,right:header.getBoundingClientRect().right-box('#auth-logout').right,
+        rowHeight:controls.height,gap:box('.pulse-record').top-controls.bottom,graph:calendar.height,
+        sideBySide:box('.scoreboard-grid').right<=calendar.left};
+    });
+    assert.equal(geometry.buttonHeight,32);assert.equal(geometry.rowHeight,32);assert.equal(geometry.graph,50);
+    assert.ok(geometry.right>=0&&geometry.right<=18&&geometry.gap>=12&&geometry.sideBySide,'Both header rows fit at '+width);
+  }
+  await page.setViewportSize({width:1440,height:900});
+  await page.locator('#plans-button').click();
   assert.equal(await page.locator('#plans-dialog').isVisible(),true);
   assert.equal(await page.locator('#plans-save').isVisible(),false);
   await page.keyboard.press('Escape');
@@ -122,7 +133,7 @@ const authMock=`(()=>{
   await page.evaluate(()=>testAuth.change({uid:'other',email:'other@example.test',emailVerified:true}));
   assert.equal(await page.evaluate(()=>allRows.length),0);assert.equal(await cacheCount(),0);assert.equal(count,oldCount);
   assert.deepEqual(errors,[]);assert.ok(logs.some(s=>s.includes('cache: true')));assert.ok(requests.every(m=>m==='GET'));
-  const report={totals:first,concurrentReads:maxActive,consoleErrors:errors,scope:S.SCOPE,checks:['no pre-login data','native IndexedDB cache hit','expiry/focus no request','401 preserves report','403 clears report and cache','logout','account change','Picker grant/wrong file/cancel/close','permission refusal','read-only settings','390px banner'],screenshots:8};
+  const report={totals:first,concurrentReads:maxActive,consoleErrors:errors,scope:S.SCOPE,checks:['no pre-login data','native IndexedDB cache hit','expiry/focus no request','401 preserves report','403 clears report and cache','logout','account change','Picker grant/wrong file/cancel/close','permission refusal','reader Plans, hidden Settings','1100/1440/1920 header','390px banner'],screenshots:8};
   fs.writeFileSync('out/google-access/browser-check.json',JSON.stringify(report,null,2)+'\n');
   console.log('Browser: '+report.checks.join(', ')+'; 8 screenshots; no page errors.');
  }finally{await browser.close();}
