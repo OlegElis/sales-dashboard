@@ -16,7 +16,7 @@ const domReady=[],documentClicks=[];
 const document={getElementById:element,createElement:()=>new Element(),querySelectorAll:()=>[],querySelector:()=>new Element(),addEventListener(event,handler,capture){if(event==='DOMContentLoaded')domReady.push(handler);if(event==='click')documentClicks.push({handler,capture});},body:new Element()};
 const Chart=function(el,config){this.config=config;this.data=config.data;this.destroy=()=>{};this.update=()=>{};this.resize=()=>{};};
 const intervals=[];
-const ctx={document,window:{addEventListener(){},devicePixelRatio:1},Chart,localStorage:{getItem(){return null;},setItem(){}},setTimeout(){},setInterval(fn,ms){intervals.push({fn,ms});},requestAnimationFrame(){},console};
+const ctx={document,window:{addEventListener(){},devicePixelRatio:1},Chart,localStorage:{getItem(){return null;},setItem(){}},setTimeout(){},setInterval(fn,ms){intervals.push({fn,ms});},requestAnimationFrame(){},queueMicrotask:fn=>fn(),console};
 ctx.openPulseModal=id=>{element(id).showModal();element(id).classList.add('open');};ctx.closePulseModal=id=>{element(id).close();element(id).classList.remove('open');};
 vm.createContext(ctx);
 const scripts=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
@@ -227,10 +227,10 @@ assert.notEqual(run('myChart.data.datasets.find(d=>d.label==="С агентом"
 run('myChart.config.options.onClick(null,[{datasetIndex:3,index:0}]);');
 assert.match(element('day-modal-sub').textContent,/Сделок: 2/);
 assert.match(element('day-deals-wrap').innerHTML,/details\/101/);assert.doesNotMatch(element('day-deals-wrap').innerHTML,/details\/102/);
-run('myChartDaily.config.options.onClick(null,[{datasetIndex:3,index:2}]);');
-assert.match(element('day-modal-sub').textContent,/Сделок: 2/);
-run('activeMonths.clear();render();myChartDaily.config.options.onClick(null,[{datasetIndex:3,index:275}]);');
-assert.match(element('day-modal-sub').textContent,/Сделок: 2/);
+run('myChartDaily.config.options.onClick(null,[{datasetIndex:0,index:2}]);');
+assert.equal(run('activeDay'),3,'Chart click selects the same cutoff as the day button');
+run('myChartDaily.config.options.onClick(null,[{datasetIndex:0,index:2}]);');
+assert.equal(run('activeDay'),null);
 run('toggleAgentLine();');assert.equal(run('myChart.data.datasets.some(d=>d.label==="С агентом")'),false);
 run('toggleAgentLine();activeMonths=new Set([10]);render();');
 assert.equal(run('allRows.filter(r=>r._kind==="portfolio").length'),1,'Filters do not reclassify portfolio');
@@ -238,7 +238,7 @@ assert.equal(run('allRows.filter(r=>r._kind==="portfolio").length'),1,'Filters d
 const chartData=name=>JSON.parse(JSON.stringify(run(`${name}.data.datasets`)));
 const originalMonthly=chartData('myChart'),originalDaily=chartData('myChartDaily');
 const originalTotals=[element('m-deals').textContent,element('m-sum').textContent,element('m-fot').textContent];
-for(const [chart,legend] of [['myChart','dyn-legend'],['myChartDaily','daily-legend']]){
+for(const [chart,legend] of [['myChart','dyn-legend']]){
  for(const line of chartData(chart).filter(d=>d.type==='line')){
   const label=JSON.stringify(line.label),dataBefore=chartData(chart);
   assert.ok(element(legend).innerHTML.includes(run(`htmlText(JSON.stringify(${label}))`)),'Legend controls '+line.label);
@@ -249,13 +249,13 @@ for(const [chart,legend] of [['myChart','dyn-legend'],['myChartDaily','daily-leg
   assert.deepEqual(chartData(chart),dataBefore,'Restore '+line.label);
  }
 }
-run('toggleChartLine("Ср. чек");toggleChartLine("План");activeMonths.clear();render();');
+run('toggleChartLine("Ср. чек");toggleDailyLayer("plan");activeMonths.clear();render();');
 assert.ok(!chartData('myChart').some(d=>d.label==='Ср. чек'));
-assert.ok(!chartData('myChartDaily').some(d=>d.label==='План'),'Year view retains daily visibility');
+assert.ok(!chartData('myChartDaily').some(d=>d.layer==='plan'),'Year view retains daily visibility');
 assert.deepEqual(Object.keys(run('myChart.config.options.scales')),['y','x'],'One scale per mode');
 run('segmentFilters.products.add("ВКИ");applySegmentFilters();');
-assert.ok(!chartData('myChartDaily').some(d=>d.label==='План'),'Filters retain line visibility');
-run('resetSegmentFilters();activeMonths=new Set([10]);toggleChartLine("Ср. чек");toggleChartLine("План");render();');
+assert.ok(!chartData('myChartDaily').some(d=>d.layer==='plan'),'Filters retain line visibility');
+run('resetSegmentFilters();activeMonths=new Set([10]);toggleChartLine("Ср. чек");toggleDailyLayer("plan");render();');
 assert.deepEqual(chartData('myChart'),originalMonthly);
 assert.deepEqual(chartData('myChartDaily'),originalDaily);
 assert.deepEqual([element('m-deals').textContent,element('m-sum').textContent,element('m-fot').textContent],originalTotals);
@@ -268,17 +268,20 @@ assert.equal(chartData('myChart').length,0,'Mode switches preserve hidden conver
 for(const line of conversionLines)run(`toggleChartLine(${JSON.stringify(line.label)});`);
 assert.deepEqual(chartData('myChart'),conversionLines);
 run('setChartMode("volume");');
-for(const line of originalDaily.filter(d=>d.type==='line'))run(`toggleChartLine(${JSON.stringify(line.label)});`);
+for(const line of originalDaily.filter(d=>d.type==='line'))run(`toggleDailyLayer(${JSON.stringify(line.layer)});`);
 assert.ok(chartData('myChartDaily').every(d=>d.type==='bar'),'All daily lines can be hidden, bars remain');
 assert.equal(run('myChartDaily.config.options.scales.y2.display'),false,'Empty cumulative scale hides');
-run('activeMonths.clear();render();');
-assert.ok(chartData('myChartDaily').every(d=>d.type==='bar'),'All yearly daily lines stay hidden');
-for(const line of originalDaily.filter(d=>d.type==='line'))run(`toggleChartLine(${JSON.stringify(line.label)});`);
+run('setDailyGrain("year");');
+assert.ok(chartData('myChartDaily').every(d=>d.type==='bar'),'Annual view shows grouped bars by default');
+run('setDailyGrain("day");');
+for(const line of originalDaily.filter(d=>d.type==='line'))run(`toggleDailyLayer(${JSON.stringify(line.layer)});`);
 run('activeMonths=new Set([10]);render();');
 assert.deepEqual(chartData('myChartDaily'),originalDaily);
 console.log('Chart lines: all legend toggles, reversible datasets, period/filter/mode persistence, hidden axes and unchanged totals passed');
 assert.equal(run('myChart.data.datasets.find(d=>d.label==="С агентом").borderColor'),'#00838f');
+assert.ok(!run('dailyEnabled.has("agent")'));run('toggleDailyLayer("agent");');
 assert.equal(run('myChartDaily.data.datasets.find(d=>d.label==="С агентом").borderColor'),'#00838f');
+run('toggleDailyLayer("agent");');
 assert.notEqual(run('AGENT_LINE_COLOR'),'#7c3aed');
 // Acquisition costs use the same whole-direction numerators and denominators as the big Pulse.
 const costsInput=ctx.input;
@@ -435,7 +438,7 @@ run('settings.productPlans={"2026-10":{"ВКИ":5}};render();');
 assert.equal(element('m-deals-sub').textContent,'из 5');
 assert.equal(element('pp-deals').textContent,'40%');
 assert.equal(run('PLAN_TOTAL'),100,'Product target does not replace payroll/general settings');
-assert.equal(run('myChartDaily.data.datasets.find(d=>d.label==="План").data.at(-1)'),5);
+assert.equal(run('myChartDaily.data.datasets.find(d=>d.layer==="plan").data.at(-1)'),5);
 ctx.planKeyCase={'2026-10':{'Юр. услуги / ВКИ [тест] #1':8}};
 assert.deepEqual(JSON.parse(run('JSON.stringify(productPlansForFirebase(productPlansForFirebase(planKeyCase),true))')),ctx.planKeyCase,'Legacy product names survive import');
 assert.doesNotMatch(html,/id="product-plan-editor"|id="settings-save"/,'Former settings editor removed');
@@ -443,12 +446,12 @@ run('settings.productPlans["2026-10"]["ВКИ"]=0;render();');assert.equal(eleme
 assert.equal(run('productTarget("ВКИ",["2026-10","2026-11"]).target'),null,'Missing month is not zero');
 run('segmentFilters.products.clear();activeMonths=new Set([10,11]);render();');
 const barSum=chart=>chart.data.datasets.filter(d=>d.type==='bar').reduce((n,d)=>n+d.data.reduce((a,b)=>a+(b||0),0),0);
-assert.equal(barSum(run('myChartDaily')),4);
-run('setDailyGrain("month");');assert.equal(run('myChartDaily.data.labels.length'),2);assert.equal(barSum(run('myChartDaily')),4);
-run('setDailyGrain("year");');assert.equal(run('myChartDaily.data.labels.length'),1);assert.equal(barSum(run('myChartDaily')),4);
+assert.equal(barSum(run('myChartDaily')),run('Object.values(monthSalesSeries(2026,11).dailyDeals).reduce((a,b)=>a+b,0)'));
+run('setDailyGrain("month");');assert.equal(run('myChartDaily.data.labels.length'),12);assert.equal(barSum(run('myChartDaily')),4);
+run('setDailyGrain("year");');assert.equal(run('myChartDaily.data.labels.length'),expectedYears.length);assert.equal(barSum(run('myChartDaily')),4);
 run('toggleChartLine("БФЛ");setDailyGrain("month");setDynGrain("year");');
 assert.equal(run('chartLineVisible("БФЛ")'),false,'Service selection survives both scale switches');
-assert.equal(run('myChartDaily.data.datasets.some(d=>d.label==="БФЛ")'),false);
+assert.equal(run('myChartDaily.data.datasets.some(d=>d.label==="БФЛ")'),true,'History legend and daily layers are independent');
 run('hiddenChartLines.clear();setChartMode("volume");setDynGrain("year");');
 assert.deepEqual(Array.from(run('myChart.data.labels')),['2026']);assert.equal(barSum(run('myChart')),4);
 run('setChartMode("average");');assert.equal(run('myChart.data.datasets.find(d=>d.label==="Ср. чек").data[0]'),168,'Annual check is total amount / all contracts');
@@ -540,12 +543,12 @@ for(const id of ['selected-filter-chips','segment-note']){assert.ok(header.inclu
 ctx.multiInput=withMeta([row('deal',801,{date:'2021-02-03',amount:100}),row('deal',802,{date:'2024-02-29',amount:200}),row('deal',803,{date:'2026-02-03',amount:300}),row('meeting',901,{date:'2026-02-03'})]);
 run('allRows=adaptPulseRows(multiInput);selectPeriodYears([2021,2024]);');
 assert.deepEqual(Array.from(run('periodYears()')),[2021,2024]);assert.equal(element('m-deals').textContent,2);
-assert.equal(run('dailyGrain'),'month');assert.equal(run('myChartDaily.data.labels.length'),24);
-assert.equal(run('myChartDaily.data.datasets.filter(d=>d.type==="bar").flatMap(d=>d.data).reduce((a,b)=>a+(b||0),0)'),2);
+assert.equal(run('dailyGrain'),'month');assert.equal(run('myChartDaily.data.labels.length'),12);
+assert.equal(run('myChartDaily.data.datasets.filter(d=>d.type==="bar").flatMap(d=>d.data).reduce((a,b)=>a+(b||0),0)'),1,'Rolling window ends in the latest selected year');
 assert.equal(run('periodMonths().length'),24);assert.equal(element('m-fot').textContent,'-');assert.equal(element('m-conv1').textContent,'-');
 run('selectAllYears();');assert.equal(element('m-deals').textContent,3);assert.equal(element('year-label').textContent,'Все годы');
 run('selectPeriodYears([2021,2024]);activeMonths=new Set([2]);render();');
-assert.equal(run('singlePeriodMonth()'),false);assert.equal(element('m-deals').textContent,2);assert.equal(run('myChartDaily.data.labels.length'),2);
+assert.equal(run('singlePeriodMonth()'),false);assert.equal(element('m-deals').textContent,2);assert.equal(run('myChartDaily.data.labels.length'),12);
 run('togglePeriodYear(2021);');assert.deepEqual(Array.from(run('periodYears()')),[2024]);assert.equal(element('m-deals').textContent,1);
 run('togglePeriodYear(2024);');assert.deepEqual(Array.from(run('periodYears()')),[2024],'The last selected year stays selected');
 run('activeYears.clear();dailyGrain="day";activeYear=2026;activeMonths=new Set([10]);allRows=adaptPulseRows(paymentInput);');

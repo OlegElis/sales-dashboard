@@ -2,14 +2,14 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="pulse-build" content="9bd47a3736130c3c">
+<meta name="pulse-build" content="8a35ad2bb4259d73">
 <meta name="pulse-writer" content="a30c22c58377e9e4">
 <script src="pulse-release.js?v=1e7c0e32c7402031" integrity="sha256-HnwOMsdAIDGRZTLZq421zv2Lcgj92TDv9Cc1ripDy4M="></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Пульс отдела продаж - ГК ОПОРА</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23fff'/%3E%3Cpolyline points='0,32 10,32 18,10 26,54 34,18 40,42 48,32 64,32' stroke='%23A32D2D' stroke-width='5' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap&v=9bd47a3736130c3c" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap&v=8a35ad2bb4259d73" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js?v=4.4.1"></script>
 <style>
 :root{--bg:#f5f4f0;--surface:#fff;--s2:#f0ede8;--border:rgba(0,0,0,0.08);--border2:rgba(0,0,0,0.15);--text:#1a1a18;--t2:#6b6a65;--t3:#9b9a95;--green:#3B6D11;--gbg:#EAF3DE;--amber:#854F0B;--abg:#FAEEDA;--aborder:#FAC775;--red:#A32D2D;--rbg:#FCEBEB;--blue:#185FA5;--bbg:#E6F1FB;--r:12px;--rs:8px;}
@@ -588,7 +588,26 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-h
   .page-grid>*,.cockpit-lower>*,.rtable tr{break-inside:avoid;}.chart-block canvas{width:100%!important;height:100%!important;}
 }
 
-.grain-buttons{display:flex;gap:3px;align-items:center;margin:2px 0 4px}.daily-panel{position:relative}.daily-panel>.grain-buttons{position:absolute;right:10px;top:5px}.daily-panel .block-title{padding-right:160px}
+.grain-buttons{display:flex;gap:3px;align-items:center;margin:2px 0 4px}
+.daily-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.daily-heading .block-title{margin:0;text-transform:uppercase;line-height:1.35}
+.daily-heading .grain-buttons{flex:none;margin:0;padding:2px;background:var(--s2);border-radius:7px}
+.daily-heading .mbtn{border:0;font:inherit;font-size:11px;padding:4px 7px;background:transparent}
+.daily-heading .mbtn.active{background:var(--text);color:white}
+.daily-summary,.daily-layers{display:flex;align-items:center;flex-wrap:wrap;gap:4px 9px;line-height:1.35}
+.daily-summary{margin:7px 0;color:var(--t2);font-size:11px;font-variant-numeric:tabular-nums}
+.daily-summary b{font-weight:650;color:var(--text)}.daily-summary span{white-space:nowrap}
+.daily-layers{gap:4px;margin:0 0 5px}
+.daily-layers button{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;border:1px solid var(--border);border-radius:12px;padding:2px 6px;background:var(--s1,#fff);color:var(--text);font:inherit;font-size:10px;line-height:1.35;cursor:pointer}
+.daily-layers i{display:inline-block;width:10px;height:7px;background:var(--layer-color);border-radius:2px}
+.daily-layers .line i{height:0;border-top:2px solid var(--layer-color);background:none}
+.daily-layers .dashed i{border-top-style:dashed}
+.daily-layers [aria-pressed="false"]{color:var(--t2);opacity:.62;text-decoration:line-through}
+.daily-layers [aria-disabled="true"]{cursor:default}
+.daily-panel .daily-chart-frame{min-width:0}
+@media screen{.cockpit .daily-panel{height:auto;min-height:320px}.daily-panel .daily-chart-frame{min-height:200px}}
+@media print{.daily-heading .grain-buttons{display:none}.daily-layers button[aria-pressed="false"]{display:none}}
+
 
 .product-composition{font-size:12px;color:var(--t2);margin-top:4px}#product-plan-dialog table{width:100%;border-collapse:collapse}#product-plan-dialog td,#product-plan-dialog th{padding:8px;border-bottom:1px solid var(--border);text-align:right}#product-plan-dialog td:first-child,#product-plan-dialog th:first-child{text-align:left}#product-plan-dialog p{font-size:12px;color:var(--t2);margin:10px 0}
 
@@ -1167,19 +1186,18 @@ function sourceSignature(meta){return JSON.stringify([meta[16],meta[17],String(m
   </div>
 
     <section class="chart-block daily-panel">
-      <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:6px;">
-        <div>
-          <div class="block-title" style="margin-bottom:3px;"><span id="daily-grain-title">По дням</span> - <span id="daily-title">текущий месяц</span></div>
-          <div class="chart-legend" id="daily-legend">
-            <span><span class="leg-sq" style="background:#B5D4F4"></span>Факт</span>
-            <span><span class="leg-sq" style="background:#EAF3DE;border:1px solid #3B6D11"></span>Прогноз</span>
-            <span><span class="leg-ln" style="background:#E24B4A"></span>План</span>
-          </div>
+      <div class="daily-heading">
+        <h2 class="block-title"><span id="daily-grain-title">По дням</span> · <span id="daily-title"></span></h2>
+        <div id="daily-grains" class="grain-buttons no-print" role="group" aria-label="Масштаб графика">
+          <button type="button" class="mbtn" data-grain="day" onclick="setDailyGrain('day')">Дни</button>
+          <button type="button" class="mbtn" data-grain="month" onclick="setDailyGrain('month')">Месяцы</button>
+          <button type="button" class="mbtn" data-grain="year" onclick="setDailyGrain('year')">Годы</button>
         </div>
       </div>
-      <div id="daily-grains" class="grain-buttons no-print"><button type="button" class="mbtn" data-grain="day" onclick="setDailyGrain('day')">Дни</button><button type="button" class="mbtn" data-grain="month" onclick="setDailyGrain('month')">Месяцы</button><button type="button" class="mbtn" data-grain="year" onclick="setDailyGrain('year')">Годы</button></div>
+      <div id="daily-summary" class="daily-summary"></div>
+      <div id="daily-legend" class="daily-layers" role="group" aria-label="Слои графика"></div>
       <div class="daily-chart-frame">
-        <canvas id="dailyChart"></canvas>
+        <canvas id="dailyChart" role="img" aria-labelledby="daily-grain-title daily-title" aria-describedby="daily-summary"></canvas>
       </div>
     </section>
 
@@ -2175,6 +2193,7 @@ function renderHeartbeat(){
 let heartbeatResizeFrame=null;
 window.addEventListener('resize',()=>{if(window.PulseAccess&&!window.PulseAccess.ready)return;if(heartbeatResizeFrame!==null&&typeof cancelAnimationFrame==='function')cancelAnimationFrame(heartbeatResizeFrame);heartbeatResizeFrame=requestAnimationFrame(()=>{heartbeatResizeFrame=null;if(window.PulseAccess&&!window.PulseAccess.ready)return;renderHeartbeat();});});
 
+function selectReportDay(day){activeDay=activeDay===day?null:day;buildDayBtns();render();}
 function buildDayBtns(){
   const wrap=document.getElementById('day-btns');
   wrap.innerHTML='';
@@ -2206,10 +2225,7 @@ function buildDayBtns(){
     btn.style.setProperty('--lvl',col);btn.disabled=!isPast;
     bindDayTip(btn,daySalesTip(d,m,count));
     btn.setAttribute('aria-pressed',String(d===activeDay));
-    btn.onclick=()=>{
-      activeDay=(activeDay===d)?null:d;
-      buildDayBtns();render();
-    };
+    btn.onclick=()=>selectReportDay(d);
     btn.dataset.day=d;
     wrap.appendChild(btn);
   }
@@ -2823,7 +2839,7 @@ const GRAPH_GRAINS=['day','month','year'];
 let dailyGrain='day',dynGrain='month';
 try{const saved=JSON.parse(localStorage.getItem('opora_grains_v1')||'{}');if(GRAPH_GRAINS.includes(saved.daily))dailyGrain=saved.daily;if(GRAPH_GRAINS.includes(saved.history))dynGrain=saved.history;}catch{}
 function saveGrains(){try{localStorage.setItem('opora_grains_v1',JSON.stringify({daily:dailyGrain,history:dynGrain}));}catch{}}
-function grainButtons(id,value){document.getElementById(id)?.querySelectorAll('[data-grain]').forEach(b=>b.classList.toggle('active',b.dataset.grain===value));}
+function grainButtons(id,value){document.getElementById(id)?.querySelectorAll('[data-grain]').forEach(b=>{const on=b.dataset.grain===value;b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on));});}
 function setDailyGrain(value){if(!GRAPH_GRAINS.includes(value))return;dailyGrain=value;saveGrains();renderDailyChart();}
 function setDynGrain(value){if(!GRAPH_GRAINS.includes(value))return;dynGrain=value;saveGrains();renderChart();}
 function dateKey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
@@ -2842,21 +2858,6 @@ function historyCosts(keys){
   const totals=keys.map(k=>unitCombine(unitMonths(historyCostMonths(k))));
   return UNIT_METRICS.map(([key,label,color])=>({type:'line',label,unitCost:key,data:totals.map(t=>t[key]),borderColor:color,backgroundColor:'transparent',pointRadius:3,borderWidth:2,tension:.2,yAxisID:'y',spanGaps:false}));
 }
-function groupedDailyConfig(config,dates){
-  if(dailyGrain==='day')return config;
-  const buckets=[];
-  dates.forEach((date,i)=>{const key=date.slice(0,dailyGrain==='month'?7:4);let bucket=buckets.at(-1);if(bucket?.key!==key){bucket={key,indexes:[]};buckets.push(bucket);}bucket.indexes.push(i);});
-  const datasets=config.data.datasets.map(ds=>({...ds,data:buckets.map(b=>{
-    const values=b.indexes.map(i=>ds.data[i]).filter(v=>v!==null&&v!==undefined);
-    return !values.length?null:ds.type==='bar'||ds.label==='С агентом'?values.reduce((a,b)=>a+b,0):values.at(-1);
-  })}));
-  const labels=buckets.map(b=>historyLabel(b.key));
-  return {...config,plugins:[],data:{labels,datasets},options:{...config.options,
-    onClick:(e,items)=>{if(!items.length)return;const b=buckets[items[0].index],agentOnly=datasets[items[0].datasetIndex].label==='С агентом';openPeriodModal((agentOnly?'С агентом · ':'')+historyLabel(b.key),Number(b.key.slice(0,4)),b.key.length===7?Number(b.key.slice(5)):null,null,agentOnly,new Set(b.indexes.filter(i=>config.data.datasets.some(d=>d.type==='bar'&&d.data[i]!==null)).map(i=>dates[i])));},
-    scales:{...config.options.scales,y:{...config.options.scales.y,title:{display:true,text:dailyGrain==='month'?'шт/месяц':'шт/год'}},x:{stacked:true,ticks:{font:{size:11},color:'#62635c',autoSkip:false,maxRotation:0},grid:{display:false}}},
-    plugins:{legend:{display:false},tooltip:{callbacks:{title:items=>labels[items[0].dataIndex],label:item=>item.dataset.label+': '+(item.raw==null?'-':Math.round(item.raw).toLocaleString('ru-RU'))}}}}};
-}
-
 const CHART_MODES=['volume','sum','average','conversion','cost'];
 let chartMode='volume';
 try{const saved=localStorage.getItem('opora_dyn_mode_v1');if(CHART_MODES.includes(saved))chartMode=saved;}catch{}
@@ -2899,6 +2900,7 @@ function renderChart(){
   renderMiniDeals();
   if(chartMode==='conversion')renderDynConversion();
   else renderDynVolume();
+  renderPeriodForecast();
   renderDailyChart();
 }
 
@@ -3134,283 +3136,326 @@ function renderForecastTile({value,sum,plan,forecast,single}){
   document.getElementById('daily-forecast-pill').innerHTML=`<div class="forecast-value"><strong>${fmt(value)}</strong><span class="forecast-delta ${diff===null?'':diff>=0?'met':'behind'}">${diff===null?'План не задан':(diff>=0?'+':'')+fmt(diff)+' к плану'}</span></div><div class="forecast-sum">${sum===null?'Темп последних 90 дней':fmtM(sum)+' ₽'}</div>`;
 }
 
-function renderDailyChart(){
-  grainButtons('daily-grains',dailyGrain);document.getElementById('daily-grain-title').textContent=({day:'По дням',month:'По месяцам',year:'По годам'})[dailyGrain];
-  document.getElementById('daily-legend').innerHTML=salesLegend()+
-    lineLegend('Накоплено','Накоплено','#185FA5')+
-    lineLegend('Прогноз','Прогноз','#3B6D11')+
-    lineLegend('План',selectedProductPlan()?'План товара':'План отдела','#E24B4A')+
-    '<span class="daily-axis-note">Слева за '+({day:'день',month:'месяц',year:'год'})[dailyGrain]+' · справа накоплено</span>';
-  if(!singlePeriodMonth()){
-    // Год или несколько месяцев - строим график по всем дням периода
-    renderPeriodDailyChart();
+// The forecast tile follows the dashboard period and manager selection, independently of chart layers.
+function renderPeriodForecast(){
+  const now=new Date(),plan=displayTotalPlan(),managers=activeMop?new Set([activeMop]):selectedMops;
+  if(singlePeriodMonth()){
+    const m=[...activeMonths][0],days=daysInMonth(activeYear,m);
+    const current=activeYear===now.getFullYear()&&m===now.getMonth()+1;
+    const elapsed=activeDay??(current?now.getDate():days);
+    const {dailyDeals,dailySum}=monthSalesSeries(activeYear,m);
+    let count=0,sum=0;
+    for(let d=1;d<=elapsed;d++){count+=dailyDeals[d]||0;sum+=dailySum[d]||0;}
+    const forecast=monthPace(count,elapsed,days).total;
+    renderForecastTile({value:current?forecast:count,sum:current?forecast*(count?Math.round(sum/count):0):Object.values(dailySum).reduce((a,b)=>a+b,0),plan,forecast:current,single:true});
     return;
   }
-  const y=activeYear,m=[...activeMonths][0];
-  const today=new Date();
-  const isCurrentMonth=(y===today.getFullYear()&&m===today.getMonth()+1);
-  const mdays=daysInMonth(y,m);
-  // Сколько дней прошло (с учётом activeDay)
-  const autoDay=isCurrentMonth?today.getDate():mdays;
-  const daysPassed=activeDay??autoDay;
-
-  const {dailyDeals,dailySum,dailyGroups,dailyAgents}=monthSalesSeries(y,m);
-
-  // Накопленный факт
-  const factArr=[];
-  let cumFact=0,cumSum=0;
-  for(let d=1;d<=mdays;d++){
-    if(d<=daysPassed){
-      cumFact+=(dailyDeals[d]||0);
-      cumSum+=(dailySum[d]||0);
-      factArr.push(cumFact);
-    }else{
-      factArr.push(null);
-    }
+  const today=dateKey(now),months=new Set(periodMonths().map(({y,m})=>monthKey(y,m)));
+  let count=0,sum=0;
+  for(const row of filteredStatRows()){
+    if(!isPaidRow(row)||isTechMop(row[COL.responsible])||!managers.has(row[COL.responsible]))continue;
+    const date=parseDate(row[COL.datePaid]);if(!date)continue;
+    const key=dateKey(date);
+    if(key<=today&&months.has(key.slice(0,7))){count++;sum+=parseSum(row[COL.sum]);}
   }
+  const forecast=periodYears().length===1&&activeYear===now.getFullYear()&&dealsForecast!==null&&
+    periodMonths().some(({y,m})=>new Date(y,m,0)>now);
+  renderForecastTile({value:forecast?dealsForecast:count,sum:forecast?null:sum,plan,forecast,single:false});
+}
 
-  // Темп: сделок в день (за прошедшие дни)
-  const {rate,total:forecastTotal}=monthPace(cumFact,daysPassed,mdays);
-  // Средний чек факт и прогнозная сумма
-  const currentAvgCheck=cumFact>0?Math.round(cumSum/cumFact):0;
-  const forecastSum=forecastTotal*currentAvgCheck;
+const dailyGroups=Object.keys(SERVICE_COLORS);
+const dailyLayers=[
+  ...dailyGroups.map((id,i)=>({id,label:['БФЛ','Внесудебное','Прочие'][i],color:SERVICE_COLORS[id],style:'bar'})),
+  {id:'cum',label:'Накоплено',color:'#185FA5',style:'line'},
+  {id:'plan',label:'План отдела',color:'#c8504e',style:'line dashed'},
+  {id:'forecast',label:'Прогноз',color:'#477733',style:'line dashed'},
+  {id:'agent',label:'С агентом',color:AGENT_LINE_COLOR,style:'line'},
+  {id:'previous',label:'Прошлый месяц',color:'#79668b',style:'line dashed'},
+  {id:'events',label:'События',color:'#526775',style:'marker'},
+  {id:'weekends',label:'Выходные',color:'#f3d9d9',style:'shade'}
+];
+const dailyLayerKey='opora_daily_layers_v1';
+function readDailyLayers(){
+  const defaults=[...dailyGroups,'cum','plan','forecast','events'];
+  try{
+    const saved=JSON.parse(localStorage.getItem(dailyLayerKey));
+    if(Array.isArray(saved)&&dailyGroups.some(id=>saved.includes(id)))return new Set(saved.filter(id=>dailyLayers.some(l=>l.id===id)));
+  }catch{}
+  return new Set(defaults);
+}
+const dailyEnabled=readDailyLayers();
+function toggleDailyLayer(id){
+  if(!dailyLayers.some(l=>l.id===id))return;
+  if(dailyEnabled.has(id)){
+    if(dailyGroups.includes(id)&&dailyGroups.filter(g=>dailyEnabled.has(g)).length===1)return;
+    dailyEnabled.delete(id);
+  }else dailyEnabled.add(id);
+  try{localStorage.setItem(dailyLayerKey,JSON.stringify([...dailyEnabled]));}catch{}
+  renderDailyChart();
+}
 
-  // Прогнозная линия: от последней точки факта до конца месяца
-  const forecastArr=[];
-  for(let d=1;d<=mdays;d++){
-    if(d<daysPassed){
-      forecastArr.push(null);
-    }else{
-      forecastArr.push(Math.round(rate*d));
-    }
+function dailyFocus(now,grain){
+  const y=periodYears().at(-1);
+  const m=activeMonths.size?Math.max(...activeMonths):grain==='day'&&y===now.getFullYear()?now.getMonth()+1:12;
+  return monthKey(y,m);
+}
+function dailyGroupForProduct(name){
+  const p=productPlanName(name);
+  return p?(dailyGroups.includes(p)?p:'Прочие услуги'):null;
+}
+function dailyGroupPlan(key,groups){
+  const chosenProducts=new Set([...segmentFilters.products].map(productPlanName).filter(Boolean));
+  const entry=salesMonths[key];
+  // Every modern product plan records both contracts and add-ons. Only standalone contracts make up the deal target.
+  if(entry&&!entry.archive){
+    const products=departmentPlan(key,entry).plan.products;
+    const values=Object.entries(products).filter(([name])=>groups.has(dailyGroupForProduct(name))&&(!chosenProducts.size||chosenProducts.has(productPlanName(name))));
+    return values.length?values.reduce((sum,[,row])=>sum+(chosenProducts.size?row.total:row.separate),0):null;
   }
+  const archive=entry?.archive,targets=archive?.products||settings.productPlans?.[key]||{};
+  if(chosenProducts.size){
+    const selected=[...chosenProducts].filter(n=>groups.has(dailyGroupForProduct(n)));
+    return selected.length&&selected.every(n=>Number.isSafeInteger(targets[n]))?selected.reduce((sum,n)=>sum+targets[n],0):null;
+  }
+  if(groups.size===dailyGroups.length){
+    const total=archive?.plan.total??settings.planMonths?.[key]?.total;
+    if(Number.isSafeInteger(total))return total;
+  }
+  const counts=Object.entries(targets).filter(([n,v])=>groups.has(dailyGroupForProduct(n))&&Number.isSafeInteger(v));
+  return counts.length?counts.reduce((s,[,v])=>s+v,0):null;
+}
+function chartSalesIndex(groups,today){
+  const days=new Map(),months=new Map(),years=new Map();
+  const manualMops=periodMops.some(name=>!selectedMops.has(name));
+  let first='';
+  function add(map,key,group,agent){
+    if(!map.has(key))map.set(key,{byGroup:{},total:0,agents:0});
+    const p=map.get(key);p.byGroup[group]=(p.byGroup[group]||0)+1;p.total++;if(agent)p.agents++;
+  }
+  for(const row of allRows){
+    const name=row[COL.responsible];
+    if(!isPaidRow(row)||isTechMop(name))continue;
+    const date=parseDate(row[COL.datePaid]);if(!date)continue;
+    const key=dateKey(date);if(key>today)continue;
+    if(!first||key<first)first=key;
+    const group=Object.hasOwn(SERVICE_COLORS,row._group)?row._group:'Прочие услуги';
+    if(!groups.has(group)||!matchesFilters(row)||(activeMop?name!==activeMop:manualMops&&!selectedMops.has(name)))continue;
+    add(days,key,group,row._agentId);add(months,key.slice(0,7),group,row._agentId);add(years,key.slice(0,4),group,row._agentId);
+  }
+  return {days,months,years,first};
+}
+function dailyEvents(points,target){
+  const past=points.filter(p=>p.observed),events=[];
+  const best=past.reduce((a,p)=>!a||p.total>a.total?p:a,null);
+  if(best?.total)events.push({kind:'record',index:best.index,text:'рекорд'});
+  for(const p of past)if(!p.total)events.push({kind:'pause',index:p.index,text:'пауза'});
+  if(target>0){
+    const lag=past.reduce((a,p)=>!a||p.plan-p.cum>a.plan-a.cum?p:a,null);
+    if(lag&&Math.round(lag.plan-lag.cum)>0)events.push({kind:'gap',index:lag.index,text:'−'+Math.round(lag.plan-lag.cum)+' к плану'});
+    const hit=past.find(p=>p.cum>=target);
+    if(hit)events.push({kind:'met',index:hit.index,text:'план выполнен '+hit.shortDate});
+  }
+  return events;
+}
+function buildDailyModel(grain=dailyGrain,now=new Date()){
+  const today=dateKey(now),currentKey=today.slice(0,7),focus=dailyFocus(now,grain);
+  const [year,month]=focus.split('-').map(Number);
+  const groups=new Set(dailyGroups.filter(g=>dailyEnabled.has(g)&&(!segmentFilters.groups.size||segmentFilters.groups.has(g))));
+  const ix=chartSalesIndex(groups,today),empty={byGroup:{},total:0,agents:0};
+  const points=[],current=focus===currentKey,model={grain,focus,groups,points,current,events:[],hasAgents:extendedFeed(),hasPrevious:false,target:null};
+  function point(key,base,extra){points.push({...empty,...base,key,index:points.length,...extra});}
+  if(grain==='day'){
+    const n=daysInMonth(year,month),prev=relativeMonth(focus,-1),[py,pm]=prev.split('-').map(Number),prevDays=daysInMonth(py,pm);
+    const elapsed=focus>currentKey?0:Math.min(singlePeriodMonth()&&activeDay!==null?activeDay:n,current?now.getDate():n);
+    const target=dailyGroupPlan(focus,groups),priorCovered=!!ix.first&&prev>=ix.first.slice(0,7)&&prev<=currentKey;
+    let cum=0,prior=0;
+    for(let d=1;d<=n;d++){
+      const suffix=String(d).padStart(2,'0'),key=focus+'-'+suffix,previousKey=prev+'-'+suffix;
+      const observed=d<=elapsed,sale=ix.days.get(key)||empty;
+      if(observed)cum+=sale.total;
+      const comparable=priorCovered&&d<=prevDays&&previousKey<=today;
+      if(comparable)prior+=ix.days.get(previousKey)?.total||0;
+      const weekday=new Date(year,month-1,d).getDay();
+      point(key,observed?sale:empty,{label:String(d),fullDate:d+' '+MONTHS_RU_GEN[month-1]+' '+year,shortDate:suffix+'.'+focus.slice(5),
+        observed,selectable:key<=today,weekend:weekday===0||weekday===6,cum:observed?cum:null,
+        plan:target===null?null:+(target*d/n).toFixed(1),previous:comparable?prior:null});
+    }
+    const pace=monthPace(cum,elapsed,n);
+    for(const p of points)p.forecast=current&&p.index+1>=elapsed?Math.round(pace.rate*(p.index+1)):null;
+    Object.assign(model,{title:MONTHS_RU[month-1]+' '+year,target,total:cum,elapsed,pace,hasPrevious:points.some(p=>p.previous!==null),events:dailyEvents(points,target)});
+  }else if(grain==='month'){
+    const keys=unitMonthKeys(focus,12,true),plans=new Map();
+    const plan=k=>{if(!plans.has(k))plans.set(k,dailyGroupPlan(k,groups));return plans.get(k);};
+    let ytd=0,planYtd=0;
+    for(const key of unitMonthKeys(focus,month+12,true)){
+      if(key.endsWith('-01')){ytd=0;planYtd=0;}
+      const monthly=ix.months.get(key)||empty,target=plan(key);
+      ytd+=monthly.total;planYtd=planYtd===null||target===null?null:planYtd+target;
+      if(key<keys[0])continue;
+      const [y,m]=key.split('-').map(Number);
+      point(key,monthly,{label:historyLabel(key),fullDate:MONTHS_RU[m-1]+' '+y,observed:key<=currentKey,selectable:true,
+        cum:key<=currentKey?ytd:null,plan:planYtd,monthPlan:target});
+    }
+    model.title=historyLabel(keys[0])+' - '+historyLabel(focus);
+    model.total=points.reduce((s,p)=>s+p.total,0);
+    model.target=points.every(p=>p.monthPlan!==null)?points.reduce((s,p)=>s+p.monthPlan,0):null;
+  }else{
+    for(const y of getAvailableYears()){
+      const key=String(y);point(key,ix.years.get(key),{label:key,fullDate:key,observed:true,selectable:true});
+    }
+    model.title=points[0].key+' - '+points.at(-1).key;model.total=points.reduce((s,p)=>s+p.total,0);
+  }
+  return model;
+}
+function selectDailyPoint(model,i){
+  const p=model.points[i];if(!p?.selectable)return;
+  const [y,m,d]=p.key.split('-').map(Number);
+  if(model.grain==='day'&&singlePeriodMonth())return selectReportDay(d);
+  activeYear=y;activeYears=new Set([y]);activeMonths=m?new Set([m]):new Set();activeDay=d??null;
+  dailyGrain=model.grain==='year'?'month':'day';saveGrains();
+  buildYearBtns();buildMonthBtns();buildDayBtns();render();
+}
 
-  // План отдела использует выбранный месяц.
-  const effectivePlan=displayTotalPlan();
 
-  // Плановая линия: нарастающим итогом
-  const planPerDay=effectivePlan===null?null:effectivePlan/mdays;
-  const planArr=Array.from({length:mdays},(_,i)=>planPerDay===null?null:+(planPerDay*(i+1)).toFixed(1));
-
-  const labels=Array.from({length:mdays},(_,i)=>String(i+1));
-
-  // Заголовок и пилл прогноза
-  document.getElementById('daily-title').textContent=
-    MONTHS_RU[m-1]+' '+y+(isCurrentMonth?' (текущий)':'');
-
-  renderForecastTile({value:isCurrentMonth?forecastTotal:cumFact,sum:isCurrentMonth?forecastSum:Object.values(dailySum).reduce((a,b)=>a+b,0),plan:effectivePlan,forecast:isCurrentMonth,single:true});
-
-  // Выходные по дням месяца (true = сб/вс)
-  const weekendArr=Array.from({length:mdays},(_,i)=>{
-    const dow=new Date(y,m-1,i+1).getDay();
-    return dow===0||dow===6;
+function dailySummary(model){
+  const spans=[],number=(n,d=0)=>n.toLocaleString('ru-RU',{maximumFractionDigits:d});
+  const metric=(label,value)=>spans.push('<span>'+label+' <b>'+htmlText(value)+'</b></span>');
+  metric('Сделки',number(model.total)+(model.target===null?'':' / '+number(model.target)));
+  if(model.grain!=='year'){
+    if(model.target===null)spans.push('<span>плана по выбранным группам нет'+(model.grain==='month'&&model.points.some(p=>p.monthPlan!==null)?' за часть периода':'')+'</span>');
+    else if(model.target>0)metric('Выполнение',number(100*model.total/model.target,1)+'%');
+  }
+  const elapsed=model.points.filter(p=>p.observed),best=elapsed.reduce((a,p)=>!a||p.total>a.total?p:a,null);
+  const title={day:'Лучший день',month:'Лучший месяц',year:'Лучший год'}[model.grain];
+  metric(title,best?.total?(best.shortDate||best.label)+' ('+best.total+')':'-');
+  metric({day:'Дней без сделок',month:'Месяцев без сделок',year:'Лет без сделок'}[model.grain],String(elapsed.filter(p=>!p.total).length));
+  if(model.grain==='day'){
+    metric('Темп',number(model.pace.rate,1)+' / день');
+    if(model.current)metric('Прогноз на конец',String(model.pace.total));
+  }
+  return spans.join('');
+}
+function availableDailyLayers(model){
+  return dailyLayers.filter(({id})=>{
+    if(dailyGroups.includes(id))return true;
+    if(id==='agent')return model.hasAgents;
+    if(model.grain==='year')return false;
+    if(id==='cum')return true;
+    if(id==='plan')return model.points.some(p=>p.plan!=null||p.monthPlan!=null);
+    if(model.grain==='month')return false;
+    if(id==='previous')return model.hasPrevious;
+    if(id==='forecast')return model.current;
+    return true;
   });
-
-  // Плагин: подпись количества сделок над столбцами
-  const barLabelsPlugin={
-    id:'barLabels',
+}
+function renderDailyControls(model){
+  grainButtons('daily-grains',model.grain);
+  document.getElementById('daily-grain-title').textContent=({day:'По дням',month:'По месяцам',year:'По годам'})[model.grain];
+  document.getElementById('daily-title').textContent=model.title;
+  document.getElementById('daily-summary').innerHTML=dailySummary(model);
+  const legend=document.getElementById('daily-legend');
+  legend.innerHTML=availableDailyLayers(model).map(l=>{
+    const last=dailyGroups.includes(l.id)&&dailyEnabled.has(l.id)&&dailyGroups.filter(g=>dailyEnabled.has(g)).length===1;
+    return '<button type="button" class="'+l.style+'" data-layer="'+htmlText(l.id)+'" aria-pressed="'+dailyEnabled.has(l.id)+'"'+(last?' aria-disabled="true"':'')+'><i aria-hidden="true" style="--layer-color:'+l.color+'"></i>'+l.label+'</button>';
+  }).join('');
+  legend.onclick=e=>{const b=e.target.closest('button[data-layer]');if(b)toggleDailyLayer(b.dataset.layer);};
+}
+function dailyTooltip(model,p){
+  const lines=['Сделок: '+(p.observed?p.total:'-')];
+  for(const g of model.groups)lines.push(dailyLayers.find(l=>l.id===g).label+': '+(p.observed?(p.byGroup[g]||0):'-'));
+  lines.push('С агентом: '+(p.observed&&model.hasAgents?p.agents:'-'));
+  if(model.grain!=='year'){
+    let s='Накоплено: '+(p.cum??'-');
+    if(p.plan!=null){
+      s+=' / план '+p.plan.toLocaleString('ru-RU',{maximumFractionDigits:1});
+      if(p.cum!=null){const diff=+(p.cum-p.plan).toFixed(1);s+=' ('+(diff>=0?'+':'−')+Math.abs(diff).toLocaleString('ru-RU',{maximumFractionDigits:1})+')';}
+    }
+    lines.push(s);
+    if(model.grain==='month'&&p.monthPlan!=null)lines.push('План месяца: '+p.monthPlan);
+    if(dailyEnabled.has('previous')&&p.previous!=null)lines.push('Прошлый месяц: '+p.previous);
+    if(dailyEnabled.has('forecast')&&p.forecast!=null)lines.push('Прогноз: '+p.forecast);
+    if(model.grain==='day'&&dailyEnabled.has('events'))model.events.filter(e=>e.index===p.index).forEach(e=>lines.push(e.text));
+  }
+  return lines;
+}
+function dailyChartOverlay(model){
+  const styles={record:'#285f49',pause:'#697482',gap:'#a63b37',met:'#276540'};
+  return {id:'dailyOverlay',
+    beforeDraw(chart){
+      if(model.grain!=='day'||!dailyEnabled.has('weekends'))return;
+      const {ctx,chartArea:a,scales:{x}}=chart,w=a.width/model.points.length;
+      ctx.save();ctx.fillStyle='rgba(190,84,76,.065)';
+      for(const p of model.points)if(p.weekend)ctx.fillRect(x.getPixelForValue(p.index)-w/2,a.top,w,a.height);
+      ctx.restore();
+    },
     afterDatasetsDraw(chart){
-      const{ctx}=chart;
-      const meta=chart.getDatasetMeta(0); // dataset 0 = Факт (bar)
-      if(!meta||meta.hidden)return;
-      ctx.save();
-      ctx.font='600 11px Inter, sans-serif';
-      ctx.fillStyle='#185FA5';
-      ctx.textAlign='center';
-      ctx.textBaseline='bottom';
-      meta.data.forEach((bar,i)=>{
-        const val=i<daysPassed?(dailyDeals[i+1]||0):null;
-        if(val===null||val===undefined||val===0)return;
-        const top=Math.min(...chart.data.datasets.map((d,j)=>d.type==='bar'?chart.getDatasetMeta(j).data[i]?.y:Infinity).filter(Number.isFinite));
-        ctx.fillText(val,bar.x,top-2);
-      });
+      const {ctx,chartArea:a,scales:{x,y,y2}}=chart;
+      ctx.save();ctx.font='600 10px Inter, sans-serif';ctx.textAlign='center';ctx.textBaseline='bottom';ctx.fillStyle='#28465e';
+      for(const p of model.points)if(p.observed&&p.total)ctx.fillText(String(p.total),x.getPixelForValue(p.index),y.getPixelForValue(p.total)-2);
+      if(model.grain==='day'&&dailyEnabled.has('events')){
+        const taken=[],width=a.width/model.points.length;
+        const priority={met:0,gap:1,record:2,pause:3};
+        ctx.font='600 10px Inter, sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';
+        for(const e of [...model.events].sort((a,b)=>priority[a.kind]-priority[b.kind])){
+          const p=model.points[e.index],px=x.getPixelForValue(e.index),w=ctx.measureText(e.text).width+8;
+          const yFact=y.getPixelForValue(p.total),py=e.kind==='met'&&y2?.options.display?y2.getPixelForValue(p.cum):yFact;
+          const left=Math.max(a.left,Math.min(a.right-w,px-w/2));
+          const anchor=Math.min(py-14,yFact-(p.total?22:14));
+          const candidates=[anchor,anchor-15,anchor-30,anchor+15,a.top-12,a.top+6];
+          const cy=candidates.map(v=>Math.max(7,Math.min(a.bottom-7,v))).find(v=>!taken.some(b=>left<b.right+2&&left+w>b.left-2&&Math.abs(v-b.y)<14));
+          ctx.fillStyle=styles[e.kind];ctx.beginPath();ctx.arc(px,py,e.kind==='met'?3.5:2,0,Math.PI*2);ctx.fill();
+          if(cy===undefined||(e.kind==='pause'&&width<w&&e.index>0&&model.points[e.index-1].total===0))continue;
+          taken.push({left,right:left+w,y:cy});
+          ctx.strokeStyle=styles[e.kind];ctx.lineWidth=.65;ctx.beginPath();ctx.moveTo(px,py-(p.total?12:2));ctx.lineTo(px,cy+5);ctx.stroke();
+          ctx.fillStyle='rgba(255,255,255,.94)';ctx.fillRect(left,cy-6,w,12);ctx.fillStyle=styles[e.kind];ctx.fillText(e.text,left+4,cy);
+        }
+      }
       ctx.restore();
     }
   };
-
-  if(myChartDaily)myChartDaily.destroy();
-  myChartDaily=new Chart(document.getElementById('dailyChart'),groupedDailyConfig({
-    plugins:[barLabelsPlugin],
-    data:{labels,datasets:visibleChartLines([
-      ...groupBars(dailyGroups,labels,daysPassed),...agentDataset(dailyAgents,labels,daysPassed),
-      {type:'line',label:'Накоплено',data:factArr,
-        borderColor:'#185FA5',backgroundColor:'rgba(24,95,165,0.07)',
-        pointRadius:2,pointBackgroundColor:'#185FA5',tension:.3,yAxisID:'y2',fill:true},
-      {type:'line',label:'Прогноз',data:forecastArr,
-        borderColor:'#3B6D11',backgroundColor:'rgba(59,109,17,0.07)',
-        pointRadius:1,borderDash:[1,4],borderCapStyle:'round',tension:.3,yAxisID:'y2',fill:false},
-      {type:'line',label:'План',data:planArr,
-        borderColor:'#E24B4A',backgroundColor:'transparent',
-        pointRadius:0,borderDash:[4,3],borderWidth:2,tension:0,yAxisID:'y2'}
-    ])},
-    options:{
-      responsive:true,maintainAspectRatio:false,
-      layout:{padding:{top:18}}, // место для подписи над самым высоким столбцом
-      onClick:(e,elements)=>{
-        if(!elements.length)return;
-        const day=parseInt(labels[elements[0].index]);
-        if(day)openDayModal(day,myChartDaily.data.datasets[elements[0].datasetIndex].label==='С агентом');
-      },
-      plugins:{
-        legend:{display:false},
-        tooltip:{
-          callbacks:{
-            title:items=>'День '+items[0].label,
-            label:item=>{
-              if(item.dataset.label==='С агентом')return agentTooltip(item,Array.isArray(dailyDeals)?dailyDeals:Array.from({length:mdays},(_,i)=>dailyDeals[i+1]||0));
-              if(Object.hasOwn(SERVICE_COLORS,item.dataset.label))return item.dataset.label+': '+(item.raw??0);
-              if(item.dataset.label==='Накоплено')return'Накоплено: '+item.raw;
-              if(item.dataset.label==='Прогноз')return'Прогноз (накопл.): '+item.raw;
-              if(item.dataset.label==='План')return'План (накопл.): '+item.raw?.toFixed(1);
-              return'';
-            }
-          }
-        }
-      },
-      scales:{
-        y:{stacked:true,beginAtZero:true,ticks:{font:{size:11},color:'#62635c',stepSize:1},grid:{color:'rgba(0,0,0,0.04)'},title:{display:true,text:'шт/день',font:{size:11},color:'#62635c'}},
-        y2:{display:['Накоплено','Прогноз','План'].some(chartLineVisible),position:'right',beginAtZero:true,ticks:{font:{size:11},color:'#185FA5'},grid:{display:false},title:{display:true,text:'накопл.',font:{size:11},color:'#62635c'}},
-        x:{stacked:true,ticks:{font:(ctx)=>({size:11,weight:weekendArr[ctx.index]?'700':'400'}),color:(ctx)=>weekendArr[ctx.index]?'#A32D2D':'#62635c',callback:(v,i)=>i%2===0||i===labels.length-1?labels[i]:'',autoSkip:false,maxRotation:0,minRotation:0},grid:{color:'rgba(0,0,0,0.03)'}}
-      },
-      onHover:(e)=>{e.native.target.style.cursor=e.chart.getElementsAtEventForMode(e.native,'nearest',{intersect:true},false).length?'pointer':'default';}
-    }
-  },labels.map(d=>y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0'))));
 }
-
-// График по дням за год / несколько месяцев: накопительный факт vs план
-function renderPeriodDailyChart(){
-  const y=activeYear;
-  const monthsList=activeMonths.size>0?[...activeMonths].sort((a,b)=>a-b):[1,2,3,4,5,6,7,8,9,10,11,12];
-  const today=new Date();
-
-  // Последовательность дней периода
-  const seq=[]; // {m,d,isPast}
-  periodMonths().forEach(({y,m:mm})=>{
-    const dim=daysInMonth(y,mm);
-    for(let d=1;d<=dim;d++){
-      let isPast;
-      if(y<today.getFullYear())isPast=true;
-      else if(y>today.getFullYear())isPast=false;
-      else{const curM=today.getMonth()+1;isPast=mm<curM||(mm===curM&&d<=today.getDate());}
-      seq.push({y,m:mm,d,isPast});
+function renderDailyChart(){
+  const model=buildDailyModel(),{points,grain}=model;
+  renderDailyControls(model);
+  const datasets=[...model.groups].map(group=>({type:'bar',label:group,layer:group,data:points.map(p=>p.observed?p.byGroup[group]||0:null),
+    backgroundColor:SERVICE_COLORS[group],borderWidth:0,yAxisID:'y',stack:'sales',order:2,barPercentage:.82,categoryPercentage:.95}));
+  const lines=availableDailyLayers(model).filter(l=>l.style.startsWith('line')&&dailyEnabled.has(l.id));
+  for(const l of lines){
+    const isAgent=l.id==='agent',dashed=l.style.includes('dashed');
+    if(l.id==='plan'&&!points.some(p=>p.plan!=null))continue;
+    const dataset={type:'line',label:l.label,layer:l.id,data:points.map(p=>isAgent?(p.observed?p.agents:null):p[l.id]),yAxisID:isAgent?'y':'y2',
+      stack:l.id,order:isAgent?0:1,borderColor:l.color,backgroundColor:l.color,borderWidth:l.id==='cum'?2:1.6,
+      borderDash:dashed?(l.id==='forecast'?[2,3]:[5,3]):[],pointRadius:l.id==='cum'||isAgent?1.6:0,pointHoverRadius:3,tension:0,spanGaps:false,fill:false};
+    if(grain==='month'&&!isAgent)dataset.segment={borderColor:s=>points[s.p1DataIndex].key.endsWith('-01')?'transparent':l.color};
+    datasets.push(dataset);
+  }
+  if(grain==='month'&&dailyEnabled.has('plan')&&points.some(p=>p.plan===null&&p.monthPlan!==null)){
+    // Where earlier months have no targets, a monthly target still belongs on the left axis.
+    datasets.push({type:'line',label:'План месяца',layer:'planMonth',data:points.map(p=>p.plan===null?p.monthPlan:null),
+      yAxisID:'y',stack:'planMonth',order:0,borderColor:'#c8504e',backgroundColor:'#c8504e',pointStyle:'rectRot',pointRadius:3,
+      borderDash:[5,3],borderWidth:1.6,tension:0,spanGaps:false});
+  }
+  const cum=datasets.find(d=>d.layer==='cum'),planIndex=datasets.findIndex(d=>d.layer==='plan');
+  if(grain==='day'&&cum&&planIndex>=0)cum.fill={target:planIndex,above:'rgba(53,150,95,.18)',below:'rgba(211,79,73,.13)'};
+  const axesTitle=text=>({display:true,text,font:{size:9,weight:'normal'},color:'#747b82',padding:0});
+  const unit={day:'за день',month:'за месяц',year:'за год'}[grain];
+  const maxBars=Math.max(0,...points.map(p=>p.total));
+  if(myChartDaily)myChartDaily.destroy();
+  myChartDaily=new Chart(document.getElementById('dailyChart'),{type:'bar',data:{labels:points.map(p=>p.label),datasets},plugins:[dailyChartOverlay(model)],
+    options:{responsive:true,maintainAspectRatio:false,animation:false,layout:{padding:{top:16}},interaction:{mode:'index',axis:'x',intersect:false},
+      onClick:(evt,items,chart)=>{const a=chart?.chartArea;if(a&&(evt.x<a.left||evt.x>a.right||evt.y<a.top||evt.y>a.bottom))return;
+        const i=chart&&Number.isFinite(evt?.x)?Math.round(chart.scales.x.getValueForPixel(evt.x)):items[0]?.index;
+        queueMicrotask(()=>{if(!chart||chart===myChartDaily)selectDailyPoint(model,i);});},
+      scales:{x:{type:'category',offset:true,stacked:true,grid:{display:false},ticks:{autoSkip:false,minRotation:0,maxRotation:0,padding:2,
+        font:{size:grain==='day'?10:11},color:c=>grain==='day'&&points[c.index]?.weekend?'#ae3937':'#4d5862',callback:(_,i)=>grain==='month'?[MONTHS_RU[Number(points[i].key.slice(5))-1].slice(0,3),points[i].key.slice(0,4)]:points[i]?.label}},
+        y:{position:'left',stacked:true,beginAtZero:true,suggestedMax:Math.max(1,Math.ceil(maxBars*1.14)),title:axesTitle(unit),ticks:{precision:0,maxTicksLimit:5,font:{size:10}},grid:{color:'rgba(90,105,110,.11)'}},
+        y2:{display:datasets.some(d=>d.yAxisID==='y2'),position:'right',beginAtZero:true,title:axesTitle(grain==='month'?'с начала года':'накоплено'),ticks:{precision:0,maxTicksLimit:5,font:{size:10}},grid:{display:false}}},
+      plugins:{legend:{display:false},tooltip:{displayColors:false,filter:(_,i)=>i===0,callbacks:{title:items=>points[items[0].dataIndex].fullDate,label:item=>dailyTooltip(model,points[item.dataIndex])}}}
     }
   });
-  const N=seq.length;
-  const cutoff=seq.filter(s=>s.isPast).length;
-
-  // Индекс позиции по "месяц-день"
-  const posIndex={};
-  seq.forEach((s,i)=>posIndex[s.y+'-'+s.m+'-'+s.d]=i);
-
-  // Сделки и сумма по позициям
-  const chartMops=activeMop?new Set([activeMop]):selectedMops;
-  const dailyDeals=new Array(N).fill(0),dailySum=new Array(N).fill(0),dailyGroups={},dailyAgents={};
-  filteredStatRows().forEach(r=>{
-    if(!isPaidRow(r))return;
-    if(isTechMop(r[COL.responsible]))return;
-    if(!chartMops.has(r[COL.responsible]))return;
-    const dp=parseDate(r[COL.datePaid]);
-    if(!dp||!yearInPeriod(dp.getFullYear()))return;
-    const pos=posIndex[dp.getFullYear()+'-'+(dp.getMonth()+1)+'-'+dp.getDate()];
-    if(pos===undefined)return;
-    dailyDeals[pos]++;dailySum[pos]+=parseSum(r[COL.sum]);
-    countGroup(dailyGroups,dailyAgents,pos,r);
-  });
-
-  // Накопленный факт до cutoff
-  const factArr=[];let cumFact=0,cumSum=0;
-  for(let i=0;i<N;i++){
-    if(i<cutoff){cumFact+=dailyDeals[i];cumSum+=dailySum[i];factArr.push(cumFact);}
-    else factArr.push(null);
-  }
-  const rate=cutoff>0?cumFact/cutoff:0; // средний темп с начала периода
-  const currentAvgCheck=cumFact>0?Math.round(cumSum/cumFact):0;
-  const isCurrentYear=periodYears().length===1&&(y===today.getFullYear());
-
-  // Прогноз по темпу ПОСЛЕДНИХ ~3 месяцев (90 дней) - реалистичнее, чем
-  // средний с начала года (слабый старт не занижает прогноз).
-  let projRate=rate; // темп проекции остатка, сделок в день
-  if(isCurrentYear&&cutoff<N){
-    const ms90=today.getTime()-90*86400000;
-    let recentDeals=0;
-    filteredStatRows().forEach(r=>{
-      if(!isPaidRow(r))return;
-      if(isTechMop(r[COL.responsible]))return;
-      if(!chartMops.has(r[COL.responsible]))return;
-      const dp=parseDate(r[COL.datePaid]);
-      if(!dp)return;
-      const t=dp.getTime();
-      if(t>ms90&&t<=today.getTime())recentDeals++;
-    });
-    projRate=recentDeals/90;
-  }
-  // прогноз итога = факт на сегодня + темп × оставшиеся дни периода
-  const forecastTotal=Math.round(cumFact+projRate*(N-cutoff));
-  const recentPerMonth=Math.round(projRate*30);
-
-  // Прогнозная линия: от последней точки факта растёт по темпу последних 3 мес
-  const forecastArr=[];
-  for(let i=0;i<N;i++){
-    if(i<cutoff-1)forecastArr.push(null);
-    else{const ahead=i-(cutoff-1);forecastArr.push(periodYears().length>1?null:Math.round(cumFact+projRate*ahead));}
-  }
-
-  // Плановая линия нарастающим итогом
-  const effectivePlan=displayTotalPlan();
-  const planArr=Array.from({length:N},(_,i)=>effectivePlan===null?null:+(effectivePlan/N*(i+1)).toFixed(1));
-
-  // Метки: короткое имя месяца на 1-м числе, иначе пусто
-  const labels=seq.map(s=>s.d===1?MONTHS_RU[s.m-1].slice(0,3):'');
-  const fullLabels=seq.map(s=>s.d+' '+MONTHS_RU[s.m-1].slice(0,3)+(periodYears().length>1?' '+s.y:''));
-
-  // Заголовок = описание периода
-  document.getElementById('daily-title').textContent=
-    document.getElementById('period-desc').textContent;
-
-  // Пилл - те же ориентиры, что и в верхнем баре (план / с учётом факта / прогноз)
-  const hasForecast=isCurrentYear&&cutoff<N&&dealsForecast!==null;
-  renderForecastTile({value:hasForecast?dealsForecast:cumFact,sum:hasForecast?null:cumSum,plan:effectivePlan,forecast:hasForecast,single:false});
-
-  if(myChartDaily)myChartDaily.destroy();
-  myChartDaily=new Chart(document.getElementById('dailyChart'),groupedDailyConfig({
-    data:{labels,datasets:visibleChartLines([
-      ...groupBars(dailyGroups,seq.map((_,i)=>i),cutoff),...agentDataset(dailyAgents,seq.map((_,i)=>i),cutoff),
-      {type:'line',label:'Накоплено',data:factArr,
-        borderColor:'#185FA5',backgroundColor:'rgba(24,95,165,0.07)',
-        pointRadius:0,tension:.2,yAxisID:'y2',fill:true},
-      {type:'line',label:'Прогноз',data:forecastArr,
-        borderColor:'#3B6D11',backgroundColor:'transparent',
-        pointRadius:0,borderDash:[1,4],borderCapStyle:'round',tension:.2,yAxisID:'y2',fill:false},
-      {type:'line',label:'План',data:planArr,
-        borderColor:'#E24B4A',backgroundColor:'transparent',
-        pointRadius:0,borderDash:[4,3],borderWidth:2,tension:0,yAxisID:'y2'}
-    ])},
-    options:{
-      responsive:true,maintainAspectRatio:false,onClick:(e,items)=>{if(!items.length)return;const item=items[0],date=seq[item.index];if(!date?.isPast)return;const agentOnly=myChartDaily.data.datasets[item.datasetIndex].label==='С агентом';openPeriodModal((agentOnly?'С агентом · ':'')+fullLabels[item.index],date.y,date.m,date.d,agentOnly);},
-      plugins:{
-        legend:{display:false},
-        tooltip:{
-          callbacks:{
-            title:items=>fullLabels[items[0].dataIndex]||'',
-            label:item=>{
-              if(item.dataset.label==='С агентом')return agentTooltip(item,dailyDeals);
-              if(Object.hasOwn(SERVICE_COLORS,item.dataset.label))return item.dataset.label+': '+(item.raw??0);
-              if(item.dataset.label==='Накоплено')return'Накоплено: '+item.raw;
-              if(item.dataset.label==='Прогноз')return'Прогноз (накопл.): '+item.raw;
-              if(item.dataset.label==='План')return'План (накопл.): '+item.raw?.toFixed(0);
-              return'';
-            }
-          }
-        }
-      },
-      scales:{
-        y:{stacked:true,beginAtZero:true,ticks:{font:{size:11},color:'#62635c'},grid:{color:'rgba(0,0,0,0.04)'},title:{display:true,text:'шт/день',font:{size:11},color:'#62635c'}},
-        y2:{display:['Накоплено','Прогноз','План'].some(chartLineVisible),position:'right',beginAtZero:true,ticks:{font:{size:11},color:'#185FA5'},grid:{display:false},title:{display:true,text:'накопл.',font:{size:11},color:'#62635c'}},
-        x:{stacked:true,ticks:{font:{size:11},color:'#62635c',autoSkip:false,maxRotation:0,minRotation:0},grid:{display:false}}
-      }
-    }
-  },seq.map(s=>s.y+'-'+String(s.m).padStart(2,'0')+'-'+String(s.d).padStart(2,'0'))));
 }
+
+
 
 // PRINT REPORT (A4)
 function printReport(){

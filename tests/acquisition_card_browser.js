@@ -7,6 +7,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 
 const output = process.env.PULSE_CARD_OUTPUT || 'out/acquisition-20261130';
 const feed = fs.readFileSync(process.env.PULSE_FEED || path.join(output, 'snapshot.json'));
+const settings = fs.readFileSync('out/google-access/settings-source.json');
 const site = 'http://127.0.0.1:8137';
 const reference = process.env.PULSE_BASE_REF || '9b54489';
 const baselineOnly = process.argv.includes('--baseline');
@@ -15,20 +16,22 @@ const controls = {
   november: [[58969, 2], [67039, -15], [18514, 3]]
 };
 
-async function inspect(browser, width, baseline) {
+async function inspect(browser, width, revision) {
   const context = await browser.newContext({ viewport: { width, height: width === 1440 ? 900 : 1080 }, timezoneId: 'Asia/Novosibirsk' });
   try {
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', err => errors.push(err.message));
-    page.on('console', entry => { if (entry.type() === 'error') errors.push(entry.text()); });
+    page.on('console', entry => { if (entry.type() === 'error') errors.push(entry.text()+' '+entry.location().url); });
     await page.clock.setFixedTime(new Date('2026-11-30T12:00:00+07:00'));
     await context.route(url => url.origin === site && url.pathname === '/out/legacy-pulse-feed.json',
       route => route.fulfill({ contentType: 'application/json', body: feed }));
-    if (baseline) {
+    await context.route(url => url.origin === site && url.pathname === '/out/google-access/settings-source.json',
+      route => route.fulfill({ contentType: 'application/json', body: settings }));
+    if (revision) {
       await context.route(url => url.origin === site && /^\/[\w-]+\.(?:js|css|html|json)$/.test(url.pathname), route => {
         const name = new URL(route.request().url()).pathname.slice(1);
-        const body = execFileSync('git', ['show', reference + ':' + name], { maxBuffer: 4 * 1024 * 1024 });
+        const body = execFileSync('git', ['show', revision + ':' + name], { maxBuffer: 4 * 1024 * 1024 });
         const type = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.json': 'application/json' };
         return route.fulfill({ contentType: type[path.extname(name)], body });
       });
@@ -47,15 +50,21 @@ async function inspect(browser, width, baseline) {
       }));
       const other = await page.evaluate(() => {
         const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-        const values = [];
+        const values = [], header = [];
         while (walk.nextNode()) {
           const el = walk.currentNode.parentElement, value = walk.currentNode.textContent.trim();
-          if (value && /\d/.test(value) && el && !el.closest('.acquisition-panel,script,style,dialog') && el.checkVisibility()) values.push(value);
+          if (!/\d/.test(value) || !el || !el.checkVisibility() || el.closest('.acquisition-panel,script,style,dialog,#daily-title,#daily-summary')) continue;
+          (el.closest('header.cockpit-header') ? header : values).push(value);
         }
         const chart = c => c && [c.data.labels, c.data.datasets.map(d => [d.label, d.data])];
-        return { values, monthly: chart(myChart), daily: chart(myChartDaily) };
+        const daily = chart(myChartDaily);
+        for (const row of daily[1]) if (row[0] === 'План отдела') row[0] = 'План';
+        daily[1].sort(([a],[b]) => a.localeCompare(b,'ru'));
+        const title = document.getElementById('daily-title').textContent;
+        const summary = Array.from(document.querySelectorAll('#daily-summary > span'), span => span.textContent);
+        return { values, header, title, summary, monthly: chart(myChart), daily };
       });
-      if (!baseline) {
+      if (!revision) {
         assert.equal(geometry.length, 3);
         assert.ok(geometry.every(v => String(v) === String(geometry[0])), 'graph columns must align');
         const values = await card.locator('[data-unit-card]').evaluateAll(rows => rows.map(row => {
@@ -67,8 +76,18 @@ async function inspect(browser, width, baseline) {
       }
       result[period] = { other, geometry };
     }
+    assert.deepEqual(result.october.other, result.november.other, 'Changing the cost month must preserve every other displayed value');
+    const chip = page.locator('#daily-legend').getByRole('button', { name: 'С агентом', exact: true });
+    assert.equal(await chip.getAttribute('aria-pressed'), 'false');
+    await chip.click();
+    assert.equal(await chip.getAttribute('aria-pressed'), 'true');
+    const agents = await page.evaluate(() => {
+      const index = myChartDaily.data.datasets.findIndex(d => d.label === 'С агентом' && d.type === 'line');
+      return index >= 0 && myChartDaily.isDatasetVisible(index) ? myChartDaily.data.datasets[index].data : null;
+    });
+    assert.equal(agents?.length, 30, 'The agent chip must draw all 30 November points');
     assert.deepEqual(errors, [], 'Browser console');
-    return result;
+    return { ...result, agents };
   } finally { await context.close(); }
 }
 
@@ -77,12 +96,21 @@ async function inspect(browser, width, baseline) {
   const browser = await chromium.launch({ headless: true, channel: 'chrome' });
   try {
     for (const width of [1440, 1920]) {
-      const before = await inspect(browser, width, true);
+      const before = await inspect(browser, width, reference);
       console.log(width, 'original [offset, width]', before.october.geometry, before.november.geometry);
       if (baselineOnly) continue;
-      const after = await inspect(browser, width, false);
-      for (const period of Object.keys(before)) {
-        assert.deepEqual(after[period].other, before[period].other, 'other dashboard values and chart series');
+      const acceptedHeader = await inspect(browser, width, '5a189a4');
+      const after = await inspect(browser, width);
+      assert.deepEqual(after.agents, before.agents, 'November daily agent deals');
+      for (const period of ['october','november']) {
+        const actual = after[period].other, old = before[period].other;
+        assert.deepEqual(actual.values, old.values, 'Visible numbers outside the accepted header and the new daily heading');
+        assert.deepEqual(actual.header, acceptedHeader[period].other.header, 'All visible header numbers from 5a189a4');
+        assert.equal(old.title, 'Ноябрь 2026 (текущий)');
+        assert.equal(actual.title, 'Ноябрь 2026');
+        assert.deepEqual(actual.summary, ['Сделки 108 / 110','Выполнение 98,2%','Лучший день 25.11 (10)','Дней без сделок 2','Темп 3,6 / день','Прогноз на конец 108']);
+        assert.deepEqual(actual.monthly, old.monthly, 'All monthly series and dates');
+        assert.deepEqual(actual.daily, old.daily, 'All daily series and dates, including the full plan');
         console.log(width, period, 'verified numeric text nodes:', after[period].other.values.length, 'graph:', after[period].geometry[0]);
       }
     }

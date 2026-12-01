@@ -53,9 +53,18 @@ retainDraft=false;ctx.window.closePulseModal('plans-dialog');flush();assert.equa
 // Search is retained but has no launcher in the current header. Test its result without adding a new production control.
 const app=dashboard(html);app.run('activeYear=2026;activeMonths=new Set([11]);selectedMops=new Set(allMops);render();');
 app.element('id-search-input').value='210436';app.run('searchById();');assert.equal(app.element('id-overlay').open,true);assert.match(app.element('id-result-body').innerHTML,/210436/);app.run('closeIdModal();');assert.equal(app.element('id-overlay').open,false);
-// Printing has no changed formulas, HTML or CSS. The new shell is explicitly excluded.
-const old=execFileSync('git',['show','b3944ef:dashboard.html'],{encoding:'utf8'});
+// Compare the original print blocks in order after removing the daily chart's exact rule once.
+const originalReport=execFileSync('git',['show','b3944ef:dashboard.html'],{encoding:'utf8'});
+const approvedHeader=execFileSync('git',['show','5a189a4:dashboard.html'],{encoding:'utf8'});
 const printBlocks=source=>{const result=[];let at=0;while((at=source.indexOf('@media print',at))>=0){const start=source.indexOf('{',at);let depth=1,end=start+1;while(depth){if(source[end]==='{')depth++;if(source[end]==='}')depth--;end++;}result.push(source.slice(at,end));at=end;}return result;};
-assert.deepEqual(printBlocks(html),printBlocks(old));assert.equal(app.run('printReport.toString()'),dashboard(old).run('printReport.toString()'));
+const dailyChartPrint='@media print{.daily-heading .grain-buttons{display:none}.daily-layers button[aria-pressed="false"]{display:none}}';
+const approvedPrint=printBlocks(approvedHeader);
+assert.equal(approvedPrint.length,5,'Five approved print blocks at 5a189a4');
+const currentPrint=printBlocks(html);
+const dailyChartIndex=currentPrint.indexOf(dailyChartPrint);
+assert.notEqual(dailyChartIndex,-1,'Expected the exact daily chart print rule');
+currentPrint.splice(dailyChartIndex,1);
+assert.deepEqual(currentPrint,approvedPrint);
+assert.equal(app.run('printReport.toString()'),dashboard(originalReport).run('printReport.toString()'));
 assert.match(fs.readFileSync('modal-frame.css','utf8'),/@media print\{dialog.modal-shell\{display:none!important/);
 console.log('Eight modal frames: cross/Escape/backdrop, dirty guard, body lock, focus restoration, keyboard navigation and retained print passed');

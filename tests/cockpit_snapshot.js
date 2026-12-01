@@ -1,7 +1,11 @@
 // Numerical regression for a layout-only change. Data and snapshots stay in out/.
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),crypto=require('node:crypto');
-const file=process.env.PULSE_FEED||'out/legacy-pulse-feed.json';
-const html=fs.readFileSync('dashboard.html','utf8'),feed=JSON.parse(fs.readFileSync(file,'utf8'));
+const file=process.env.PULSE_FEED||'out/plans-audit-20261129/feed-20261127.json';
+const record=process.argv.includes('--record');
+// Only the historical renderer can produce the original 365-day reference.
+const html=record?require('node:child_process').execFileSync('git',['show','b3944ef:dashboard.html'],{encoding:'utf8'}):fs.readFileSync('dashboard.html','utf8');
+const feed=JSON.parse(fs.readFileSync(file,'utf8'));
+const baseline=record?null:JSON.parse(fs.readFileSync('out/cockpit/baseline.json','utf8'));
 class Element{
   constructor(){this.style={setProperty(k,v){this[k]=v;}};this.dataset={};this.children=[];this.value='';this.textContent='';this.attrs={};this.classList={add(){},remove(){},toggle(){},contains(){return false;}};}
   set innerHTML(v){this._html=v;this.children=[];} get innerHTML(){return this._html||'';}
@@ -23,7 +27,8 @@ vm.createContext(ctx);
 const scripts=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
 const run=s=>vm.runInContext(s,ctx);
 run(scripts.find(s=>s.includes('const SHEET_ID')));
-ctx.fixtureStartDates=JSON.parse(fs.readFileSync('out/google-access/settings-source.json','utf8')).startDates;
+const savedSettings=JSON.parse(fs.readFileSync('out/google-access/settings-source.json','utf8'));
+ctx.fixtureStartDates=savedSettings.startDates;
 run('settings.startDates={...fixtureStartDates};');
 let main=scripts.find(s=>s.includes('function renderDynVolume')).replace(/\ninit\(\);\s*$/,'');
 assert.ok(main.includes('  // Топ-метрики'));
@@ -40,6 +45,32 @@ run(`const originalBranch=renderBranchSummary;renderBranchSummary=(deals,meeting
   if(originalMonthlyView)monthlyViewConfig=(config)=>config;
   allRows=adaptPulseRows(input);allMops=[...new Set(allRows.filter(isStatRow).map(r=>r[COL.responsible]))];`);
 const cleanChart=chart=>({labels:chart.data.labels,series:chart.data.datasets.map(d=>({label:d.label,data:d.data}))});
+const dailyDatasets=()=>run('myChartDaily.data.datasets');
+if(!record){
+  run("activeYear=2026;activeMonths=new Set([11]);activeDay=null;activeMop=null;render();");
+  assert.equal(run("dailyEnabled.has('plan')"),true);
+  assert.ok(!dailyDatasets().some(d=>d.layer==='plan'||d.label==='План отдела'));
+  assert.match(element('daily-summary').innerHTML,/плана по выбранным группам нет/);
+
+  assert.equal(run("dailyEnabled.has('agent')"),false);
+  run("toggleDailyLayer('agent');");
+  const agentSeries=dailyDatasets().find(d=>d.layer==='agent');
+  assert.ok(agentSeries&&agentSeries.type==='line'&&agentSeries.yAxisID==='y'&&!agentSeries.hidden,'The agent chip must show the daily line');
+  const agents=baseline.periods.november.daily.series.find(d=>d.label==='С агентом');
+  assert.equal(agents.data.length,30);
+  assert.deepEqual(Array.from(agentSeries.data),agents.data,'Every agent point must match the November snapshot, including the three future days');
+  const novemberTarget=savedSettings.planMonths['2026-11'].total;
+  assert.equal(novemberTarget,110);
+  ctx.novemberTarget=novemberTarget;
+  run("settings.planMonths['2026-11']={total:novemberTarget};render();");
+  const planSeries=dailyDatasets().find(d=>d.layer==='plan');
+  assert.ok(planSeries&&planSeries.type==='line'&&planSeries.yAxisID==='y2'&&!planSeries.hidden,'The specified plan must be a visible cumulative line');
+  assert.deepEqual(Array.from(planSeries.data),Array.from({length:30},(_,i)=>Math.round(novemberTarget*(i+1)*10/30)/10));
+
+  // The historical snapshot used the old implicit 100-deal targets for both open months.
+  // Supply exactly those inputs to exercise the stored 30 plan points and the annual totals.
+  run("settings.planMonths['2026-11']={total:100};settings.planMonths['2026-12']={total:100};");
+}
 const result={sourceHash:crypto.createHash('sha256').update(JSON.stringify(feed.rows.map(r=>r.slice(0,29)))).digest('hex'),asOf:'2026-11-27T21:00:00+07:00',periods:{}};
 for(const [key,months] of [['november',[11]],['year',[]]]){
   run(`capture={};activeYear=2026;activeMonths=new Set(${JSON.stringify(months)});activeDay=null;activeMop=null;chartYears.clear();hiddenChartLines.clear();agentLine=true;chartMode='volume';render();`);
@@ -48,10 +79,47 @@ for(const [key,months] of [['november',[11]],['year',[]]]){
   run('renderDynConversion();');
   result.periods[key]={...JSON.parse(values),daily,volume,conversion:cleanChart(run('myChart'))};
 }
-const path='out/cockpit/'+(process.argv.includes('--record')?'baseline':'after')+'.json';
+const path='out/cockpit/'+(record?'baseline':'after')+'.json';
 fs.mkdirSync('out/cockpit',{recursive:true});fs.writeFileSync(path,JSON.stringify(result,null,2)+'\n');
-if(!process.argv.includes('--record'))assert.deepEqual(JSON.parse(JSON.stringify(result)),JSON.parse(fs.readFileSync('out/cockpit/baseline.json','utf8')),'All numbers and underlying chart points must be unchanged');
-console.log(process.argv.includes('--record')?'Baseline recorded':'Numerical baseline matches 1:1',JSON.stringify(Object.fromEntries(Object.entries(result.periods).map(([k,v])=>[k,{deals:v.rating.totalDeals,sum:v.rating.totalSum,meetings:v.rating.totalMeetings,payroll:v.rating.totalZP}]))));
+if(!record){
+  // The day view now focuses on one month, even with a full year selected in the header.
+  // Recover the 365 historical observations through the twelve monthly views.
+  const annual=baseline.periods.year.daily;
+  const history=Object.fromEntries(['БФЛ','Внесудебное банкротство','Прочие услуги','С агентом','Накоплено'].map(label=>[label,[]]));
+  let yearToDate=0;
+  for(let month=1;month<=12;month++){
+    run('activeMonths=new Set(['+month+']);render();');
+    const rows=dailyDatasets();
+    const days=new Date(2026,month,0).getDate();
+    assert.deepEqual(Array.from(run('myChartDaily.data.labels')),Array.from({length:days},(_,i)=>String(i+1)));
+    for(const [label,values] of Object.entries(history)){
+      const row=rows.find(d=>d.label===label);
+      assert.ok(row&&!row.hidden,label+' must be visible in month '+month);
+      for(const value of row.data)values.push(label==='Накоплено'&&value!==null?yearToDate+value:value);
+    }
+    yearToDate=history['Накоплено'].filter(n=>n!==null).at(-1)??0;
+  }
+  for(const [label,values] of Object.entries(history)){
+    assert.deepEqual(values,annual.series.find(s=>s.label===label).data,label+' across all 365 dates');
+  }
+  assert.equal(result.periods.year.rating.plan.total,annual.series.find(s=>s.label==='План').data.at(-1));
+  assert.equal(result.periods.year.forecast,annual.series.find(s=>s.label==='Прогноз').data.at(-1));
+  run('activeMonths.clear();render();');
+
+  // Drawing order and the plan caption changed. Keep all seven November series in both period comparisons.
+  function comparable(snapshot){
+    const copy=JSON.parse(JSON.stringify(snapshot));
+    for(const period of Object.values(copy.periods)){
+      for(const row of period.daily.series)if(row.label==='План отдела')row.label='План';
+      period.daily.series.sort((a,b)=>a.label.localeCompare(b.label,'ru'));
+    }
+    return copy;
+  }
+  const expected=comparable(baseline);
+  expected.periods.year.daily=expected.periods.november.daily;
+  assert.deepEqual(comparable(result),expected,'All dashboard numbers and all seven focused daily series must match the historical snapshot');
+}
+console.log(record?'Baseline recorded':'Numerical baseline matches 1:1',JSON.stringify(Object.fromEntries(Object.entries(result.periods).map(([k,v])=>[k,{deals:v.rating.totalDeals,sum:v.rating.totalSum,meetings:v.rating.totalMeetings,payroll:v.rating.totalZP}]))));
 
 // All five visible modes, including new group breakdowns, checked independently.
 if(run('!!originalMonthlyView')){

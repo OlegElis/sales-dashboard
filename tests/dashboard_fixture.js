@@ -17,7 +17,7 @@ function dashboard(source,date='2026-11-28T10:00:00+07:00'){
   const nodes=new Map(),element=id=>{if(!nodes.has(id))nodes.set(id,new Element());return nodes.get(id);};
   const document={getElementById:element,createElement:()=>new Element(),createElementNS:(_,tag)=>Object.assign(new Element(),{tagName:tag}),querySelectorAll:()=>[],querySelector:()=>null,addEventListener(){},body:new Element()};
   class FixedDate extends Date{constructor(...args){super(...(args.length?args:[Date.parse(date)]));}static now(){return Date.parse(date);}}
-  const ctx={document,window:{addEventListener(){},devicePixelRatio:1},Date:FixedDate,localStorage:{getItem(){return null;},setItem(){}},setTimeout(){},setInterval(){},requestAnimationFrame(){},console,
+  const ctx={document,window:{addEventListener(){},devicePixelRatio:1},Date:FixedDate,localStorage:{getItem(){return null;},setItem(){}},setTimeout(){},setInterval(){},requestAnimationFrame(){},queueMicrotask:fn=>fn(),console,
     Chart:function(el,config){this.config=config;this.data=config.data;this.destroy=()=>{};this.update=()=>{};this.resize=()=>{};},input:feed.rows.map(r=>r.map(String)),fixtureStartDates:shared.startDates,capture:{},confirm:()=>true,prompt:()=>null};
   ctx.openPulseModal=id=>{element(id).showModal();element(id).classList.add('open');};ctx.closePulseModal=id=>{element(id).close();element(id).classList.remove('open');};
 vm.createContext(ctx);const run=code=>vm.runInContext(code,ctx),json=code=>JSON.parse(run('JSON.stringify('+code+')'));
@@ -37,4 +37,24 @@ vm.createContext(ctx);const run=code=>vm.runInContext(code,ctx),json=code=>JSON.
   run(main);run('settings.startDates={...fixtureStartDates};allRows=adaptPulseRows(input);allMops=[...new Set(allRows.filter(isStatRow).map(r=>r[COL.responsible]))];');
   return {run,json,element,nodes};
 }
-module.exports={dashboard};
+// Shared acceptance tests compare the factual series even when charts present different date windows.
+function dailyFacts(app){
+  return app.json(`(()=>{
+    const ym=(y,m)=>y+'-'+String(m).padStart(2,'0');
+    const months=new Set(periodMonths().map(({y,m})=>ym(y,m)));
+    const dates={};
+    for(const row of filteredStatRows()){
+      const name=row[COL.responsible];
+      if(!isPaidRow(row)||isTechMop(name)||(activeMop?name!==activeMop:!selectedMops.has(name)))continue;
+      const date=parseDate(row[COL.datePaid]);
+      if(!date||!months.has(ym(date.getFullYear(),date.getMonth()+1)))continue;
+      const day=dateKey(date),group=row._group||'Прочие услуги';
+      const dayGroups=dates[day]??={};const p=dayGroups[group]??=[0,0,0];
+      p[0]++;p[1]+=parseSum(row[COL.sum]);if(row._agentId)p[2]++;
+    }
+    const rendered=singlePeriodMonth()?myChartDaily.data.datasets.filter(d=>d.label==='Накоплено'||
+      d.type==='bar'&&(!segmentFilters.groups.size||segmentFilters.groups.has(d.label))).map(d=>[d.label,d.data]):null;
+    return {dates,rendered};
+  })()`);
+}
+module.exports={dashboard,dailyFacts};

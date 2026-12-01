@@ -128,6 +128,9 @@ const authMock=`(()=>{
   await page.setViewportSize({width:390,height:844});await page.screenshot({path:'out/google-access/refused-mobile.png'});
   await page.evaluate(()=>PulseAccess.logout());await page.screenshot({path:'out/google-access/login-mobile.png'});
   await page.emulateMedia({reducedMotion:'reduce'});assert.equal(await page.locator('.login-pulse-comet').evaluate(n=>getComputedStyle(n).display),'none');
+  // The repeated sign-ins share the production 40-reads-per-minute budget.
+  // Start the final independent account-switch case in the next minute of the test clock.
+  await page.clock.fastForward(61000);
   await page.evaluate(()=>{testAuth.action='ok';});await login();
   const oldCount=count;
   await page.evaluate(()=>testAuth.change({uid:'other',email:'other@example.test',emailVerified:true}));

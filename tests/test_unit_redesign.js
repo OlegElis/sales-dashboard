@@ -2,7 +2,7 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const html=fs.readFileSync('dashboard.html','utf8');
 const sheetSettings=JSON.parse(fs.readFileSync('out/google-access/settings-source.json','utf8'));
 const original=execFileSync('git',['show','0105f2b:dashboard.html'],{encoding:'utf8'});
-const {dashboard}=require('./dashboard_fixture');
+const {dashboard,dailyFacts}=require('./dashboard_fixture');
 const current=dashboard(html),before=dashboard(original),{run,json,element}=current;
 const reset='Object.values(segmentFilters).forEach(s=>s.clear());activeYears.clear();activeYear=2026;activeMonths=new Set([11]);activeDay=null;activeMop=null;selectedMops=new Set(allMops);';
 run(reset+'render();');
@@ -58,8 +58,9 @@ for(const [name,setup] of scenarios){
   // The historical annual target includes the December plan from the shared sheet.
   for(const app of [old,fresh])app.run('receiveSharedSettings('+JSON.stringify(sheetSettings)+');'+setup+'render();');
   assert.deepEqual(fresh.json('capture'),old.json('capture'),name+' unchanged calculations and payroll breakdown');
-  for(const chart of ['myChart','myChartDaily'])assert.deepEqual(fresh.json(chart+'.data'),old.json(chart+'.data'),name+' '+chart+' original points unchanged');
-  for(const [id,node] of old.nodes)if(/^(m-|pp-|pn-|cd-|daily-title|period-desc|forecast-caption)/.test(id)){
+  assert.deepEqual(fresh.json('myChart.data'),old.json('myChart.data'),name+' history points');
+  assert.deepEqual(dailyFacts(fresh),dailyFacts(old),name+' factual daily points');
+  for(const [id,node] of old.nodes)if(/^(m-|pp-|pn-|cd-|period-desc|forecast-caption)/.test(id)){
     assert.equal(fresh.element(id).textContent,node.textContent,name+' '+id);assert.equal(fresh.element(id).innerHTML,node.innerHTML,name+' '+id+' markup');
   }
 }

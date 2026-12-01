@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { execFileSync } = require('node:child_process');
 process.env.PULSE_FEED ||= 'out/acquisition-20261130/snapshot.json';
-const { dashboard } = require('./dashboard_fixture');
+const { dashboard, dailyFacts } = require('./dashboard_fixture');
 const date = '2026-11-30T12:00:00+07:00';
 const current = dashboard(fs.readFileSync('dashboard.html', 'utf8'), date);
 const previous = dashboard(execFileSync('git', ['show', '9b54489:dashboard.html'], { encoding: 'utf8' }), date);
@@ -35,7 +35,8 @@ for (const [preview, facts, estimates, changes] of [
   assert.equal((html.match(/class="cost-fot-notice"/g) || []).length, Number(preview));
   assert.equal(html.includes('ФОТ внесён на 33%'), preview);
   assert.deepEqual(current.json('capture'), previous.json('capture'));
-  for (const chart of ['myChart','myChartDaily']) assert.deepEqual(current.json(chart + '.data'), previous.json(chart + '.data'));
+  assert.deepEqual(current.json('myChart.data'), previous.json('myChart.data'));
+  assert.deepEqual(dailyFacts(current),dailyFacts(previous));
 }
 
 function graph(values, base, estimate) {
