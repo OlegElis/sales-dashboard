@@ -98,6 +98,28 @@ run('selectWholeMonth();');assert.equal(element('board-live').hidden,false);asse
 run('activeMonths=new Set([10]);render();');assert.equal(element('board-live').hidden,true);assert.equal(element('board-time-label').textContent,'ВЫПОЛНЕНИЕ, %');assert.equal(element('board-result-label').textContent,'СР. ЧЕК');assert.equal(element('board-deals').textContent,129);
 run('activeMonths=new Set([9,10]);render();');assert.equal(json('heartbeatModel().items').length,2);assert.equal(element('board-deals').textContent,231);
 run('selectWholeYear();');assert.equal(json('heartbeatModel().items').length,12);assert.equal(element('board-deals').textContent,1133);
+// A missing open month makes the annual target and the adjusted target incomplete.
+const year=dashboard(html,'2026-11-27T21:00:00+07:00');
+year.run(reset+'selectWholeYear();');
+const annualTotals=()=>year.json('[displayTotalPlan(),dealsAdjusted,scoreboardState.totalDeals,dealsForecast]');
+assert.equal(year.run('getPlanForMonth(2026,12).total'),null);
+assert.deepEqual(annualTotals(),[null,null,1133,1262]);
+assert.equal(year.element('board-deals-plan').textContent,'план неполный');
+assert.equal(year.element('m-deals-sub2').textContent,'С учётом факта: план неполный');
+assert.match(year.element('daily-forecast-pill').innerHTML,/план неполный/);
+assert.equal(year.element('board-delta').textContent,'');
+year.run("settings.planMonths['2026-12']={total:100};render();");
+assert.deepEqual(annualTotals(),[1200,1233,1133,1262]);
+assert.equal(year.element('board-deals-plan').textContent,': 1200');
+assert.match(year.element('daily-forecast-pill').title,/1233/);
+year.run("settings.planMonths['2026-12']={total:0};render();");
+assert.deepEqual(annualTotals(),[1100,1133,1133,1262],'Zero is a specified plan');
+assert.equal(year.element('board-deals-plan').textContent,': 1100');
+year.run("delete settings.planMonths['2026-12'];activeMonths=new Set([12]);render();");
+assert.equal(year.element('board-deals-plan').textContent,'нет плана','A single month keeps its own no-plan state');
+const decemberYear=dashboard(html,'2026-12-01T10:00:00+07:00');
+decemberYear.run(reset+'activeMonths=new Set(Array.from({length:12},(_,i)=>i+1));render();');
+assert.deepEqual(decemberYear.json('[displayTotalPlan(),dealsAdjusted,scoreboardState.incompleteAnnualPlan]'),[null,null,true],'An absent current month also makes the explicit twelve-month period incomplete');
 run('activeYears=new Set([2025,2026]);render();');assert.equal(json('heartbeatModel().items').length,24);
 run(reset+'segmentFilters.managers.add("1774");render();');assert.equal(run('heartbeatModel().items.reduce((n,i)=>n+i.value,0)'),run('scoreboardState.totalDeals'));
 run(reset+'segmentFilters.products.add("ВКИ");render();');assert.equal(element('board-deals-plan').textContent,'нет плана');assert.equal(run('heartbeatModel().plan'),null);assert.equal(run('heartbeatModel().strongThreshold'),200/30);
