@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),{execFileSync}=require('node:child_process');
-const P=require('../pulse-plans'),{dashboard}=require('./dashboard_fixture');
+const P=require('../pulse-plans'),{dashboard,translateEmptyConversion}=require('./dashboard_fixture');
 process.env.TZ='Asia/Novosibirsk';
 const stamp='2026-11-29T12:18:11+07:00',settings=JSON.parse(fs.readFileSync('out/google-access/settings-source.json'));
 const before=dashboard(execFileSync('git',['show','31273e5:dashboard.html'],{encoding:'utf8'}),stamp),after=dashboard(fs.readFileSync('dashboard.html','utf8'),stamp);
@@ -16,6 +16,7 @@ function compare(year,months,days=null){
    products:Object.fromEntries(productPlanNames().map(n=>[n,productTarget(n).target]).filter(([,t])=>t!==null)),
    staff:capture.managers.map(({name,zp,bd})=>({name,zp,bd})),payroll:capture.totalZP})`;
   const actual=after.json(snapshot),expected=before.json(snapshot);
+  translateEmptyConversion(expected.staff);
   assert.deepEqual(actual,expected,year+' '+months+' день '+days);
   if(months.length===1){
     const month=String(months[0]).padStart(2,'0');

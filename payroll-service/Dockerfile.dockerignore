@@ -1,0 +1,17 @@
+**
+!pulse-sheets.js
+!pulse-plan-store.js
+!pulse-plans.js
+!pulse-payroll.js
+!pulse-motivation.js
+!tools/
+tools/*
+!tools/migrate_motivation.js
+!payroll-service/
+payroll-service/*
+!payroll-service/Dockerfile
+!payroll-service/package.json
+!payroll-service/package-lock.json
+!payroll-service/domain.js
+!payroll-service/sheets.js
+!payroll-service/server.js

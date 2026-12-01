@@ -5,7 +5,7 @@ const {execFileSync}=require('node:child_process');
 process.env.PULSE_FEED ||= 'out/daily-chart-20261201/feed-20261201.json';
 const {dashboard}=require('./dashboard_fixture');
 const source=fs.readFileSync('dashboard.html','utf8');
-const baseline=execFileSync('git',['show','9fa3689:dashboard.html'],{encoding:'utf8'});
+const baseline=execFileSync('git',['show','9e62a50:dashboard.html'],{encoding:'utf8'});
 const grids=JSON.parse(fs.readFileSync(process.env.PULSE_PLAN_CONTROLS||'out/motivation-20261130/controls.json','utf8'));
 const config={...require('../pulse-sheets').parseSettings(grids.settings),plansGrid:require('../pulse-plan-store').records(grids.sales),salaryGrid:require('../pulse-plan-store').records(grids.salary)};
 const date='2026-12-01T12:00:00+07:00';
@@ -13,13 +13,18 @@ const app=dashboard(source,date),before=dashboard(baseline,date);
 const {run,json,element}=app;
 for(const a of [before,app])a.run('receiveSharedSettings('+JSON.stringify(config)+');');
 function choose(a,months,day=null){a.run('activeYear=2026;activeYears.clear();activeMonths=new Set('+JSON.stringify(months)+');activeDay='+day+';activeMop=null;render()');}
-function business(a){
+function business(a,compareLayout=false){
   const values=Object.fromEntries([...a.nodes].filter(([k])=>/^(m-|cd-|pn-|pp-|tile-|board-|rtbody$|forecast-caption$|daily-forecast-pill$|unit-cost-summary$|branch-table$)/.test(k)).map(([k,n])=>[k,[n.textContent,n.innerHTML,n.children.map(child=>child.innerHTML)]]));
+  if(compareLayout){
+    // Only the presentation of compensation and the wording of conversion-window tooltips changed.
+    values.rtbody[2]=values.rtbody[2].map(html=>html.replace(/<span class="salary-private"><span>([^<]*)<\/span><\/span>/g,'$1').replaceAll(' data-salary-tip','')
+      .replace(/(?:Сглаженная конверсия за текущий \+ 2 предыдущих месяца|Конверсия за (?:true|3) мес\.)/g,'Конверсия за 3 месяца'));
+  }
   return {values,numbers:a.json('capture'),history:a.json('myChart.data')};
 }
 for(const [months,day] of [[[11],null],[[12],null],[[11],9],[[10,11],null],[[],null]]){
   for(const a of [before,app])choose(a,months,day);
-  assert.deepEqual(business(app),business(before),'Other dashboard values, including the forecast and payroll, match the published page');
+  assert.deepEqual(business(app,true),business(before,true),'Other dashboard values, including the forecast and payroll, match the published page');
 }
 choose(app,[11]);
 const model=()=>json('(()=>{const m=buildDailyModel();return {...m,groups:[...m.groups]};})()');

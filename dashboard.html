@@ -2,14 +2,14 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="pulse-build" content="e1ff5101af2fc942">
-<meta name="pulse-writer" content="a30c22c58377e9e4">
+<meta name="pulse-build" content="49dc56d98b64344c">
+<meta name="pulse-writer" content="28e7f495772b9d0d">
 <script src="pulse-release.js?v=1e7c0e32c7402031" integrity="sha256-HnwOMsdAIDGRZTLZq421zv2Lcgj92TDv9Cc1ripDy4M="></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Пульс отдела продаж - ГК ОПОРА</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23fff'/%3E%3Cpolyline points='0,32 10,32 18,10 26,54 34,18 40,42 48,32 64,32' stroke='%23A32D2D' stroke-width='5' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap&v=e1ff5101af2fc942" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap&v=49dc56d98b64344c" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js?v=4.4.1"></script>
 <style>
 :root{--bg:#f5f4f0;--surface:#fff;--s2:#f0ede8;--border:rgba(0,0,0,0.08);--border2:rgba(0,0,0,0.15);--text:#1a1a18;--t2:#6b6a65;--t3:#9b9a95;--green:#3B6D11;--gbg:#EAF3DE;--amber:#854F0B;--abg:#FAEEDA;--aborder:#FAC775;--red:#A32D2D;--rbg:#FCEBEB;--blue:#185FA5;--bbg:#E6F1FB;--r:12px;--rs:8px;}
@@ -623,6 +623,15 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-h
 .ranking-deals{display:flex;align-items:center;justify-content:flex-end;gap:4px;background:none}.ranking-deals strong{font-size:14px;font-weight:500}.ranking-deals .same-day{font-size:11px;color:var(--t2);margin:0}.ranking-meter{display:inline-block;flex:0 0 48px;width:48px;height:4px;position:relative;background:#e9e7e2;border-radius:3px}.ranking-meter.deals{flex-basis:46px;width:46px}.ranking-meter i{display:block;height:4px;border-radius:3px}.ranking-meter i.pg{background:var(--green)}.ranking-meter i.pa{background:var(--amber)}.ranking-meter i.pr{background:var(--red)}.ranking-meter b{position:absolute;top:-2px;width:1px;height:8px;background:#222}
 .ranking-conversion{display:flex;justify-content:flex-end;align-items:center;gap:4px;background:none}.ranking-collected{display:block;font-size:11px;line-height:1.3;color:var(--t2)}.manager-checks{display:flex;justify-content:flex-end;align-items:center;gap:3px;white-space:nowrap}.manager-checks small{font-size:11px;color:var(--t2)}.check-overall{border-radius:5px;padding:2px 4px}.salary-number{color:var(--text);font-weight:500}.salary-track{display:flex;width:96px;height:5px;margin:5px 0 0 auto;background:#efeeeb;border-radius:3px;overflow:hidden}.salary-track i{height:100%}.salary-base{background:#a6aaa8}.salary-deals{background:#91b9e1}.salary-conversion{background:#98b78e}.salary-check{background:#dfbc73}
 .ranking-footer{padding:6px 9px;font-size:11px;line-height:1.5;color:var(--t2)}.salary-legend{display:flex;gap:9px;flex-wrap:wrap}.salary-legend span{display:inline-flex;align-items:center;gap:4px}.salary-legend i{width:9px;height:6px;border-radius:1px;display:inline-block}.salary-legend .plan-mark{width:1px;height:9px;background:#222}.technical-heading{font-size:11px;color:var(--t2);background:var(--s2)}
+.salary-eye{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;width:24px;height:24px;padding:3px;border:0;border-radius:5px;background:transparent;color:var(--t2);cursor:pointer}
+.salary-eye:hover,.salary-eye:focus-visible{background:var(--bbg);color:var(--blue)}.salary-eye:focus-visible{outline:2px solid currentColor}
+.salary-eye svg{width:17px;height:17px}.salary-eye-slash{display:none}.salary-hidden .salary-eye-slash{display:block}
+.salary-heading{display:flex;align-items:center;justify-content:flex-end;gap:3px}.salary-heading>span{white-space:normal;min-width:0}.salary-heading .salary-eye{flex:0 0 24px}
+.salary-hidden .salary-private,.salary-hidden .salary-track,.salary-hidden #zp-salary-stack{user-select:none;-webkit-user-select:none}
+.salary-hidden .salary-private>*,.salary-hidden .salary-track>*,.salary-hidden #zp-salary-stack>*{display:none!important}
+.salary-hidden .salary-private::before{content:"••••••" / "Скрыто";display:inline-block;letter-spacing:.06em;line-height:1;color:#77818c;filter:blur(5.5px);print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.salary-hidden .salary-track,.salary-hidden #zp-salary-stack:not(:empty){background:#b4bdc6;filter:blur(5px);print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.salary-hidden .salary-track{width:46px;max-width:100%}
 .cockpit #ranking-head tr+tr th:nth-child(3){padding-left:0;padding-right:0}
 @media(max-width:1100px){.cockpit #rtable{min-width:810px}}
 @media(max-width:800px){.cockpit #rtable th,.cockpit #rtable td{display:table-cell}}
@@ -789,10 +798,10 @@ body.auth-locked{overflow:hidden}
 <link rel="stylesheet" href="pulse-acquisition.css?v=3728a4c70a4f63cd" integrity="sha256-NyikxwpPY81M/J4V8DlK8+debxwUQmSzP48SE4m1i1Y=">
 <link rel="stylesheet" href="modal-frame.css?v=6e2767f1391c0888" integrity="sha256-bidn8TkcCIiU+K1uz6C4bUlk/AHbOZcoL2C5Bd6ks4U=">
 <link rel="stylesheet" href="pulse-login.css?v=504e55674ecb4620" integrity="sha256-UE5VZ07LRiDMA7/4Q5QwyCrq52LzJTmauwBKvo0UI3I=">
-<link rel="stylesheet" href="pulse-plans.css?v=85514d508ecd0320" integrity="sha256-hVFNUI7NAyBd/ThFRu/80IWZik00wTO0DS1NIKSa0Yk=">
+<link rel="stylesheet" href="pulse-plans.css?v=107f5a1aca014ceb" integrity="sha256-EH9aGsoBTOtejF1OkHXLUUVG1syZO5GPdKvxFARCLqs=">
 <script src="modal-frame.js?v=f5b832c94b18881e" defer integrity="sha256-9bgyyUsYiB4v2HyUPzt8zQe1YL+g8SFBjbIXuQQxP+4="></script>
 </head>
-<body class="cockpit auth-locked">
+<body class="cockpit auth-locked salary-hidden">
 
 <!-- Google login: no data is requested before access is confirmed. -->
 <div id="login-screen" data-state="idle" role="region" aria-labelledby="login-title">
@@ -817,6 +826,34 @@ body.auth-locked{overflow:hidden}
 </div>
 
 <script>
+const SALARY_VISIBILITY_KEY='pulse_salary_visible';
+let salariesVisible=false;
+try{salariesVisible=sessionStorage.getItem(SALARY_VISIBILITY_KEY)==='1';}catch{}
+if(salariesVisible)document.body.classList.remove('salary-hidden');
+const salaryTips=new WeakMap();
+function privateSalary(text){
+  return '<span class="salary-private"><span>'+htmlText(text)+'</span></span>';
+}
+function salaryVisibilityButton(){
+  const label=salariesVisible?'Скрыть зарплаты':'Показать зарплаты';
+  return `<button type="button" class="salary-eye no-print" aria-label="${label}" title="${label}" aria-pressed="${salariesVisible}" onclick="toggleSalaryVisibility()"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.7-7 10-7 10 7 10 7-3.7 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="salary-eye-slash" d="m3 3 18 18"/></svg></button>`;
+}
+function syncSalaryTips(root){
+  for(const node of root.querySelectorAll('[data-salary-tip]')){
+    if(!salariesVisible&&node.title){salaryTips.set(node,node.title);node.removeAttribute('title');}
+    if(salariesVisible&&salaryTips.has(node)){node.title=salaryTips.get(node);salaryTips.delete(node);}
+  }
+}
+function toggleSalaryVisibility(){
+  salariesVisible=!salariesVisible;
+  try{sessionStorage.setItem(SALARY_VISIBILITY_KEY,salariesVisible?'1':'0');}catch{}
+  document.body.classList.toggle('salary-hidden',!salariesVisible);
+  const label=salariesVisible?'Скрыть зарплаты':'Показать зарплаты';
+  for(const button of document.querySelectorAll('.salary-eye')){
+    button.title=label;button.setAttribute('aria-label',label);button.setAttribute('aria-pressed',String(salariesVisible));
+  }
+  syncSalaryTips(document);
+}
 const SHEET_ID = null; // The authenticated reader is configured in google-access-config.js.
 let pulseSnapshot=null;
 const pulseTechnicalNames=new Set();
@@ -838,9 +875,23 @@ const NO_ZP_MOPS = new Set(['Кривчикова Мария Ивановна'])
 const SETTINGS_KEY='opora_settings_v3';
 const PLAN_DEFAULT={deals:16,avgCheck:225000,conv1:25,conv24:65,total:100};
 const ZP_DEFAULT=Object.freeze({deals:16,avgCheck:225000,conv1:25,conv24:65});
-let salesMonths=Object.create(null),salesGrid=[],salaryGrid=[],salaryEditorBase=[];
+let salesMonths=Object.create(null),salesGrid=[],salaryGrid=[];
 const SALARY_LABELS={deals:'Сделки, шт.',avgCheck:'Средний чек, ₽',conv1:'Конверсия OFBFL, %',conv24:'Конверсия AG/R/OP, %'};
 let ZP_PARAMS=Object.create(null);
+let motivationMonths=Object.create(null),payrollView=null;
+function motivationFor(key){
+  return motivationMonths[key]||PulseMotivation.month(key<PulseMotivation.firstSalesMonth?salaryParamsFor(key):null);
+}
+function canSeeSalary(name){
+  const access=window.PulseAccess;
+  if(!access)return true;
+  if(payrollView?.unavailable)return false;
+  return !!access.ready&&(access.admin||!!name&&name===payrollView?.ownName);
+}
+function receivePayView(value){
+  payrollView=value||null;
+  motivationMonths=value?PulseMotivation.decode(value.motivationGrid||[]):Object.create(null);
+}
 function monthKey(y,m){return String(y)+'-'+String(m).padStart(2,'0');}
 function relativeMonth(key,offset){
   const [y,m]=key.split('-').map(Number),date=new Date(y,m-1+offset,1);
@@ -907,6 +958,7 @@ function updateSettingsStatus(){
 }
 function receiveSharedSettings(value){
   const data=value||{};
+  receivePayView(data.payroll);
   const legacy={planDefault:{...PLAN_DEFAULT,...data.planDefault},planMonths:data.planMonths||{},
     startDates:{...START_DATES_DEFAULT,...data.startDates},productPlans:productPlansForFirebase(data.productPlans||{},true)};
   const plans=data.plansGrid||[],salary=data.salaryGrid||[];
@@ -942,6 +994,7 @@ function salesPeriodPlans(){
   return {total,amount,avgCheck:total?amount/total:null,deals:null,conv1:conv('conv1'),conv24:conv('conv24'),collection:months.every(p=>p.collection!=null)?months.reduce((s,p)=>s+p.collection,0):null};
 }
 function managerSalesPlan(name){
+  if(!canSeeSalary(name))return null;
   if(!singlePeriodMonth())return null;
   const m=[...activeMonths][0],key=monthKey(activeYear,m),entry=salesMonths[key],product=selectedProductPlan();
   if(!entry||entry.archive&&!entry.members[name]?.allocated){
@@ -974,22 +1027,16 @@ function loadSettings(){
   refreshSalaryParams(settings);
   try{
     salaryGrid=JSON.parse(localStorage.getItem('pulse_preview_sheet_Параметры ЗП')||'[]');
-    Object.assign(ZP_PARAMS,decodeSalary(salaryGrid));loadSalesGrid(JSON.parse(localStorage.getItem('pulse_preview_sheet_Планы')||'[]'));
+    Object.assign(ZP_PARAMS,decodeSalary(salaryGrid));
+    const privateBook=JSON.parse(localStorage.getItem('pulse_preview_payroll_book')||'null');
+    receivePayView(privateBook);loadSalesGrid(privateBook?.plansGrid||JSON.parse(localStorage.getItem('pulse_preview_sheet_Планы')||'[]'));
   }catch(error){settingsSync.error=error.message;}
   applyPlanToGlobals(settings.planDefault);
 }
-function getSeniorityBonus(name,periodDays,monthDays){
-  const ds=settings.startDates[name]; if(!ds)return{bonus:0,years:0,daysToNext:null,startDate:null};
-  const start=parseDate(ds); if(!start)return{bonus:0,years:0,daysToNext:null,startDate:null};
-  const today=new Date();
-  const msPerDay=1000*60*60*24;
-  const years=Math.floor((today-start)/(365.25*msPerDay));
-  // Дата следующего повышения - ближайший день годовщины
-  const nextAnniv=new Date(start);
-  nextAnniv.setFullYear(start.getFullYear()+years+1);
-  const daysToNext=Math.ceil((nextAnniv-today)/msPerDay);
-  const bonus=years>0?Math.round(years*2000/monthDays*periodDays):0;
-  return{bonus,years,daysToNext,startDate:ds};
+function getSeniorityBonus(name,periodDays,monthDays,rules=PulsePayroll.defaults,asOf=new Date()){
+  const ds=settings.startDates[name],start=ds&&parseDate(ds);
+  if(!start)return {bonus:0,years:0,daysToNext:null,startDate:null};
+  return {...PulsePayroll.tenure(start,asOf,periodDays,monthDays,rules),startDate:ds};
 }
 const COL = {
   id:0, clientName:3, sum:5, direction:7, responsible:8, responsibleText:9,
@@ -1173,7 +1220,7 @@ function sourceSignature(meta){return JSON.stringify([meta[16],meta[17],String(m
     <div class="stat-cell"><div class="stat-lbl">Средний чек</div><div class="tile-value"><strong class="stat-val" id="m-avg">-</strong><span class="tile-unit" id="tile-check-plan"></span></div><div class="tile-progress" id="tile-check-bar"></div><div class="tile-foot" id="tile-check-groups"></div></div>
     <div class="stat-cell"><button type="button" class="stat-lbl goods-link" onclick="openGoods()" title="Товары отдела и менеджеров">Из чего продажи ↗</button><div class="tile-mix" id="tile-mix-bar"></div><div class="tile-mix-counts" id="tile-mix-counts"></div><div id="tile-goods" class="tile-goods" title="Всего / план. В скобках отдельно / в составе"></div><div class="tile-foot" id="tile-agents"></div><div class="product-composition" id="product-composition"></div></div>
     <div class="stat-cell" id="tile-collections"><div class="stat-lbl">Собрано денег</div><div class="tile-value"><strong class="stat-val" id="tile-collected">-</strong><span class="tile-unit">₽</span></div><div class="tile-progress" id="tile-collected-bar"></div><div class="tile-foot" id="tile-collected-sub"></div></div>
-    <div class="stat-cell"><div class="stat-lbl">ФОТ отдела</div><div class="tile-value"><strong class="stat-val" id="m-fot">-</strong><span class="tile-unit">₽</span></div><div class="tile-foot" id="tile-payroll-sub"></div><div class="tile-foot" id="tile-payroll-people"></div></div>
+    <div class="stat-cell"><div class="stat-lbl">ФОТ отдела</div><div class="tile-value"><strong class="stat-val" id="m-fot">-</strong><span class="tile-unit">₽</span></div><div class="tile-foot"><span id="tile-payroll-sub"></span></div><div class="tile-foot" id="tile-payroll-people"></div></div>
   </section>
   <!-- Совместимость с прежними отображениями: идентификаторы остаются единственными. -->
   <div id="legacy-summary" hidden aria-hidden="true"><span id="m-fot-sub"></span><span id="pp-deals"></span><span id="m-deals"></span><span id="m-deals-sub"></span><span id="bar-deals"></span><span id="pn-deals"></span><span id="m-sameday"></span><span id="pp-sum"></span><span id="m-sum"></span><span id="bar-sum"></span><span id="m-sum-sub"></span><span id="sum-deviation"></span><span id="pn-sum"></span><span id="pp-avg"></span><span id="bar-avg"></span><span id="m-avg-sub"></span><span id="pn-avg"></span><span id="fot-share"></span><span id="forecast-caption"></span><span id="cd-day"></span><span id="daily-forecast-pill"></span><span id="cd-pace"></span><span id="cd-need"></span><span id="cd-perday"></span><span id="m-deals-sub2"></span></div>
@@ -1221,11 +1268,11 @@ function sourceSignature(meta){return JSON.stringify([meta[16],meta[17],String(m
   <div class="modal-body"><table class="goods-table"><thead><tr><th>Товар</th><th>Всего, факт / план</th><th>Отдельно, факт / план</th><th>В составе, факт / план</th></tr></thead><tbody id="goods-body"></tbody></table></div>
 </section></dialog>
 <dialog id="plans-dialog" class="modal-shell" aria-labelledby="plans-title"><section class="modal-frame">
-  <header class="plans-head"><div class="plans-top"><h2 id="plans-title">ПЛАНЫ</h2>
+  <header class="plans-head"><div class="plans-top"><h2 id="plans-title">ПЛАНЫ</h2><span data-salary-eye></span>
     <div class="plan-period"><button class="sb-btn sb-icon" data-shift="-1" aria-label="Предыдущий месяц">‹</button><b id="plans-period"></b><button class="sb-btn sb-icon" data-shift="1" aria-label="Следующий месяц">›</button></div>
     <div class="plan-switch" id="plans-modes" aria-label="Режим месяца" hidden><button class="sb-btn" data-mode="department">Отделу</button><button class="sb-btn" data-mode="managers">По менеджерам</button></div><b class="plan-switch" id="plans-read-mode" hidden></b>
     <button class="sb-btn sb-icon modal-close" aria-label="Закрыть">×</button></div><div class="plan-score" id="plans-score"></div></header>
-  <div class="plan-columns"><aside class="plan-side"><div id="plans-list"></div><button id="plans-add-person" class="plan-action" data-action="add-person" hidden>+ Добавить менеджера</button></aside><section id="plans-detail" class="plan-detail"></section></div>
+  <div class="plan-columns"><aside class="plan-side"><div id="plans-list"></div><button id="plans-add-person" class="plan-action" data-action="add-person" hidden>+ Добавить менеджера</button></aside><section class="plan-pane"><nav id="plan-tabs" class="plan-tabs" aria-label="Раздел плана"><button type="button" data-plan-tab="sales" aria-pressed="true">Продажи</button><button type="button" data-plan-tab="motivation" aria-pressed="false">Мотивация (ФОТ)</button></nav><section id="plans-detail" class="plan-detail"></section></section></div>
   <p id="plans-fact-note" class="plans-fact-note" role="status"></p>
   <p id="plans-error" class="plans-error" role="alert"></p><footer class="plans-foot">
     <div id="plans-footer-actions" class="plan-tools" hidden><button class="plan-action" data-action="copy-previous">Скопировать с прошлого месяца</button>
@@ -1857,108 +1904,8 @@ function calcConversions(rows,mopName,year,month){
   return{conv1:conversionValue(p1,c1,available),conv24:conversionValue(p24,c24,available),c1,c24,p1,p24,available,month:{y:year,m:month},meet1,meet24,deal1,deal24};
 }
 
-function calcZP(deals,sumTotal,conv1,conv24,periodDays,monthDays,seniorityBonus=0,seniorityYears=0,seniorityDaysToNext=null,seniorityStartDate=null,convRaw=null,params=ZP_DEFAULT){
-  const bd=[]; // breakdown: {label,formula,amount,cls}
-  function row(label,formula,amount,cls){bd.push({label,formula,amount,cls});}
-
-  // Оклад
-  const oklad=Math.round(30000/monthDays*periodDays);
-  row('Оклад',`30 000 ÷ ${monthDays} дн. × ${periodDays} дн. отраб.`,oklad,'pg');
-  let zp=oklad;
-
-  // Надбавка за стаж (сразу после оклада)
-  if(seniorityDaysToNext!==null){
-    const nextTxt=seniorityDaysToNext>0?` · до повышения ${seniorityDaysToNext} дн.`:'';
-    const dateTxt=seniorityStartDate?` (с ${seniorityStartDate})`:'';
-    if(seniorityYears>0){
-      const yLabel=seniorityYears===1?'год':seniorityYears<5?'года':'лет';
-      row('Надбавка за стаж',`${seniorityYears} ${yLabel} × 2 000 ₽ ÷ ${monthDays} × ${periodDays} дн.${nextTxt}${dateTxt}`,seniorityBonus,'pg');
-    }else{
-      row('Надбавка за стаж',`Первый год не завершён${nextTxt}${dateTxt}`,0,'');
-    }
-    zp+=seniorityBonus;
-  }
-
-  // KPI сделки
-  const diff=deals-params.deals;
-  let kpiD;
-  const sign=n=>n>0?'+'+n:String(n);
-  if(deals===0){
-    kpiD=0;
-    row('KPI (сделки)',`${deals} сд. = 0`,0,'pr');
-  } else if(diff>=0){
-    kpiD=72000+diff*5000;
-    const extra=diff>0?` + ${diff}×5 000`:'' ;
-    row('KPI (сделки)',`${deals} сд. (${sign(diff)} к плану ${params.deals}) = 72 000${extra}`,kpiD,'pg');
-  } else {
-    kpiD=Math.max(0,72000+diff*4500);
-    row('KPI (сделки)',`${deals} сд. (${sign(diff)} к плану ${params.deals}) = 72 000 + (${diff})×4 500 = ${fmt(72000+diff*4500)}${kpiD===0?' = мин. 0':''}`,kpiD,diff<-4?'pr':'pa');
-  }
-  zp+=kpiD;
-
-  // Коэффициент пропорции дней (для конверсий - как оклад)
-  const dayK=periodDays/monthDays;
-
-  // Конверсии и чек - только если есть сделки
-  if(deals>0){
-    // Конв. #1
-    const dc1=conv1-params.conv1;
-    const src1=convRaw&&convRaw.c1>0?` [${convRaw.p1} сд / ${convRaw.c1} встр]`:'';
-    let kC1raw;
-    if(conv1<15){
-      kC1raw=0;
-      row('Конв. #1',`${conv1}%${src1} < 15% (порог) = 0`,0,'pr');
-    } else if(dc1<0){
-      kC1raw=Math.max(0,18000+dc1*1800);
-      row('Конв. #1',`${conv1}%${src1} (${sign(dc1)} к плану ${params.conv1}%) = (18 000 + (${dc1})×1 800) ÷ ${monthDays} × ${periodDays}`,Math.round(kC1raw*dayK),'pa');
-    } else {
-      kC1raw=18000+dc1*750;
-      row('Конв. #1',`${conv1}%${src1} (${sign(dc1)} к плану ${params.conv1}%) = (18 000 + ${dc1}×750) ÷ ${monthDays} × ${periodDays}`,Math.round(kC1raw*dayK),'pg');
-    }
-    const kC1=Math.round(kC1raw*dayK);
-    zp+=kC1;
-
-    // Конв. #2-4 (план 65%, порог 45%, штраф 900/ед, бонус 750/ед)
-    const dc24=conv24-params.conv24;
-    const src24=convRaw&&convRaw.c24>0?` [${convRaw.p24} сд / ${convRaw.c24} встр]`:'';
-    let kC24raw;
-    if(conv24<45){
-      kC24raw=0;
-      row('Конв. #2-4',`${conv24}%${src24} < 45% (порог) = 0`,0,'pr');
-    } else if(dc24<0){
-      kC24raw=Math.max(0,18000+dc24*900);
-      row('Конв. #2-4',`${conv24}%${src24} (${sign(dc24)} к плану ${params.conv24}%) = (18 000 + (${dc24})×900) ÷ ${monthDays} × ${periodDays}`,Math.round(kC24raw*dayK),'pa');
-    } else {
-      kC24raw=18000+dc24*750;
-      row('Конв. #2-4',`${conv24}%${src24} (${sign(dc24)} к плану ${params.conv24}%) = (18 000 + ${dc24}×750) ÷ ${monthDays} × ${periodDays}`,Math.round(kC24raw*dayK),'pg');
-    }
-    const kC24=Math.round(kC24raw*dayK);
-    zp+=kC24;
-
-    // Средний чек (план 225к, штраф 168/тыс, бонус 1000/тыс)
-    const avg=Math.round(sumTotal/deals);
-    const davg=Math.round((avg-params.avgCheck)/1000);
-    let kAvg;
-    const AVG_MIN=150000;
-    let kAvgRaw;
-    if(avg<AVG_MIN){
-      kAvgRaw=0;
-      row('Ср. чек',`${fmtK(avg)} < 150 тыс. (порог) = 0`,0,'pr');
-    } else if(davg<0){
-      kAvgRaw=12000+davg*160;
-      row('Ср. чек',`${fmtK(avg)} (${sign(davg)} тыс. к плану ${fmtK(params.avgCheck)}) = (12 000 + (${davg})×160) ÷ ${monthDays} × ${periodDays}`,Math.round(kAvgRaw*dayK),'pa');
-    } else {
-      kAvgRaw=12000+davg*1000;
-      row('Ср. чек',`${fmtK(avg)} (${sign(davg)} тыс. к плану ${fmtK(params.avgCheck)}) = (12 000 + ${davg}×1 000) ÷ ${monthDays} × ${periodDays}`,Math.round(kAvgRaw*dayK),'pg');
-    }
-    kAvg=Math.round(kAvgRaw*dayK);
-    zp+=kAvg;
-  }
-
-  zp=Math.max(0,zp);
-  // pills для таблицы (совместимость)
-  const pills=bd.map(r=>({t:`${r.label}: ${fmt(r.amount)} ₽`,cls:r.cls}));
-  return{zp,pills,bd};
+function calcZP(deals,sumTotal,conv1,conv24,periodDays,monthDays,seniorityBonus=0,seniorityYears=0,seniorityDaysToNext=null,seniorityStartDate=null,convRaw=null,params=ZP_DEFAULT,rules=PulsePayroll.defaults){
+  return PulsePayroll.calculate(deals,sumTotal,conv1,conv24,periodDays,monthDays,seniorityBonus,seniorityYears,seniorityDaysToNext,seniorityStartDate,convRaw,params,rules);
 }
 
 function getAvailableYears(){
@@ -2339,11 +2286,11 @@ function rankingMeter(value,plan,max,cls,kind='conversion'){
   if(value===null||!(plan>0)||!(max>0))return '';
   return `<span class="ranking-meter ${kind}" title="${value} / план ${plan}"><i class="${cls}" style="width:${Math.max(0,Math.min(100,value/max*100))}%"></i><b style="left:${Math.min(100,plan/max*100)}%"></b></span>`;
 }
-function rankingConversion(value,plan,threshold,max,smoothed,showTarget=false){
+function rankingConversion(value,plan,threshold,max,windowMonths,showTarget=false){
   if(plan==null)return '<span class="ranking-conversion pn">'+convText(value)+'</span>';
   const cls=conversionClass(value,plan,threshold);
   const label=convText(value)+(showTarget?' / '+plan.toLocaleString('ru-RU',{maximumFractionDigits:1})+'%':'');
-  return `<div class="ranking-conversion ${cls}" title="${smoothed?'Сглаженная конверсия за текущий + 2 предыдущих месяца':'Конверсия за выбранный период'}: ${convText(value)}; план ${plan}%; порог ${threshold}%"><span>${label}</span>${rankingMeter(value,plan,showTarget?Math.max(max,plan,value??0):max,cls)}</div>`;
+  return `<div class="ranking-conversion ${cls}" title="${windowMonths===3?'Сглаженная конверсия за текущий + 2 предыдущих месяца':windowMonths?'Конверсия за '+windowMonths+' мес.':'Конверсия за выбранный период'}: ${convText(value)}; план ${plan}%; порог ${threshold}%"><span>${label}</span>${rankingMeter(value,plan,showTarget?Math.max(max,plan,value??0):max,cls)}</div>`;
 }
 function rankingMoney(sum,names,target=null){
   const c=collectionTotal(names),ratio=c.value!==null&&sum>0?Math.round(c.value/sum*100):null;
@@ -2362,7 +2309,7 @@ function salaryParts(breakdown){
 function rankingSalary(zp,breakdown,max){
   if(zp===null)return '-';
   const parts=salaryParts(breakdown),valid=parts.every(p=>p.amount>=0)&&parts.reduce((sum,p)=>sum+p.amount,0)===zp;
-  return `<span class="salary-number">${fmt(zp)} ₽</span>`+(valid&&max>0?'<span class="salary-track">'+parts.map(p=>`<i class="salary-${p.key}" title="${p.label}: ${fmt(p.amount)} ₽" style="width:${p.amount/max*100}%"></i>`).join('')+'</span>':`<span class="salary-track" title="Состав не показан: есть отрицательные части или ограничение итоговой зарплаты. См. расчёт ЗП."></span>`);
+  return `<span class="salary-number">${privateSalary(fmt(zp)+' ₽')}</span>`+(valid&&max>0?'<span class="salary-track">'+parts.map(p=>`<i class="salary-${p.key}" data-salary-tip title="${p.label}: ${fmt(p.amount)} ₽" style="width:${p.amount/max*100}%"></i>`).join('')+'</span>':`<span class="salary-track" title="Состав не показан: есть отрицательные части или ограничение итоговой зарплаты. См. расчёт ЗП."></span>`);
 }
 
 const BRANCH_LABELS={vatutina:'Ватутина',lineynaya:'Линейная',online:'Онлайн',unknown:'Не определён'};
@@ -2553,16 +2500,23 @@ function render({preserveMops=false}={}){
   let totalDeals=0,totalSum=0,totalZP=0,totalMeetings=0;
   const mopResults=[];
 
+  const payKey=isSingleMonth?monthKey(y,m):null;
+  const payMonth=payKey?motivationFor(payKey):null,salesMonth=payKey?(salesMonths[payKey]||PulsePlans.month()):null;
+  const payDepartment=payKey?departmentPlan(payKey,salesMonth):null;
+  let incompletePayroll=false;
   mops.forEach(name=>{
-    const d=mopData[name];
+    const d=mopData[name],allowed=canSeeSalary(name);
+    const rules=payMonth&&allowed?PulseMotivation.effective(payMonth,name):PulsePayroll.defaults;
+    const included=payKey&&(!NO_ZP_MOPS.has(name))&&(!!payMonth.historicalGoals||planIncluded(payKey,salesMonth,name));
+    const goals=payKey&&allowed?PulseMotivation.goals(salesMonth,payMonth,name,included,payDepartment):null;
     totalDeals+=d.deals;
     totalSum+=d.sum;
     totalMeetings+=(d.meetings||0);
-    // В режиме месяца основная конверсия - СГЛАЖЕННАЯ за 3 мес (текущий + 2 пред.),
+    // Правила месяца задают окно конверсии, показатель
     // используется и в таблице, и в расчёте ЗП. Помесячная разбивка - для расшифровки.
     let conv;
     if(isSingleMonth){
-      conv=calcConversionsWindow(statsRows,name,y,m,3);
+      conv=calcConversionsWindow(statsRows,name,y,m,rules.conversionMonths);
       conv.perMonth=conv.win.map(w=>{
         const cc=calcConversions(statsRows,name,w.y,w.m);
         return{y:w.y,m:w.m,conv1:cc.conv1,c1:cc.c1,p1:cc.p1,conv24:cc.conv24,c24:cc.c24,p24:cc.p24,
@@ -2584,15 +2538,25 @@ function render({preserveMops=false}={}){
         }
       }
     }
-    const{bonus:senBonus,years:senYears,daysToNext:senDays,startDate:senStart}=isSingleMonth?getSeniorityBonus(name,effectiveDays,mdays):{bonus:0,years:0,daysToNext:null,startDate:null};
-    const{zp,pills,bd}=(!isSingleMonth||payrollSegmented()||!d.deals||NO_ZP_MOPS.has(name)||!conv.available)?{zp:null,pills:[],bd:[]}:calcZP(d.deals,d.sum,conv.conv1,conv.conv24,effectiveDays,mdays,senBonus,senYears,senDays,senStart,conv,salaryParamsFor(monthKey(y,m)));
-    if(isSingleMonth&&zp!==null)totalZP+=zp;
-    mopResults.push({name,d,conv,zp,pills,bd,rows:d.rows,calculation:isSingleMonth?{params:salaryParamsFor(monthKey(y,m)),effectiveDays,mdays,senBonus,senYears,senDays,senStart}:null});
+    const{bonus:senBonus,years:senYears,daysToNext:senDays,startDate:senStart}=isSingleMonth?getSeniorityBonus(name,effectiveDays,mdays,rules):{bonus:0,years:0,daysToNext:null,startDate:null};
+    const eligible=allowed&&included&&d.deals>=rules.minDealsPayroll;
+    const ready=PulseMotivation.complete(goals);
+    if(eligible&&!ready)incompletePayroll=true;
+    const{zp,pills,bd}=(!eligible||!ready||payrollSegmented()||!conv.available)?{zp:null,pills:[],bd:[]}:calcZP(d.deals,d.sum,conv.conv1,conv.conv24,effectiveDays,mdays,senBonus,senYears,senDays,senStart,conv,goals,rules);
+    if(zp!==null)totalZP+=zp;
+    mopResults.push({name,d,conv,zp,pills,bd,rows:d.rows,calculation:isSingleMonth&&allowed?{params:goals,rules,personal:Object.hasOwn(payMonth.personal,name),included,effectiveDays,mdays,senBonus,senYears,senDays,senStart}:null});
   });
+  if(payrollView?.unavailable||incompletePayroll)totalZP=null;
+  if(payKey&&window.PulseAccess?.ready&&!window.PulseAccess.admin){
+    const whole=activeDay===null&&!activeMop&&!payrollSegmented()&&periodMops.every(n=>selectedMops.has(n));
+    const ownOnly=!!payrollView?.ownName&&mops.length===1&&mops[0]===payrollView.ownName;
+    if(whole)totalZP=payrollView?.department?.[payKey]?.actual??null;
+    else if(!ownOnly)totalZP=null;
+  }
 
   // Сортировка по сделкам убыв
   mopResults.sort((a,b)=>b.d.deals-a.d.deals);
-  salaryManagers=mopResults.filter(row=>row.d.deals>0||showZeroManagers);
+  salaryManagers=mopResults.filter(row=>canSeeSalary(row.name)&&(row.d.deals>0||showZeroManagers));
   const maxDeals=mopResults.length>0?mopResults[0].d.deals:1;
   const totalSameDayDeals=mopResults.reduce((s,r)=>s+(r.d.sameDayDeals||0),0);
   const totalAvg=totalDeals>0?totalSum/totalDeals:0;
@@ -2675,8 +2639,8 @@ function render({preserveMops=false}={}){
   document.getElementById('m-avg').textContent=fmtK(totalAvg);
   document.getElementById('m-avg-sub').textContent='из '+fmtK(PLAN.avgCheck)+' ₽';
   document.getElementById('m-avg-sub').className='stat-sub '+(totalAvg>=PLAN.avgCheck?'good':'bad');
-  document.getElementById('m-fot').textContent=!isSingleMonth||payrollSegmented()||!mopResults.every(r=>r.conv.available)?'-':fmtM(totalZP);
-  document.getElementById('fot-share').textContent=isSingleMonth&&!payrollSegmented()&&mopResults.every(r=>r.conv.available)&&totalSum>0?(totalZP/totalSum*100).toFixed(1)+'% от суммы договоров':'';
+  document.getElementById('m-fot').textContent=totalZP===null||!isSingleMonth||payrollSegmented()||!mopResults.every(r=>r.conv.available)?'-':fmtM(totalZP);
+  document.getElementById('fot-share').textContent=totalZP!==null&&isSingleMonth&&!payrollSegmented()&&mopResults.every(r=>r.conv.available)&&totalSum>0?(totalZP/totalSum*100).toFixed(1)+'% от суммы договоров':'';
   document.getElementById('sum-deviation').textContent=(totalSum>=periodAmountPlan?'+':'')+((totalSum-periodAmountPlan)/1e6).toLocaleString('ru-RU',{maximumFractionDigits:2})+' млн ₽ к плану';
   document.getElementById('m-fot-sub').textContent=mops.length+' менеджеров'+(payrollSegmented()?' · отбор части продаж':!mopResults.every(r=>r.conv.available)?' · нет полной истории встреч':'');
 
@@ -2765,11 +2729,18 @@ function render({preserveMops=false}={}){
 
   // Отображение рейтинга использует прежние результаты расчёта.
   document.getElementById('rtable').classList.toggle('has-sales-plans',!!periodSales);
-  document.getElementById('ranking-head').innerHTML=`<tr><th rowspan="2">Менеджер</th><th rowspan="2" class="r">Сделки${periodSales?' / план':sharedManagerPlan===null?'':' · план '+sharedManagerPlan}</th><th class="r">Деньги</th><th class="r">Ср. чек${periodSales?' / план':' · план '+fmt(PLAN.avgCheck/1000)}</th><th colspan="3" class="r">Конверсия${periodSales?' / план':' · план '+PLAN.conv1+'% / '+PLAN.conv24+'%'}</th><th class="r">ЗП расчётная</th></tr><tr><th class="r">договоры · собрано</th><th class="r" title="Чек в тыс. ₽. Прочие включают внесудебное банкротство.">общий · БФЛ · прочие</th><th class="r">Встречи</th><th class="r">OFBFL</th><th class="r">AG/R/OP</th><th class="r">из чего</th></tr>`;
+  document.getElementById('ranking-head').innerHTML=`<tr><th rowspan="2">Менеджер</th><th rowspan="2" class="r">Сделки${periodSales?' / план':sharedManagerPlan===null?'':' · план '+sharedManagerPlan}</th><th class="r">Деньги</th><th class="r">Ср. чек${periodSales?' / план':' · план '+fmt(PLAN.avgCheck/1000)}</th><th colspan="3" class="r">Конверсия${periodSales?' / план':' · план '+PLAN.conv1+'% / '+PLAN.conv24+'%'}</th><th class="r"><span class="salary-heading"><span>ЗП расчётная (ориентир)</span>${salaryVisibilityButton()}</span></th></tr><tr><th class="r">договоры · собрано</th><th class="r" title="Чек в тыс. ₽. Прочие включают внесудебное банкротство.">общий · БФЛ · прочие</th><th class="r">Встречи</th><th class="r">OFBFL</th><th class="r">AG/R/OP</th><th class="r">из чего</th></tr>`;
   const tbody=document.getElementById('rtbody');
   tbody.innerHTML='';
   const perManager=new Map(mopResults.map(r=>[r.name,managerSalesPlan(r.name)]));
   const dealScale=Math.max(1,...mopResults.map(r=>Math.max(r.d.deals,(perManager.get(r.name)?.deals||0)*1.5)));
+  const wholeDepartment=!segmentFilters.managers.size&&periodMops.every(n=>selectedMops.has(n))&&!payrollSegmented();
+  const privateDepartment=payrollView?.department?.[payKey];
+  const personalTotal=totalZP!==null&&(wholeDepartment&&!payrollOwner()&&privateDepartment
+    ?privateDepartment.personalActual??mopResults.length===1
+    :mopResults.filter(r=>r.zp>0).length<2&&mopResults.some(r=>r.zp!==null));
+  departmentSalary=wholeDepartment&&isSingleMonth&&totalZP!==null&&mopResults.length&&mopResults.every(r=>r.conv.available)?{amount:totalZP,personal:personalTotal}:null;
+  for(const id of ['m-fot','tile-payroll-sub'])document.getElementById(id).parentElement?.classList.toggle('salary-private',personalTotal);
   const salaryScale=Math.max(0,...mopResults.map(r=>r.zp||0));
   if(mopResults.length===0){
     tbody.innerHTML='<tr><td colspan="8" style="text-align:center;padding:20px;color:var(--t3);">Нет данных за выбранный период</td></tr>';
@@ -2784,12 +2755,12 @@ function render({preserveMops=false}={}){
         <td class="r">${rankingMoney(d.sum,[name],personal?.collection??null)}</td>
         <td class="r">${managerCheckCell(d.rows,true,rankTarget('avgCheck'),!!periodSales)}</td>
         <td class="r">${meetingCoverage?(d.meetings||0):'-'}</td>
-        <td class="r">${rankingConversion(conv.conv1,rankTarget('conv1'),15,2*rankTarget('conv1'),conv.smoothed,!!periodSales)}</td>
-        <td class="r">${rankingConversion(conv.conv24,rankTarget('conv24'),45,100,conv.smoothed,!!periodSales)}</td>
+        <td class="r">${rankingConversion(conv.conv1,rankTarget('conv1'),15,2*rankTarget('conv1'),conv.perMonth?.length,!!periodSales)}</td>
+        <td class="r">${rankingConversion(conv.conv24,rankTarget('conv24'),45,100,conv.perMonth?.length,!!periodSales)}</td>
         <td class="r">${rankingSalary(zp,bd,salaryScale)}</td>
       `;
       tr.dataset.name=name;
-      tr.tabIndex=0;
+      tr.tabIndex=canSeeSalary(name)?0:-1;
       tr.onkeydown=e=>{if(e.target===tr&&['Enter',' '].includes(e.key)){e.preventDefault();openZpModal(name,zp,bd,conv,d,d.rows);}};
       tr.className=d.deals===0?'zero-manager':'';
       tr.hidden=d.deals===0&&!showZeroManagers;
@@ -2809,6 +2780,8 @@ function render({preserveMops=false}={}){
     });
     const trTotal=document.createElement('tr');
     trTotal.className='total-row';
+    const windows=new Set(mopResults.map(r=>r.conv.perMonth?.length));
+    const rankingWindow=isSingleMonth&&windows.size===1?[...windows][0]:null;
     const avgConv1=conversionValue(mopResults.reduce((s,r)=>s+r.conv.p1,0),mopResults.reduce((s,r)=>s+r.conv.c1,0),!salesOnlyFilter()&&mopResults.every(r=>r.conv.available));
     const avgConv24=conversionValue(mopResults.reduce((s,r)=>s+r.conv.p24,0),mopResults.reduce((s,r)=>s+r.conv.c24,0),!salesOnlyFilter()&&mopResults.every(r=>r.conv.available));
     trTotal.innerHTML=`
@@ -2817,9 +2790,9 @@ function render({preserveMops=false}={}){
       <td class="r">${rankingMoney(totalSum,mopResults.map(r=>r.name),periodSales?.collection??null)}</td>
       <td class="r">${managerCheckCell(filteredAll)}</td>
       <td class="r">${meetingCoverage?totalMeetings:'-'}</td>
-      <td class="r">${rankingConversion(avgConv1,PLAN.conv1,15,2*PLAN.conv1,isSingleMonth,!!periodSales)}</td>
-      <td class="r">${rankingConversion(avgConv24,PLAN.conv24,45,100,isSingleMonth,!!periodSales)}</td>
-      <td class="r"><span class="salary-number">${!isSingleMonth||payrollSegmented()||!mopResults.every(r=>r.conv.available)?'-':fmt(totalZP)+' ₽'}</span></td>
+      <td class="r">${rankingConversion(avgConv1,PLAN.conv1,15,2*PLAN.conv1,rankingWindow,!!periodSales)}</td>
+      <td class="r">${rankingConversion(avgConv24,PLAN.conv24,45,100,rankingWindow,!!periodSales)}</td>
+      <td class="r"><span class="salary-number">${totalZP===null||!isSingleMonth||payrollSegmented()||!mopResults.every(r=>r.conv.available)?'-':personalTotal?privateSalary(fmt(totalZP)+' ₽'):fmt(totalZP)+' ₽'}</span></td>
     `;
     tbody.appendChild(trTotal);
     const zeros=mopResults.filter(r=>r.d.deals===0);
@@ -2840,6 +2813,7 @@ function render({preserveMops=false}={}){
       });
     }
   }
+  syncSalaryTips(tbody);
   document.getElementById('ranking-isolation').innerHTML=activeMop?'<button class="text-button" onclick="activeMop=null;render()">'+htmlText(shortMopName(activeMop))+' ×</button>':'';
   buildDayBtns();
   renderChart();
@@ -3104,8 +3078,8 @@ function renderSummaryTiles({totalDeals,totalSum,totalAvg,totalMeetings,totalSam
   }
   const managerEnding={one:'менеджер',few:'менеджера',many:'менеджеров',other:'менеджера'}[new Intl.PluralRules('ru').select(mopResults.length)];
   document.getElementById('tile-payroll-people').textContent=mopResults.length+' '+managerEnding;
-  const payrollAvailable=singlePeriodMonth()&&!payrollSegmented()&&mopResults.every(r=>r.conv.available);
-  document.getElementById('tile-payroll-sub').textContent=!payrollAvailable?(payrollSegmented()?'ЗП не считается для части продаж':!singlePeriodMonth()?'ЗП считается за один месяц':'Нет полной истории встреч'):totalDeals&&totalSum?boardNumber(totalZP/totalSum*100,1)+'% от суммы · '+boardNumber(totalZP/totalDeals/1000,1)+' тыс. на сделку':'Нет сделок';
+  const payrollAvailable=totalZP!==null&&singlePeriodMonth()&&!payrollSegmented()&&mopResults.every(r=>r.conv.available);
+  document.getElementById('tile-payroll-sub').textContent=!payrollAvailable?(totalZP===null?'Нет расчёта для этого отбора':payrollSegmented()?'ЗП не считается для части продаж':!singlePeriodMonth()?'ЗП считается за один месяц':'Нет полной истории встреч'):totalDeals&&totalSum?boardNumber(totalZP/totalSum*100,1)+'% от суммы · '+boardNumber(totalZP/totalDeals/1000,1)+' тыс. на сделку':'Нет сделок';
 }
 
 function renderScoreboard(data){
@@ -3505,37 +3479,10 @@ window.addEventListener('beforeprint',_resizeCharts);
 window.addEventListener('afterprint',_resizeCharts);
 
 function payrollOwner(){return !!(window.PulseAccess?.ready&&window.PulseAccess.admin);}
-function salaryFields(key,values=salaryParamsFor(key)){
-  const el=id=>document.getElementById(id);
-  el('salary-month').value=key;
-  for(const k of Object.keys(SALARY_LABELS))el('salary-'+k).value=values[k];
-  el('salary-status').textContent='';
-  el('salary-resume').hidden=true;
-}
-function editSalarySettings(){
-  const section=document.getElementById('salary-settings');section.hidden=!payrollOwner();
-  if(section.hidden)return;
-  salaryEditorBase=salaryGrid;
-  salaryFields(monthKey(activeYear,singlePeriodMonth()?[...activeMonths][0]:new Date().getMonth()+1));
-}
-async function saveSalarySettings(){
-  if(!payrollOwner())return;
-  const el=id=>document.getElementById(id),key=el('salary-month').value;
-  const params=Object.fromEntries(Object.keys(SALARY_LABELS).map(k=>[k,el('salary-'+k).value===''?NaN:Number(el('salary-'+k).value)]));
-  if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(key)||!validSalaryParams(params)){el('salary-status').textContent='Проверьте месяц и четыре числовых параметра.';return;}
-  const version=window.PulseAccess.version;
-  el('salary-save').disabled=true;
-  try{
-    const written=await saveConfigRows('Параметры ЗП',salaryEditorBase,encodeSalary({...ZP_PARAMS,[key]:params}));
-    if(!payrollOwner()||version!==window.PulseAccess.version)return;
-    salaryGrid=written;salaryEditorBase=written;ZP_PARAMS[key]=params;
-    el('salary-status').textContent='Сохранено';el('salary-resume').hidden=true;render({preserveMops:true});
-  }catch(error){if(version===window.PulseAccess.version){el('salary-status').textContent=error.message;el('salary-resume').hidden=error.code!=='expired';}}
-  finally{el('salary-save').disabled=false;}
-}
 function openSettings(){
   if(!window.PulseAccess?.ready||!window.PulseAccess.admin)return;
-  editSalarySettings();
+  const hires=document.getElementById('settings-hires');
+  if(hires)hires.textContent=Object.entries(settings.startDates).sort(([a],[b])=>a.localeCompare(b,'ru')).map(([n,d])=>shortMopName(n)+' · '+d).join('\n');
 
   document.getElementById('settings-overlay').classList.add('open');
   const panel=document.getElementById('settings-panel');panel.inert=false;panel.classList.add('open');
@@ -3589,7 +3536,7 @@ function rememberProtectedMarkup(){
 function clearProtectedView(){
   if(typeof clearPlansProtectedView==='function')clearPlansProtectedView();
   allRows=[];allMops=[];periodMops=[];selectedMops.clear();activeMop=null;pulseSnapshot=null;staffPhotos={};
-  salaryManagers=[];activeSalary=null;ZP_PARAMS=Object.create(null);salesMonths=Object.create(null);salesGrid=[];salaryGrid=[];salaryEditorBase=[];document.getElementById("salary-settings").hidden=true;
+  salaryManagers=[];activeSalary=null;departmentSalary=null;receivePayView(null);ZP_PARAMS=Object.create(null);salesMonths=Object.create(null);salesGrid=[];salaryGrid=[];if(document.getElementById('settings-hires'))document.getElementById('settings-hires').textContent='';
   scoreboardState=null;dealsAdjusted=null;dealsForecast=null;
   pulseTechnicalNames.clear();Object.keys(colorMap).forEach(key=>delete colorMap[key]);colorIdx=0;
   Object.values(segmentFilters).forEach(values=>values.clear());
@@ -3597,7 +3544,7 @@ function clearProtectedView(){
   settings={planDefault:{...PLAN_DEFAULT},planMonths:{},productPlans:{},startDates:{...START_DATES_DEFAULT}};applyPlanToGlobals(settings.planDefault);
   document.querySelectorAll('dialog[open]').forEach(node=>node.close());
   document.querySelectorAll('.open').forEach(node=>node.classList.remove('open'));
-  for(const id of ['rtbody','day-deals-wrap','day-meetings-wrap','zp-deals-tbody','zp-conv-detail','zp-detail-rows','zp-formula-table','zp-salary-stack','zp-stack-legend','zp-deal-summary','zp-calculation-note','zp-name','zp-total','zp-gap','zp-sales-plan','goods-owner','goods-period','goods-body','tile-goods','id-result-body','access-list']){const node=document.getElementById(id);if(node)node.innerHTML='';}
+  for(const id of ['rtbody','day-deals-wrap','day-meetings-wrap','zp-deals-tbody','zp-conv-detail','zp-detail-rows','zp-formula-table','zp-salary-stack','zp-stack-legend','zp-deal-summary','zp-calculation-note','zp-name','zp-total','zp-gap','zp-department-total','zp-sales-plan','goods-owner','goods-period','goods-body','tile-goods','id-result-body','access-list']){const node=document.getElementById(id);if(node)node.innerHTML='';}
   for(const [selector,markup] of protectedMarkup){const node=document.querySelector(selector);if(node){node.innerHTML=markup;node.removeAttribute('title');}}
   document.querySelectorAll('#settings-panel input').forEach(node=>{node.value='';});
   for(const id of ['zp-prev','zp-next']){const node=document.getElementById(id);if(node)node.removeAttribute('title');}
@@ -3731,12 +3678,12 @@ function generateAiSummary(){
 }
 
 // ZP MODAL
-let salaryManagers=[],activeSalary=null,salaryTab='calculation';
+let salaryManagers=[],activeSalary=null,departmentSalary=null,salaryTab='calculation';
 try{const saved=sessionStorage.getItem('pulse_salary_tab');if(['calculation','deals','conversion'].includes(saved))salaryTab=saved;}catch{}
 function salaryRecalculate(entry,change={}){
   const c=entry.calculation;if(!c)return null;
   return calcZP(change.deals??entry.d.deals,change.sum??entry.d.sum,change.conv1??entry.conv.conv1,change.conv24??entry.conv.conv24,
-    c.effectiveDays,c.mdays,c.senBonus,c.senYears,c.senDays,c.senStart,entry.conv,c.params);
+    c.effectiveDays,c.mdays,c.senBonus,c.senYears,c.senDays,c.senStart,entry.conv,c.params,c.rules);
 }
 function salaryPlanDetails(entry){
   if(entry.zp===null||!entry.calculation)return null;
@@ -3747,30 +3694,30 @@ function salaryPlanDetails(entry){
     return {...row,gap:Math.max(0,(target??row.amount)-row.amount)};
   });
   const gap=rows.reduce((sum,row)=>sum+row.gap,0),avg=entry.d.deals?entry.d.sum/entry.d.deals:0;
-  const checkNext=salaryRecalculate(entry,{sum:entry.d.sum+entry.d.deals*1000}).bd.find(r=>r.label==='Ср. чек')?.amount||0;
+  const checkNext=salaryRecalculate(entry,{sum:entry.d.sum+entry.d.deals*entry.calculation.rules.checkStep}).bd.find(r=>r.label==='Ср. чек')?.amount||0;
   const checkNow=entry.bd.find(r=>r.label==='Ср. чек')?.amount||0;
   const kpiNext=salaryRecalculate(entry,{deals:entry.d.deals+1}).bd.find(r=>r.label==='KPI (сделки)')?.amount||0;
   const kpiNow=entry.bd.find(r=>r.label==='KPI (сделки)')?.amount||0;
   const needed=(plan,meetings,deals)=>meetings>0?Math.max(0,Math.ceil(plan/100*meetings-deals)):null;
   return {rows,gap,potential:entry.zp+gap,avg,checkStep:checkNext-checkNow,kpiStep:kpiNext-kpiNow,
     needed1:needed(params.conv1,entry.conv.c1,entry.conv.p1),needed24:needed(params.conv24,entry.conv.c24,entry.conv.p24),
-    threshold1:needed(15,entry.conv.c1,entry.conv.p1),threshold24:needed(45,entry.conv.c24,entry.conv.p24)};
+    threshold1:needed(entry.calculation.rules.conv1Threshold,entry.conv.c1,entry.conv.p1),threshold24:needed(entry.calculation.rules.conv24Threshold,entry.conv.c24,entry.conv.p24)};
 }
 function salaryUnavailable(entry){
   return !singlePeriodMonth()?'Расчёт ЗП доступен при выборе одного месяца.':NO_ZP_MOPS.has(entry.name)?'Для руководителя расчёт ЗП не применяется.':
     payrollSegmented()?'Расчёт ЗП отключён при отборе части продаж. Снимите фильтры услуг, товаров, агентов и направлений.':
-    !entry.d.deals?'В выбранном периоде нет продаж. Расчёт ЗП не выполняется.':!entry.conv.available?'Нет полного трёхмесячного окна встреч для расчёта ЗП.':'Расчёт за этот период недоступен.';
+    entry.calculation?.included===false?'Сотрудник вне расчёта за этот месяц.':!entry.d.deals?'В выбранном периоде нет продаж. Расчёт ЗП не выполняется.':!entry.conv.available?'Нет полного окна встреч для расчёта ЗП.':!PulseMotivation.complete(entry.calculation?.params)?'Не все цели заданы в плане месяца.':'Расчёт за этот период недоступен.';
 }
 function salaryInfluence(row,entry,plan){
   const params=entry.calculation.params;
   const c=entry.calculation,d=entry.d,v=entry.conv;
   if(row.label==='Оклад')return `${c.effectiveDays} из ${c.mdays} дней`;
-  if(row.label==='Надбавка за стаж')return c.senYears>0?`${c.senYears} лет × 2 000`:`первый год · до надбавки ${c.senDays??'-'} дн.`;
+  if(row.label==='Надбавка за стаж')return c.senYears>=c.rules.seniorityFrom?`${c.senYears} лет × ${fmt(c.rules.seniorityRate)}`:`первый год · до надбавки ${c.senDays??'-'} дн.`;
   if(row.label==='KPI (сделки)')return `${d.deals} сделки, ${d.deals>=params.deals?'план +'+(d.deals-params.deals):'до плана '+(params.deals-d.deals)} · ${d.deals>=params.deals?'следующая':'следующая до плана'} +${fmt(plan.kpiStep)} ₽`;
-  if(row.label==='Ср. чек')return `${fmt(plan.avg/1000)} тыс. из ${fmt(params.avgCheck/1000)} · +1 тыс. к чеку = +${fmt(plan.checkStep)} ₽`;
-  const first=row.label==='Конв. #1',value=first?v.conv1:v.conv24,target=first?params.conv1:params.conv24,threshold=first?15:45;
+  if(row.label==='Ср. чек')return `${fmt(plan.avg/1000)} тыс. из ${fmt(params.avgCheck/1000)} · +${fmt(c.rules.checkStep)} ₽ к чеку = +${fmt(plan.checkStep)} ₽`;
+  const first=row.label==='Конв. #1',value=first?v.conv1:v.conv24,target=first?params.conv1:params.conv24,threshold=first?c.rules.conv1Threshold:c.rules.conv24Threshold;
   const needed=first?plan.needed1:plan.needed24,until=first?plan.threshold1:plan.threshold24;
-  return `${value}% из ${target}% · `+(value<threshold?`до порога ${threshold}% нужно ~${until??'-'}, сейчас 0 ₽`:needed===null?'нет встреч для оценки':needed>0?`нужно ещё ~${needed} сделок ${first?'OFBFL':'AG/R/OP'}`:'план выполнен');
+  return `${value}% из ${target}% · `+(value<threshold?`до порога ${threshold}% нужно ~${until??'-'}, сейчас ${fmt(row.amount)} ₽`:needed===null?'нет встреч для оценки':needed>0?`нужно ещё ~${needed} сделок ${first?'OFBFL':'AG/R/OP'}`:'план выполнен');
 }
 function selectSalaryTab(key){
   if(!['calculation','deals','conversion'].includes(key))return;
@@ -3788,27 +3735,29 @@ function navigateSalary(direction){
 }
 function renderSalaryCalculation(entry){
   const detail=salaryPlanDetails(entry),c=entry.calculation;
-  const params=c?.params||ZP_DEFAULT;
+  const params=c?.params||{},rules=c?.rules||PulsePayroll.defaults;
   const subtitle=document.getElementById('period-desc').textContent||MONTHS_RU[([...activeMonths][0]||1)-1]+' '+activeYear;
   document.getElementById('zp-period').textContent=subtitle+(c?` · ${c.effectiveDays} из ${c.mdays} дней · стаж на ${new Date().toLocaleDateString('ru-RU')}`:'');
+  document.getElementById('zp-gap').parentElement?.classList.toggle('salary-private',!!detail?.gap);
   document.getElementById('zp-gap').textContent=detail?(detail.gap?`+${fmt(detail.gap)} до плана`:'все составляющие на плане'):'';
   const avg=entry.d.deals?Math.round(entry.d.sum/entry.d.deals):null;
-  const metrics=[['Сделки',entry.d.deals,params.deals,params.deals*.75,''],['Ср. чек',avg===null?null:Math.round(avg/1000),params.avgCheck/1000,150,'тыс. ₽'],['OFBFL',entry.conv.conv1,params.conv1,15,'%'],['AG/R/OP',entry.conv.conv24,params.conv24,45,'%']];
+  const metrics=[['Сделки',entry.d.deals,params.deals,params.deals*.75,''],['Ср. чек',avg===null?null:Math.round(avg/1000),params.avgCheck==null?null:params.avgCheck/1000,rules.checkThreshold/1000,'тыс. ₽'],['OFBFL',entry.conv.conv1,params.conv1,rules.conv1Threshold,'%'],['AG/R/OP',entry.conv.conv24,params.conv24,rules.conv24Threshold,'%']];
   document.getElementById('zp-detail-rows').innerHTML=metrics.map(([label,value,plan,threshold,unit])=>{
-    const cls=conversionClass(value,plan,threshold),max=Math.max(plan*1.5,value||0,1);
-    return `<div class="zp-metric ${cls}"><span>${label}</span><strong>${value===null?'-':fmt(value)} <small>/ ${fmt(plan)} ${unit}</small></strong>${rankingMeter(value,plan,max,cls,'deals')}</div>`;
+    const cls=plan==null?'pn':conversionClass(value,plan,threshold),max=Math.max((plan||0)*1.5,value||0,1);
+    return `<div class="zp-metric ${cls}"><span>${label}</span><strong>${value===null?'-':fmt(value)} <small>/ ${plan==null?'–':fmt(plan)} ${unit}</small></strong>${rankingMeter(value,plan,max,cls,'deals')}</div>`;
   }).join('');
   const salesPlan=managerSalesPlan(entry.name);
-  document.getElementById('zp-sales-plan').textContent='План продаж: '+(salesPlan?.deals??'не задан');
+  document.getElementById('zp-sales-plan').textContent='Условия · '+(c?.personal?'личные':'шаблон')+' · Цель KPI · '+(c?.params?.deals??'не задана')+' сд. · План продаж · '+(salesPlan?.deals??'не задан');
   const table=document.getElementById('zp-formula-table'),stack=document.getElementById('zp-salary-stack'),legend=document.getElementById('zp-stack-legend');
-  document.getElementById('zp-calculation-note').textContent=detail?`Конверсия сглажена за 3 месяца: OFBFL ${entry.conv.p1} сд. / ${entry.conv.c1} встр., AG/R/OP ${entry.conv.p24} / ${entry.conv.c24}. Оценка нужных сделок - при неизменном числе встреч.`:salaryUnavailable(entry);
+  document.getElementById('zp-calculation-note').textContent=detail?`Окно конверсии · ${rules.conversionMonths} мес. · OFBFL ${entry.conv.p1} сд. / ${entry.conv.c1} встр., AG/R/OP ${entry.conv.p24} / ${entry.conv.c24}. Оценка нужных сделок - при неизменном числе встреч.`:salaryUnavailable(entry);
   if(!detail){table.innerHTML='';stack.innerHTML='';legend.innerHTML='';return;}
   const parts=[...salaryParts(entry.bd),{key:'gap',label:'До плана',amount:detail.gap}],valid=parts.every(p=>p.amount>=0)&&parts.reduce((sum,p)=>sum+p.amount,0)===detail.potential;
-  stack.innerHTML=valid?parts.filter(p=>p.amount>0).map(p=>`<span class="salary-${p.key}" style="width:${p.amount/detail.potential*100}%" title="${p.label}: ${fmt(p.amount)} ₽">${p.amount/detail.potential>.055?fmt(p.amount/1000):''}</span>`).join(''):'';
-  legend.innerHTML=parts.map(p=>`<span><i class="salary-${p.key}"></i>${p.label} ${fmt(p.amount/1000)} тыс.</span>`).join('');
-  table.innerHTML='<thead><tr><th>Составляющая</th><th>Что влияет</th><th class="r">Начислено</th><th class="r">До плана</th></tr></thead><tbody>'+detail.rows.map(row=>`<tr title="${htmlText(namedDirections(row.formula))}"><td>${htmlText(namedDirections(row.label))}</td><td class="${row.gap?'pa':'pg'}">${htmlText(salaryInfluence(row,entry,detail))}</td><td class="r">${fmt(row.amount)} ₽</td><td class="r ${row.gap?'pa':''}">${row.gap?'+'+fmt(row.gap)+' ₽':'-'}</td></tr>`).join('')+`<tr class="zp-formula-total"><td>Итого</td><td>можно добрать до ${fmt(detail.potential)} ₽</td><td class="r">${fmt(entry.zp)} ₽</td><td class="r pa">${detail.gap?'+'+fmt(detail.gap)+' ₽':'-'}</td></tr></tbody>`;
+  stack.innerHTML=valid?parts.filter(p=>p.amount>0).map(p=>`<span class="salary-${p.key}" style="width:${p.amount/detail.potential*100}%" data-salary-tip title="${p.label}: ${fmt(p.amount)} ₽">${p.amount/detail.potential>.055?fmt(p.amount/1000):''}</span>`).join(''):'';
+  legend.innerHTML=parts.map(p=>`<span><i class="salary-${p.key}"></i>${p.label} ${privateSalary(fmt(p.amount/1000)+' тыс.')}</span>`).join('');
+  table.innerHTML='<thead><tr><th>Составляющая</th><th>Что влияет</th><th class="r">Начислено</th><th class="r">До плана</th></tr></thead><tbody>'+detail.rows.map(row=>`<tr data-salary-tip title="${htmlText(namedDirections(row.formula))}"><td>${htmlText(namedDirections(row.label))}</td><td class="${row.gap?'pa':'pg'}">${row.label==='Оклад'?htmlText(salaryInfluence(row,entry,detail)):privateSalary(salaryInfluence(row,entry,detail))}</td><td class="r">${privateSalary(fmt(row.amount)+' ₽')}</td><td class="r ${row.gap?'pa':''}">${privateSalary(row.gap?'+'+fmt(row.gap)+' ₽':'-')}</td></tr>`).join('')+`<tr class="zp-formula-total"><td>Итого</td><td>можно добрать до ${privateSalary(fmt(detail.potential)+' ₽')}</td><td class="r">${privateSalary(fmt(entry.zp)+' ₽')}</td><td class="r pa">${privateSalary(detail.gap?'+'+fmt(detail.gap)+' ₽':'-')}</td></tr></tbody>`;
 }
 function openZpModal(name,zp,bd,conv,d,dealRows){
+  if(!canSeeSalary(name))return;
   const c=getMopColor(name);
   const stored=salaryManagers.find(row=>row.name===name&&row.d===d);
   activeSalary={name,zp,bd:bd||[],conv,d,rows:dealRows||[],calculation:stored?.calculation};
@@ -3816,8 +3765,13 @@ function openZpModal(name,zp,bd,conv,d,dealRows){
   document.getElementById('zp-av').style.color=c.tc;
   document.getElementById('zp-av').innerHTML=staffAvatarContent(name);
   document.getElementById('zp-name').textContent=name;
+  document.getElementById('zp-total').parentElement?.classList.toggle('salary-private',zp!==null);
   document.getElementById('zp-total').textContent=zp===null?'не рассчитывается':fmt(zp)+' ₽';
+  const department=document.getElementById('zp-department-total');
+  department.textContent=departmentSalary?'ФОТ отдела · '+fmt(departmentSalary.amount)+' ₽':'';
+  department.parentElement?.classList.toggle('salary-private',!!departmentSalary?.personal);
   renderSalaryCalculation(activeSalary);
+  syncSalaryTips(document.getElementById('zp-overlay'));
   const index=salaryManagers.findIndex(row=>row.name===name);
   for(const [id,offset] of [['zp-prev',-1],['zp-next',1]]){
     const button=document.getElementById(id),other=salaryManagers[index+offset];button.disabled=index<0||!other;
@@ -3858,7 +3812,7 @@ function openZpModal(name,zp,bd,conv,d,dealRows){
     }).join('');
   }
 
-  // Детализация конверсий: сглажено за 3 мес. + раскрывающаяся развёртка по месяцам
+  // Сделки и встречи внутри окна сглаживания.
   const convDetail=document.getElementById('zp-conv-detail');
   convDetail.innerHTML='';
   if(conv&&conv.perMonth){
@@ -3905,10 +3859,10 @@ function openZpModal(name,zp,bd,conv,d,dealRows){
       </style>
       <div style="height:1px;background:var(--border);margin:14px 0;"></div>
       <div style="font-size:9px;font-family:inherit;letter-spacing:.08em;text-transform:uppercase;color:var(--t3);margin-bottom:8px;">
-        Детализация конверсий · сглажено за 3 мес. (нажмите месяц для развёртки)
+        Детализация конверсий · сглажено за ${conv.perMonth.length} мес. (нажмите месяц для развёртки)
       </div>
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:7px 10px;background:var(--s2);border-radius:var(--rs);margin-bottom:8px;font-weight:600;">
-        <span style="font-size:12px;">Итого 3 мес</span>
+        <span style="font-size:12px;">Итого ${conv.perMonth.length} мес.</span>
         <span style="font-size:11px;color:var(--t3);">${directionLabel('#1')} ${cell(conv.conv1,conv.p1,conv.c1)}</span>
         <span style="font-size:11px;color:var(--t3);">${directionLabel('#2-4')} ${cell(conv.conv24,conv.p24,conv.c24)}</span>
       </div>
@@ -4087,6 +4041,9 @@ function closeIdModal(){closePulseModal('id-overlay');}
 function openHelp(){openPulseModal('help-overlay');}
 function closeHelp(){closePulseModal('help-overlay');}
 
+document.addEventListener('DOMContentLoaded',()=>{
+  for(const node of document.querySelectorAll('[data-salary-eye]'))node.innerHTML=salaryVisibilityButton();
+});
 document.addEventListener('DOMContentLoaded',renderDirectionLabels);
 </script>
 
@@ -4169,15 +4126,15 @@ document.addEventListener('DOMContentLoaded',renderDirectionLabels);
     <div class="help-p">Считается раздельно по двум группам направлений: <b><span data-direction-label="#1"></span></b> и <b><span data-direction-label="#2-4"></span></b> (три канала вместе).</div>
     <div class="help-f"><b>Конверсия периода</b> = принятые продажи периода ÷ проведённые встречи периода × 100%</div>
     <div class="help-p">Продажи отбираются по дате продажи из проверенного среза, встречи - по собственной дате проведения. Плитки, каналы и филиалы показывают отношение за выбранный период. Это потоки периода, а не доля конкретных клиентов, пришедших на встречу и затем оплативших.</div>
-    <div class="help-p">В рейтинге при выборе одного месяца и в расчёте ЗП используется <b>сглаженная конверсия за 3 месяца</b> (выбранный + 2 предыдущих). При выборе нескольких месяцев или лет рейтинг считает отношение за выбранный период. Поэтому процент в рейтинге одного месяца может отличаться от плитки и каналов.</div>
+    <div class="help-p">В рейтинге при выборе одного месяца и в расчёте ЗП используется <b>сглаженная конверсия</b>. Окно задают условия месяца. По умолчанию оно включает выбранный месяц и два предыдущих. При выборе нескольких месяцев или лет рейтинг считает отношение за выбранный период. Поэтому процент в рейтинге одного месяца может отличаться от плитки и каналов.</div>
     <div class="help-f"><b>Конв. (сглаж.)</b> = (сделки за 3 мес.) ÷ (встречи за 3 мес.) × 100%<br><span style="color:var(--t3);font-size:11px;">суммируем за 3 месяца и делим, а не среднее из трёх процентов</span></div>
     <div class="help-note">Конверсия может быть больше 100%: часть продаж относится к встречам прошлых месяцев. Источник и сотрудник берутся из каждой записи отдельно. При отсутствии встреч или неполном историческом покрытии показывается пропуск, а не нулевая конверсия.</div>
 
     <div class="help-h" id="help-section-5">5. Расчёт ЗП</div>
     <div class="help-p"><b>ЗП = Оклад + Надбавка за стаж + KPI (сделки) + Конв. <span data-direction-label="#1"></span> + Конв. <span data-direction-label="#2-4"></span> + Средний чек</b> (итог не меньше 0).</div>
-    <div class="help-p">Планы по умолчанию (настраиваются помесячно): <b>16 сделок</b>, конв. <span data-direction-label="#1"></span> - <b>25%</b>, конв. <span data-direction-label="#2-4"></span> - <b>65%</b>, средний чек - <b>225 000 ₽</b>.</div>
+    <div class="help-p">Исходные цели до перехода на товарные планы: <b>16 сделок</b>, конв. <span data-direction-label="#1"></span> - <b>25%</b>, конв. <span data-direction-label="#2-4"></span> - <b>65%</b>, средний чек - <b>225 000 ₽</b>.</div>
     <div class="help-note">Расчёт доступен за один месяц, при наличии продаж и полного окна встреч. При отборе части продаж он отключён; выбор менеджера допустим. Используются календарные дни до выбранной даты, для текущего месяца без выбора дня - до сегодня. Дата начала работы учитывается, но табель, отпуска и больничные не загружены. Это расчётная, а не подтверждённая к выплате зарплата.</div>
-    <div class="help-note"><b>«Пропорционально отработанным дням»</b> в расшифровке означает коэффициент календарных дней расчёта ÷ дней в месяце. <b>KPI за сделки по дням не делится.</b> Ниже приведены исходные планы; если в настройках задан другой план месяца, формула использует его. Точный расчёт и округления видны в карточке сотрудника.</div>
+    <div class="help-note"><b>«Пропорционально отработанным дням»</b> в расшифровке означает коэффициент календарных дней расчёта ÷ дней в месяце. <b>KPI за сделки по дням не делится.</b> Ниже приведены исходные условия. Действующие цели и правила указаны в «Планах» на вкладке «Мотивация (ФОТ)». Точный расчёт и округления видны в карточке сотрудника.</div>
 
     <div class="help-p" style="font-weight:600;color:var(--text);margin-top:10px;">1) Оклад</div>
     <div class="help-f">30 000 ₽ ÷ дней в месяце × отработанных дней</div>
@@ -4244,7 +4201,7 @@ document.addEventListener('DOMContentLoaded',renderDirectionLabels);
     <div class="zp-head modal-header">
       <div class="zp-av staff-avatar" id="zp-av"></div>
       <div class="zp-identity"><div class="zp-name" id="zp-name"></div><div class="zp-period" id="zp-period"></div></div>
-      <div class="zp-pay"><div class="zp-pay-label">Расчётная ЗП</div><div class="zp-total" id="zp-total"></div><div class="zp-gap" id="zp-gap"></div></div>
+      <div class="zp-pay"><div class="zp-pay-label">ЗП расчётная (ориентир) <span data-salary-eye></span></div><div class="zp-total"><span id="zp-total"></span></div><div class="zp-gap"><span id="zp-gap"></span></div><div class="compact-note"><span id="zp-department-total"></span></div></div>
       <div class="zp-navigation"><button type="button" class="modal-nav" id="zp-prev" aria-label="Предыдущий менеджер" onclick="navigateSalary(-1)">‹</button><button type="button" class="modal-nav" id="zp-next" aria-label="Следующий менеджер" onclick="navigateSalary(1)">›</button><button type="button" class="modal-close" aria-label="Закрыть">×</button></div>
     </div>
     <div class="modal-subhead">
@@ -4276,25 +4233,14 @@ document.addEventListener('DOMContentLoaded',renderDirectionLabels);
     <button class="settings-close" onclick="closeSettings()">×</button>
   </div>
   <div class="settings-body">
-    <div class="s-section">
-      <div class="s-section-title">Общие настройки</div>
-      <p class="compact-note">Аккаунт: <span id="auth-account"></span>. Доступ выдаётся в Google Таблицах. Даты найма хранятся на листе «Настройки_Пульса».</p>
-      <a id="settings-sheet-link" class="cfg-btn" target="_blank" rel="noopener noreferrer">Открыть таблицу</a>
-    </div>
-
-    <div class="s-section"><button class="cfg-btn" type="button" onclick="openPlans()">Открыть планы</button></div>
-    <section id="salary-settings" class="s-section" hidden>
-      <h3 class="s-section-title">Параметры ЗП на месяц</h3>
-      <label class="s-row">Месяц <input type="month" id="salary-month" onchange="if(this.value)salaryFields(this.value)"></label>
-      <label class="s-row">Сделки, шт. <input class="s-input" id="salary-deals" type="number" min="1"></label>
-      <label class="s-row">Средний чек, ₽ <input class="s-input" id="salary-avgCheck" type="number" min="1"></label>
-      <label class="s-row">Конверсия OFBFL, % <input class="s-input" id="salary-conv1" type="number" min="0" max="100"></label>
-      <label class="s-row">Конверсия AG/R/OP, % <input class="s-input" id="salary-conv24" type="number" min="0" max="100"></label>
-      <button class="cfg-btn" type="button" onclick="const k=document.getElementById('salary-month').value;if(k)salaryFields(k,salaryParamsFor(relativeMonth(k,-1)))">Как в прошлом месяце</button>
-      <button class="s-save" id="salary-save" type="button" onclick="saveSalarySettings()">Сохранить параметры ЗП</button>
-      <button class="cfg-btn" id="salary-resume" type="button" onclick="window.PulseAccess.resume()" hidden>Продолжить работу через Google</button>
-      <p id="salary-status" role="status"></p>
-    </section>
+    <section class="s-section"><h3 class="s-section-title">Сотрудники</h3>
+      <details><summary>Даты найма</summary><p id="settings-hires" style="white-space:pre-line"></p></details>
+      <a id="settings-staff-link" class="cfg-btn" target="_blank" rel="noopener noreferrer">Открыть даты найма в таблице</a></section>
+    <section class="s-section"><h3 class="s-section-title">Доступ</h3>
+      <p>Владелец назначает доступ в Google. Текущий аккаунт · <span id="auth-account"></span></p>
+      <a id="settings-access-link" class="cfg-btn" target="_blank" rel="noopener noreferrer">Участники Пульса</a></section>
+    <section class="s-section"><h3 class="s-section-title">Данные</h3>
+      <a id="settings-sheet-link" class="cfg-btn" target="_blank" rel="noopener noreferrer">Открыть рабочую таблицу</a></section>
     <div class="s-hint" id="settings-sync-status" role="status">Загружаем настройки из таблицы</div>
   </div>
 </div>
@@ -4303,13 +4249,16 @@ document.addEventListener('DOMContentLoaded',renderDirectionLabels);
 <script src="firebase-config.js?v=34c57b00bb248656" integrity="sha256-NMV7ALskhlaN3yFRb33B5tJGxwiW7rVA7/cRH4D20ms="></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js?v=10.12.2"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js?v=10.12.2"></script>
-<script src="google-access-config.js?v=b936e638f3a5cd15" integrity="sha256-uTbmOPOlzRUIT6X1+DPn1u3mDiOueTT72RuMqJ0+Ug4="></script>
+<script src="google-access-config.js?v=f9d24da2ac067713" integrity="sha256-+dJNoqwGdxMSBeEgcCHVVMGe7R6sGroI/WQ7wXVRjgI="></script>
+<script src="pulse-payroll.js?v=853d0f55698db128" integrity="sha256-hT0PVWmNsSiU0Fx8hBaX5TeyFVwVd6Rtvieyb4LEHRo="></script>
 <script src="pulse-plans.js?v=4f94113ad2647b1b" integrity="sha256-T5QROtJkextwWeu+N31TCWMgMqh2XdEKitK1Zw8PIXY="></script>
-<script src="pulse-plan-store.js?v=df0782fa54863314" integrity="sha256-3weC+lSGMxQFwbBwcSB6yKi7VkAerUm/yrVvfcQy2bw="></script>
-<script src="pulse-plans-view.js?v=539d7cb7cbeec00d" integrity="sha256-U518t8vuwA2po4Rn3+i//eyiDBAd7nF5VZ46MGDvz2M="></script>
+<script src="pulse-motivation.js?v=4bf4492de4fcb528" integrity="sha256-S/RJLeT8tSgLXg5voKW5kl5lE2EVjauCk9fxo6tAppc="></script>
+<script src="pulse-plan-store.js?v=0f0158afeab9ec25" integrity="sha256-DwFYr+q57CX38hfkAcopy8Z/nx7bTgezli4pIEHP/jM="></script>
+<script src="pulse-motivation-view.js?v=d7c2a6161dd9298c" integrity="sha256-18KmFh3ZKYx7M3tdzXCbmqbqGw6jmnNmfogon+jwlEM="></script>
+<script src="pulse-plans-view.js?v=8ecc2ce8c7f7587b" integrity="sha256-jsws6Mf3WHvMh4TlLDu2rQY0OYTOLFdyaqwRVHBr4Sw="></script>
 <script src="pulse-sheets.js?v=f13daf9dd0fa1c5d" integrity="sha256-8T2vndD6HF2HMwBet8fu4kRd36LZMtKPddvDieBVlK8="></script>
 <script src="pulse-presence.js?v=2dcd0a594076d6e7" integrity="sha256-Lc0KWUB21ue666wV0hrWZrdanlVA110Y5snGp1OUL3M="></script>
-<script src="pulse-access.js?v=da878bc32b0ad2fc" integrity="sha256-2oeLwysK0vwJYv1nol8dfblbFqwFf5PFj01qxqv9Gu4="></script>
+<script src="pulse-access.js?v=5f53a07587711221" integrity="sha256-X1OgdYdxEiGw5Ljkki3cswvW54l6Y9Hi5PUFEANKhLE="></script>
 
 </body>
 </html>

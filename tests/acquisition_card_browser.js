@@ -39,6 +39,7 @@ async function inspect(browser, width, revision) {
     await page.goto(site + '/dashboard.html?preview=local');
     await page.locator('#login-btn').click();
     await page.locator('.acquisition-panel [data-unit-card="cpo"]').waitFor();
+    if(!revision)await page.locator('#ranking-head .salary-eye').click();
     await page.evaluate(() => document.fonts.ready);
     const result = {};
     for (const [period, index] of [['october', 0], ['november', 1]]) {
@@ -56,13 +57,14 @@ async function inspect(browser, width, revision) {
           if (!/\d/.test(value) || !el || !el.checkVisibility() || el.closest('.acquisition-panel,script,style,dialog,#daily-title,#daily-summary')) continue;
           (el.closest('header.cockpit-header') ? header : values).push(value);
         }
+        const tiles=document.querySelector('.stats-strip').innerText;
         const chart = c => c && [c.data.labels, c.data.datasets.map(d => [d.label, d.data])];
         const daily = chart(myChartDaily);
         for (const row of daily[1]) if (row[0] === 'План отдела') row[0] = 'План';
         daily[1].sort(([a],[b]) => a.localeCompare(b,'ru'));
         const title = document.getElementById('daily-title').textContent;
         const summary = Array.from(document.querySelectorAll('#daily-summary > span'), span => span.textContent);
-        return { values, header, title, summary, monthly: chart(myChart), daily };
+        return { values, tiles, header, title, summary, monthly: chart(myChart), daily };
       });
       if (!revision) {
         assert.equal(geometry.length, 3);

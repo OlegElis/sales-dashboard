@@ -1,10 +1,14 @@
 const vm=require('node:vm');
-const feed=JSON.parse(require('node:fs').readFileSync(process.env.PULSE_FEED||'out/legacy-pulse-feed.json','utf8'));
-const shared=JSON.parse(require('node:fs').readFileSync('out/google-access/settings-source.json','utf8'));
-function dashboard(source,date='2026-11-28T10:00:00+07:00'){
+const fs=require('node:fs');
+let defaultInput,defaultSettings;
+function dashboard(source,date='2026-11-28T10:00:00+07:00',options={}){
+  const feed=options.feed||(defaultInput??=JSON.parse(fs.readFileSync(process.env.PULSE_FEED||'out/legacy-pulse-feed.json','utf8')));
+  const shared=options.settings||(defaultSettings??=JSON.parse(fs.readFileSync('out/google-access/settings-source.json','utf8')));
+  const asset=options.asset||(name=>fs.readFileSync(name,'utf8'));
   class Element{
     constructor(){this.style={setProperty(k,v){this[k]=v;}};this.dataset={};this.children=[];this.value='';this.textContent='';this.attrs={};this.listeners={};this.classList={add(){},remove(){},toggle(){},contains(){return false;}};}
     set innerHTML(value){this._html=value;this.children=[];}get innerHTML(){return this._html||'';}
+    insertAdjacentHTML(_,value){this._html=(this._html||'')+value;}
     appendChild(el){this.children.push(el);return el;}append(...els){els.forEach(el=>this.appendChild(el));}
     replaceChildren(...els){this.children=[];this.append(...els);}showModal(){this.open=true;}close(){this.open=false;}
     addEventListener(name,fn){(this.listeners[name]??=[]).push(fn);}
@@ -22,10 +26,15 @@ function dashboard(source,date='2026-11-28T10:00:00+07:00'){
   ctx.openPulseModal=id=>{element(id).showModal();element(id).classList.add('open');};ctx.closePulseModal=id=>{element(id).close();element(id).classList.remove('open');};
 vm.createContext(ctx);const run=code=>vm.runInContext(code,ctx),json=code=>JSON.parse(run('JSON.stringify('+code+')'));
   const scripts=[...source.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(m=>m[1]);scripts.forEach(s=>new vm.Script(s));
+  if(source.includes('src="pulse-payroll.js')){
+    run(asset('pulse-payroll.js'));ctx.PulsePayroll=ctx.window.PulsePayroll;
+  }
   if(/src="pulse-plans\.js(?:\?|")/.test(source)){
-    for(const name of ['pulse-plans.js','pulse-plan-store.js','pulse-plans-view.js'])run(require('node:fs').readFileSync(name,'utf8'));
+    for(const name of ['pulse-plans.js','pulse-plan-store.js','pulse-plans-view.js'])run(asset(name));
     ctx.PulsePlans=ctx.window.PulsePlans;
     ctx.PulsePlanStore=ctx.window.PulsePlanStore;
+    if(source.includes('src="pulse-motivation.js')){run(asset('pulse-motivation.js'));ctx.PulseMotivation=ctx.window.PulseMotivation;}
+    if(source.includes('src="pulse-motivation-view.js'))run(asset('pulse-motivation-view.js'));
     // These fixtures replace the network. Dedicated release tests exercise the actual manifest and writer check.
     ctx.window.PulseRelease={checkWriter(){},async beforeWrite(){}};
   }
@@ -57,4 +66,11 @@ function dailyFacts(app){
     return {dates,rendered};
   })()`);
 }
-module.exports={dashboard,dailyFacts};
+// The old tooltip printed JavaScript null as a percentage when a channel had no meetings.
+function translateEmptyConversion(managers){
+  for(const {bd} of managers)for(const row of bd){
+    if((row.label==='Конв. #1'&&row.formula==='null% < 15% (порог) = 0')||
+       (row.label==='Конв. #2-4'&&row.formula==='null% < 45% (порог) = 0'))row.formula='Нет встреч = 0';
+  }
+}
+module.exports={dashboard,dailyFacts,translateEmptyConversion};

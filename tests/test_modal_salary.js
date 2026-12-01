@@ -9,7 +9,10 @@ for(const setup of ['', 'activeDay=14;', 'activeMonths=new Set([10]);','activeMo
   for(const app of [current,before])app.run(reset+setup+'render();');
   assert.deepEqual(json('capture'),before.json('capture'),'All manager amounts, counts, conversion and salary components unchanged: '+setup);
 }
-assert.equal(run('calcZP.toString()').replace(',params=ZP_DEFAULT','').replaceAll('params.','PLAN.'),before.run('calcZP.toString()'),'Only the parameter source changed in the salary formula');
+for(const deals of [0,1,15,16,18,22])for(const rate of [0,14,15,24,25,45,65,80]){
+  const args=JSON.stringify([deals,200000*deals,rate,rate,12,30,800,1,20,'01.02.2024']);
+  assert.deepEqual(current.json('calcZP(...'+args+')'),before.json('calcZP(...'+args+')'),'Component, rounding and formula at threshold '+rate+' / '+deals);
+}
 const select=reset+'render();const salaryTest=salaryManagers.find(r=>r.zp!==null);';
 run(select);reference.run(select);
 const plan=json('salaryPlanDetails(salaryTest)');

@@ -26,6 +26,12 @@ ctx.openPulseModal=id=>{element(id).showModal();element(id).classList.add('open'
 vm.createContext(ctx);
 const scripts=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
 const run=s=>vm.runInContext(s,ctx);
+if(html.includes('src="pulse-motivation.js')){
+  for(const [name,file] of [['PulsePayroll','pulse-payroll'],['PulsePlans','pulse-plans'],['PulseMotivation','pulse-motivation']]){
+    ctx[name]=ctx.window[name]=require('../'+file);
+  }
+  run(fs.readFileSync('pulse-plans-view.js','utf8'));
+}
 run(scripts.find(s=>s.includes('const SHEET_ID')));
 const savedSettings=JSON.parse(fs.readFileSync('out/google-access/settings-source.json','utf8'));
 ctx.fixtureStartDates=savedSettings.startDates;

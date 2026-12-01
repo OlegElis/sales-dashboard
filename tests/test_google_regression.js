@@ -1,5 +1,5 @@
 const fs=require('node:fs'),cp=require('node:child_process'),assert=require('node:assert/strict');
-const {dashboard,dailyFacts}=require('./dashboard_fixture');
+const {dashboard,dailyFacts,translateEmptyConversion}=require('./dashboard_fixture');
 const before=dashboard(cp.execFileSync('git',['show','6587d67:dashboard.html'],{encoding:'utf8'}));
 const after=dashboard(fs.readFileSync('dashboard.html','utf8'));
 const previousSettings=JSON.parse(fs.readFileSync('out/google-access/settings-source.json','utf8'));
@@ -9,7 +9,9 @@ after.run('receiveSharedSettings({...'+JSON.stringify(sheetSettings)+',productPl
 assert.deepEqual(after.json('settings'),before.json('settings'),'Manual settings sheet preserves every current plan and hire date');
 function numbers(app,year,months,filter=''){
   app.run(`activeYear=${year};activeYears.clear();activeMonths=new Set(${JSON.stringify(months)});activeDay=null;activeMop=null;chartYears.clear();Object.values(segmentFilters).forEach(v=>v.clear());${filter}render();`);
-  return {...app.json('({metrics:capture,rows:allRows.filter(isStatRow).map(r=>[r[COL.id],r._kind,r[COL.sum]]),costs:unitCombine(selectedCostMonths()),monthly:myChart.data,finance:pulseSnapshot.finance,collections:pulseSnapshot.collections,payments:pulseSnapshot.payments})'),daily:dailyFacts(app)};
+  const result={...app.json('({metrics:capture,rows:allRows.filter(isStatRow).map(r=>[r[COL.id],r._kind,r[COL.sum]]),costs:unitCombine(selectedCostMonths()),monthly:myChart.data,finance:pulseSnapshot.finance,collections:pulseSnapshot.collections,payments:pulseSnapshot.payments})'),daily:dailyFacts(app)};
+  if(app===before)translateEmptyConversion(result.metrics.managers);
+  return result;
 }
 let checks=0;
 for(let year=2021;year<=2026;year++)for(const months of [[],[10],[11]]){assert.deepEqual(numbers(after,year,months),numbers(before,year,months));checks++;}

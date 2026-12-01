@@ -18,7 +18,12 @@ const Chart=function(el,config){this.config=config;this.data=config.data;this.de
 const intervals=[];
 const ctx={document,window:{addEventListener(){},devicePixelRatio:1},Chart,localStorage:{getItem(){return null;},setItem(){}},setTimeout(){},setInterval(fn,ms){intervals.push({fn,ms});},requestAnimationFrame(){},queueMicrotask:fn=>fn(),console};
 ctx.openPulseModal=id=>{element(id).showModal();element(id).classList.add('open');};ctx.closePulseModal=id=>{element(id).close();element(id).classList.remove('open');};
+ctx.PulsePlans=ctx.window.PulsePlans=require('../pulse-plans');
+ctx.PulseMotivation=ctx.window.PulseMotivation=require('../pulse-motivation');
+ctx.PulsePayroll=ctx.window.PulsePayroll=require('../pulse-payroll');
+ctx.PulsePlanStore=ctx.window.PulsePlanStore=require('../pulse-plan-store');
 vm.createContext(ctx);
+for(const asset of ['pulse-plans-view.js','pulse-motivation-view.js'])vm.runInContext(fs.readFileSync(asset,'utf8'),ctx);
 const scripts=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
 for(const script of scripts)new vm.Script(script);
 vm.runInContext(scripts.find(s=>s.includes('const SHEET_ID')),ctx);
