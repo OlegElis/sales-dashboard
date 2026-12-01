@@ -87,6 +87,14 @@ const authMock=`(()=>{
     assert.ok(geometry.right>=0&&geometry.right<=18&&geometry.gap>=12&&geometry.sideBySide,'Both header rows fit at '+width);
   }
   await page.setViewportSize({width:1440,height:900});
+  await page.emulateMedia({media:'print'});
+  const markerOffset=await page.locator('#heartbeat-calendar').evaluate(calendar=>{
+    const marker=calendar.querySelector('.pulse-today').getBoundingClientRect();
+    const day=calendar.querySelector('#day-btns .today').getBoundingClientRect();
+    return marker.left-(day.left+day.width/2);
+  });
+  assert.ok(Math.abs(markerOffset)<1,'Printed today marker must align with its own date: '+markerOffset+' px');
+  await page.emulateMedia({media:'screen'});
   await page.locator('#plans-button').click();
   assert.equal(await page.locator('#plans-dialog').isVisible(),true);
   assert.equal(await page.locator('#plans-save').isVisible(),false);
