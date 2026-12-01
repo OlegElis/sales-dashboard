@@ -72,6 +72,21 @@ async function main(){
     await page.addInitScript(()=>{Object.defineProperty(window,'sessionStorage',{get(){throw new DOMException('Unavailable','SecurityError');}});});
     await login(page,site+'/dashboard.html?role=owner');await state(false);await rank.click();await state(true);await rank.click();await state(false);
     assert.deepEqual(errors,[]);await context.close();
+    if(output){
+      const ctx=await browser.newContext({timezoneId:'Asia/Novosibirsk',locale:'ru-RU',reducedMotion:'reduce'});
+      const local=await ctx.newPage();
+      const feed=process.env.PULSE_TILE_FEED||'out/plans-audit-20261129/feed-20261127.json';
+      await local.route('**/out/legacy-pulse-feed.json*',r=>r.fulfill({contentType:'application/json',path:feed}));
+      await local.route('**/out/google-access/settings-source.json*',r=>r.fulfill({contentType:'application/json',path:'out/google-access/settings-source.json'}));
+      await login(local,site+'/dashboard.html?preview=local');
+      for(const width of [1440,1100]){
+        await local.setViewportSize({width,height:900});const strip=local.locator('.stats-strip');
+        assert.equal(await strip.locator('#tile-deal-count').innerText(),'100');assert.equal(await strip.locator('#tile-full-payments').innerText(),'Полные оплаты: 7 из 100 сделок');
+        const tiles=await strip.innerText();await local.locator('#ranking-head .salary-eye').click();assert.equal(await strip.innerText(),tiles);
+        await photo(strip,'tiles-27nov-'+width);
+      }
+      await ctx.close();
+    }
     console.log('Chrome: маска, подсказки, печать, обе ширины, личные условия, сессия и отказ хранилища проверены.');
   }finally{if(browser)await browser.close();await new Promise(r=>server.close(r));}
 }

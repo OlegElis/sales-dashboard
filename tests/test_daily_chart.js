@@ -16,6 +16,7 @@ function choose(a,months,day=null){a.run('activeYear=2026;activeYears.clear();ac
 function business(a,compareLayout=false){
   const values=Object.fromEntries([...a.nodes].filter(([k])=>/^(m-|cd-|pn-|pp-|tile-|board-|rtbody$|forecast-caption$|daily-forecast-pill$|unit-cost-summary$|branch-table$)/.test(k)).map(([k,n])=>[k,[n.textContent,n.innerHTML,n.children.map(child=>child.innerHTML)]]));
   if(compareLayout){
+    for(const id of ['tile-meetings','tile-meeting-bar','tile-deal-bar','tile-deal-count','tile-conversion-total','tile-conversions','tile-check-delta','tile-collected','tile-collected-sub','tile-collected-bar','tile-full-payments','tile-payroll-sub','tile-payroll-people','tile-agent-deals','tile-agent-share','tile-agent-conversion','tile-direct-conversion'])delete values[id];
     // Only the presentation of compensation and the wording of conversion-window tooltips changed.
     values.rtbody[2]=values.rtbody[2].map(html=>html.replace(/<span class="salary-private"><span>([^<]*)<\/span><\/span>/g,'$1').replaceAll(' data-salary-tip','')
       .replace(/(?:Сглаженная конверсия за текущий \+ 2 предыдущих месяца|Конверсия за (?:true|3) мес\.)/g,'Конверсия за 3 месяца'));

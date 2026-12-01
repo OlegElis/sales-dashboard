@@ -2,14 +2,14 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="pulse-build" content="49dc56d98b64344c">
+<meta name="pulse-build" content="5d56ff5d0d487a4d">
 <meta name="pulse-writer" content="28e7f495772b9d0d">
 <script src="pulse-release.js?v=1e7c0e32c7402031" integrity="sha256-HnwOMsdAIDGRZTLZq421zv2Lcgj92TDv9Cc1ripDy4M="></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Пульс отдела продаж - ГК ОПОРА</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23fff'/%3E%3Cpolyline points='0,32 10,32 18,10 26,54 34,18 40,42 48,32 64,32' stroke='%23A32D2D' stroke-width='5' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap&v=49dc56d98b64344c" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap&v=5d56ff5d0d487a4d" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js?v=4.4.1"></script>
 <style>
 :root{--bg:#f5f4f0;--surface:#fff;--s2:#f0ede8;--border:rgba(0,0,0,0.08);--border2:rgba(0,0,0,0.15);--text:#1a1a18;--t2:#6b6a65;--t3:#9b9a95;--green:#3B6D11;--gbg:#EAF3DE;--amber:#854F0B;--abg:#FAEEDA;--aborder:#FAC775;--red:#A32D2D;--rbg:#FCEBEB;--blue:#185FA5;--bbg:#E6F1FB;--r:12px;--rs:8px;}
@@ -623,6 +623,10 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-h
 .ranking-deals{display:flex;align-items:center;justify-content:flex-end;gap:4px;background:none}.ranking-deals strong{font-size:14px;font-weight:500}.ranking-deals .same-day{font-size:11px;color:var(--t2);margin:0}.ranking-meter{display:inline-block;flex:0 0 48px;width:48px;height:4px;position:relative;background:#e9e7e2;border-radius:3px}.ranking-meter.deals{flex-basis:46px;width:46px}.ranking-meter i{display:block;height:4px;border-radius:3px}.ranking-meter i.pg{background:var(--green)}.ranking-meter i.pa{background:var(--amber)}.ranking-meter i.pr{background:var(--red)}.ranking-meter b{position:absolute;top:-2px;width:1px;height:8px;background:#222}
 .ranking-conversion{display:flex;justify-content:flex-end;align-items:center;gap:4px;background:none}.ranking-collected{display:block;font-size:11px;line-height:1.3;color:var(--t2)}.manager-checks{display:flex;justify-content:flex-end;align-items:center;gap:3px;white-space:nowrap}.manager-checks small{font-size:11px;color:var(--t2)}.check-overall{border-radius:5px;padding:2px 4px}.salary-number{color:var(--text);font-weight:500}.salary-track{display:flex;width:96px;height:5px;margin:5px 0 0 auto;background:#efeeeb;border-radius:3px;overflow:hidden}.salary-track i{height:100%}.salary-base{background:#a6aaa8}.salary-deals{background:#91b9e1}.salary-conversion{background:#98b78e}.salary-check{background:#dfbc73}
 .ranking-footer{padding:6px 9px;font-size:11px;line-height:1.5;color:var(--t2)}.salary-legend{display:flex;gap:9px;flex-wrap:wrap}.salary-legend span{display:inline-flex;align-items:center;gap:4px}.salary-legend i{width:9px;height:6px;border-radius:1px;display:inline-block}.salary-legend .plan-mark{width:1px;height:9px;background:#222}.technical-heading{font-size:11px;color:var(--t2);background:var(--s2)}
+@media screen and (min-width:1000px) and (max-width:1100px){.cockpit .stats-strip.cockpit-stats{grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}.cockpit-stats .stat-cell{padding:9px}}
+.tile-funnel{display:grid;grid-template-columns:auto minmax(24px,1fr) auto;align-items:center;gap:3px 6px;font-size:11px;color:var(--t2)}
+.tile-funnel i{height:5px;border-radius:4px;background:var(--s2);overflow:hidden}.tile-funnel b{display:block;height:100%;background:#738eab}.tile-funnel #tile-deal-bar{background:#5b8056}
+.tile-funnel strong{color:var(--text);font-variant-numeric:tabular-nums}.cockpit #tile-collected{font-size:clamp(15px,1.35vw,23px)}
 .salary-eye{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;width:24px;height:24px;padding:3px;border:0;border-radius:5px;background:transparent;color:var(--t2);cursor:pointer}
 .salary-eye:hover,.salary-eye:focus-visible{background:var(--bbg);color:var(--blue)}.salary-eye:focus-visible{outline:2px solid currentColor}
 .salary-eye svg{width:17px;height:17px}.salary-eye-slash{display:none}.salary-hidden .salary-eye-slash{display:block}
@@ -1216,14 +1220,14 @@ function sourceSignature(meta){return JSON.stringify([meta[16],meta[17],String(m
 <div class="page-grid" id="page-grid">
 
   <section class="stats-strip cockpit-stats" aria-label="Итоги периода">
-    <div class="stat-cell"><div class="stat-lbl">Встречи и конверсия</div><div class="tile-value"><strong class="stat-val" id="tile-meetings">-</strong><span class="tile-unit">проведено</span></div><div class="tile-conversions" id="tile-conversions"></div><div class="tile-foot" id="tile-sameday"></div></div>
-    <div class="stat-cell"><div class="stat-lbl">Средний чек</div><div class="tile-value"><strong class="stat-val" id="m-avg">-</strong><span class="tile-unit" id="tile-check-plan"></span></div><div class="tile-progress" id="tile-check-bar"></div><div class="tile-foot" id="tile-check-groups"></div></div>
+    <div class="stat-cell"><div class="stat-lbl">Встречи → сделки</div><div class="tile-funnel"><span>Встречи</span><i><b id="tile-meeting-bar"></b></i><strong id="tile-meetings">-</strong><span>Сделки</span><i><b id="tile-deal-bar"></b></i><strong id="tile-deal-count">-</strong></div><div class="tile-foot" id="tile-conversion-total"></div><div class="tile-conversions" id="tile-conversions"></div><div class="tile-foot" id="tile-sameday"></div></div>
+    <div class="stat-cell"><div class="stat-lbl">Средний чек</div><div class="tile-value"><strong class="stat-val" id="m-avg">-</strong><span class="tile-unit" id="tile-check-plan"></span></div><div class="tile-progress" id="tile-check-bar"></div><div class="tile-foot" id="tile-check-delta"></div><div class="tile-foot" id="tile-check-groups"></div></div>
     <div class="stat-cell"><button type="button" class="stat-lbl goods-link" onclick="openGoods()" title="Товары отдела и менеджеров">Из чего продажи ↗</button><div class="tile-mix" id="tile-mix-bar"></div><div class="tile-mix-counts" id="tile-mix-counts"></div><div id="tile-goods" class="tile-goods" title="Всего / план. В скобках отдельно / в составе"></div><div class="tile-foot" id="tile-agents"></div><div class="product-composition" id="product-composition"></div></div>
-    <div class="stat-cell" id="tile-collections"><div class="stat-lbl">Собрано денег</div><div class="tile-value"><strong class="stat-val" id="tile-collected">-</strong><span class="tile-unit">₽</span></div><div class="tile-progress" id="tile-collected-bar"></div><div class="tile-foot" id="tile-collected-sub"></div></div>
-    <div class="stat-cell"><div class="stat-lbl">ФОТ отдела</div><div class="tile-value"><strong class="stat-val" id="m-fot">-</strong><span class="tile-unit">₽</span></div><div class="tile-foot"><span id="tile-payroll-sub"></span></div><div class="tile-foot" id="tile-payroll-people"></div></div>
+    <div class="stat-cell" id="tile-collections"><div class="stat-lbl">Собрано денег</div><div class="tile-value"><strong class="stat-val" id="tile-collected">-</strong></div><div class="tile-foot" id="tile-collected-sub"></div><div class="tile-progress" id="tile-collected-bar"></div><div class="tile-foot" id="tile-full-payments"></div></div>
+    <div class="stat-cell"><div class="stat-lbl">С агентом</div><div class="tile-value"><strong class="stat-val" id="tile-agent-deals">-</strong><span class="tile-unit" id="tile-agent-share"></span></div><div class="tile-foot" id="tile-agent-conversion"></div><div class="tile-foot" id="tile-direct-conversion"></div></div>
   </section>
   <!-- Совместимость с прежними отображениями: идентификаторы остаются единственными. -->
-  <div id="legacy-summary" hidden aria-hidden="true"><span id="m-fot-sub"></span><span id="pp-deals"></span><span id="m-deals"></span><span id="m-deals-sub"></span><span id="bar-deals"></span><span id="pn-deals"></span><span id="m-sameday"></span><span id="pp-sum"></span><span id="m-sum"></span><span id="bar-sum"></span><span id="m-sum-sub"></span><span id="sum-deviation"></span><span id="pn-sum"></span><span id="pp-avg"></span><span id="bar-avg"></span><span id="m-avg-sub"></span><span id="pn-avg"></span><span id="fot-share"></span><span id="forecast-caption"></span><span id="cd-day"></span><span id="daily-forecast-pill"></span><span id="cd-pace"></span><span id="cd-need"></span><span id="cd-perday"></span><span id="m-deals-sub2"></span></div>
+  <div id="legacy-summary" hidden aria-hidden="true"><span id="m-fot"></span><span id="m-fot-sub"></span><span id="pp-deals"></span><span id="m-deals"></span><span id="m-deals-sub"></span><span id="bar-deals"></span><span id="pn-deals"></span><span id="m-sameday"></span><span id="pp-sum"></span><span id="m-sum"></span><span id="bar-sum"></span><span id="m-sum-sub"></span><span id="sum-deviation"></span><span id="pn-sum"></span><span id="pp-avg"></span><span id="bar-avg"></span><span id="m-avg-sub"></span><span id="pn-avg"></span><span id="fot-share"></span><span id="forecast-caption"></span><span id="cd-day"></span><span id="daily-forecast-pill"></span><span id="cd-pace"></span><span id="cd-need"></span><span id="cd-perday"></span><span id="m-deals-sub2"></span></div>
 
   <!-- [2,1] Таблица менеджеров -->
   <div class="col-table">
@@ -1662,10 +1666,10 @@ function renderMiniDeals(){
 }
 
 // Product plans count contracts containing a product, including embedded add-ons.
-function collectionTotal(names,month=null){
+function collectionTotal(names,month=null,managerSelection=false){
   const data=pulseSnapshot?.collections;
   if(!data||data.error)return {value:null,reason:data?.error||'Сборы не загружены'};
-  if(!month&&Object.values(segmentFilters).some(v=>v.size))return {value:null,reason:'Сборы по ответственному счёта. Разрез по товару, услуге, источнику, агенту и филиалу в эти агрегаты не входит.'};
+  if(!month&&Object.entries(segmentFilters).some(([key,v])=>v.size&&!(managerSelection&&key==='managers')))return {value:null,reason:'Сборы по ответственному счёта. Разрез по товару, услуге, источнику, агенту и филиалу в эти агрегаты не входит.'};
   let minor=0,count=0;
   [...new Set(names)].forEach(name=>(data.owners[name]||[]).forEach(([day,n,sum])=>{
     if(month){
@@ -2725,7 +2729,9 @@ function render({preserveMops=false}={}){
   document.getElementById('cd-pace').textContent=pace+' /д';
 
   renderScoreboard({totalDeals,totalSum,totalAvg,visualPlan,periodAmountPlan,cdElapsed,cdTotal,incompleteAnnualPlan});
-  renderSummaryTiles({totalDeals,totalSum,totalAvg,totalMeetings,totalSameDayDeals,totalZP,meetingCoverage,mopResults,filteredAll,meetDir,dealDir});
+  renderSummaryTiles({totalDeals,totalSum,totalAvg,totalMeetings,totalSameDayDeals,meetingCoverage,mopResults,filteredAll,
+    channels:channelAgentMode==='all'?channels:channelSummary(statsRows,'all',dirInPeriod),
+    agentChannels:mode=>mode===channelAgentMode?channels:channelSummary(statsRows,mode,dirInPeriod)});
 
   // Отображение рейтинга использует прежние результаты расчёта.
   document.getElementById('rtable').classList.toggle('has-sales-plans',!!periodSales);
@@ -2740,7 +2746,6 @@ function render({preserveMops=false}={}){
     ?privateDepartment.personalActual??mopResults.length===1
     :mopResults.filter(r=>r.zp>0).length<2&&mopResults.some(r=>r.zp!==null));
   departmentSalary=wholeDepartment&&isSingleMonth&&totalZP!==null&&mopResults.length&&mopResults.every(r=>r.conv.available)?{amount:totalZP,personal:personalTotal}:null;
-  for(const id of ['m-fot','tile-payroll-sub'])document.getElementById(id).parentElement?.classList.toggle('salary-private',personalTotal);
   const salaryScale=Math.max(0,...mopResults.map(r=>r.zp||0));
   if(mopResults.length===0){
     tbody.innerHTML='<tr><td colspan="8" style="text-align:center;padding:20px;color:var(--t3);">Нет данных за выбранный период</td></tr>';
@@ -3043,18 +3048,57 @@ function renderDynConversion(){
 // Отображение получает готовые итоги. Прогноз поступает из прежнего расчёта графика.
 let scoreboardState=null;
 function boardNumber(value,digits=0){return Number(value).toLocaleString('ru-RU',{minimumFractionDigits:digits,maximumFractionDigits:digits});}
-function renderSummaryTiles({totalDeals,totalSum,totalAvg,totalMeetings,totalSameDayDeals,totalZP,meetingCoverage,mopResults,filteredAll,meetDir,dealDir}){
-  const hasConversion=meetingCoverage&&!salesOnlyFilter();
-  document.getElementById('tile-meetings').textContent=meetingCoverage?fmt(totalMeetings):'-';
+function tileCollectionPlan(names,department){
+  if(payrollSegmented()||!department&&!names.length)return null;
+  let minor=0;
+  for(const {y,m} of periodMonths()){
+    const key=monthKey(y,m),entry=salesMonths[key];
+    const targets=department?[getPlanForMonth(y,m).collection]:names.map(name=>
+      entry&&canSeeSalary(name)?personSalesPlan(key,entry,name)?.collection:null);
+    if(targets.some(value=>value==null))return null;
+    for(const value of targets)minor+=Math.round(value*100000);
+  }
+  return minor/100;
+}
+function fullPaymentCount(rows){
+  if(!pulseSnapshot?.payments?.available)return null;
+  let count=0;
+  for(const row of rows){
+    const p=row._payment,contract=Math.round(parseSum(row[COL.sum])*100);
+    if(!p||contract<=0||p.other_currencies&&p.paid_minor<contract)return null;
+    if(p.paid_minor>=contract)count++;
+  }
+  return count;
+}
+function channelTotals(channels,ids=[1,2,3,4]){
+  return ids.reduce((n,id)=>({deals:n.deals+channels[id].deals,meetings:n.meetings+channels[id].meetings}),{deals:0,meetings:0});
+}
+function renderSummaryTiles({totalDeals,totalSum,totalAvg,totalMeetings,totalSameDayDeals,meetingCoverage,mopResults,filteredAll,channels,agentChannels}){
+  const el=id=>document.getElementById(id),noData='нет данных';
+  const salesOnly=['groups','services','products','types'].some(k=>segmentFilters[k].size);
+  const links=!!pulseSnapshot?.meetingAgents?.available;
+  const months=periodMonths().map(({y,m})=>monthKey(y,m));
+  const observed=stamp=>!!stamp&&months.some(key=>key<=stamp.slice(0,7));
+  const salesObserved=observed(pulseSnapshot?.date);
+  const comparable=salesObserved&&meetingCoverage&&!salesOnly&&(!segmentFilters.agents.size||links);
+  const meetings=segmentFilters.agents.size?channelTotals(channels).meetings:totalMeetings;
+  const overall=conversionValue(totalDeals,meetings,comparable);
+  el('tile-meetings').textContent=comparable?fmt(meetings):noData;
+  el('tile-deal-count').textContent=salesObserved?fmt(totalDeals):noData;
+  el('tile-meeting-bar').style.width=comparable&&meetings?'100%':'0%';
+  el('tile-deal-bar').style.width=(overall===null?0:Math.min(100,totalDeals/meetings*100))+'%';
+  el('tile-conversion-total').textContent='Общая конверсия · '+(overall===null?noData:overall+'%');
   const channelCell=(name,dirs,plan,threshold)=>{
-    const deals=dirs.reduce((n,d)=>n+dealDir[d],0),meets=dirs.reduce((n,d)=>n+meetDir[d],0),value=conversionValue(deals,meets,hasConversion&&meets>0);
-    return `<span title="${deals} сделок / ${meets} встреч за выбранный период, без сглаживания">${name} <b class="${conversionClass(value,plan,threshold)}">${convText(value)}</b><small>${plan==null?'':' / '+boardNumber(plan,plan%1?1:0)+'%'}</small></span>`;
+    const {deals,meetings}=channelTotals(channels,dirs),value=conversionValue(deals,meetings,comparable);
+    return `<span title="${deals} сделок / ${comparable?meetings+' встреч':'нет сопоставимых встреч'} за выбранный период, без сглаживания">${name} <b class="${conversionClass(value,plan,threshold)}">${value===null?noData:value+'%'}</b><small>${plan==null?'':' / '+boardNumber(plan,plan%1?1:0)+'%'}</small></span>`;
   };
-  document.getElementById('tile-conversions').innerHTML=channelCell('OFBFL',[1],PLAN.conv1,15)+channelCell('AG/R/OP',[2,3,4],PLAN.conv24,45)+'<small>за период'+(!hasConversion?' · нет сопоставимых встреч':'')+'</small>';
+  el('tile-conversions').innerHTML=channelCell('OFBFL',[1],PLAN.conv1,15)+channelCell('AG/R/OP',[2,3,4],PLAN.conv24,45);
   document.getElementById('tile-sameday').textContent='⚡ '+(totalDeals?boardNumber(totalSameDayDeals/totalDeals*100):'0')+'% сделок в день встречи';
   document.getElementById('tile-sameday').title=totalSameDayDeals+' из '+totalDeals+' сделок';
   const checks=managerCheckSummary(filteredAll),checkPlan=selectedProductPlan()?null:PLAN.avgCheck;
   document.getElementById('tile-check-plan').textContent=checkPlan===null?'₽':'/ '+boardNumber(checkPlan/1000)+' тыс. ₽';
+  const delta=(totalAvg-checkPlan)/1000;
+  el('tile-check-delta').textContent=checkPlan==null?'план не задан':!totalDeals?'нет данных':(delta>0?'+':'')+boardNumber(delta,1)+' тыс. ₽ к плану';
   const scale=Math.max(totalAvg,checkPlan?checkPlan*1.25:0,1);
   document.getElementById('tile-check-bar').innerHTML='<i style="width:'+totalAvg/scale*100+'%"></i>'+(checkPlan===null?'':'<b title="План '+fmt(checkPlan)+' ₽" style="left:'+checkPlan/scale*100+'%"></b>');
   document.getElementById('tile-check-groups').textContent='БФЛ '+(checks.bfl.average===null?'-':boardNumber(checks.bfl.average/1000))+' · прочие '+(checks.other.average===null?'-':boardNumber(checks.other.average/1000))+' тыс. ₽';
@@ -3064,22 +3108,31 @@ function renderSummaryTiles({totalDeals,totalSum,totalAvg,totalMeetings,totalSam
   document.getElementById('tile-mix-counts').innerHTML=Object.entries(SERVICE_COLORS).map(([g,color])=>`<span title="${g}"><i style="background:${color}"></i>${g==='Внесудебное банкротство'?'Внесудебное':g==='Прочие услуги'?'Прочие':g} <b>${groups.all?.[g]||0}</b></span>`).join('');
   document.getElementById('tile-agents').textContent='С агентом '+(agents.all||0)+' сделок';
   if(typeof renderProductTile==='function')renderProductTile(filteredAll);
-  const collection=collectionTotal(mopResults.map(r=>r.name)),ratio=collection.value===null||!totalSum?null:collection.value/totalSum*100;
-  document.getElementById('tile-collected').textContent=collection.value===null?'-':fmtM(collection.value);
-  document.getElementById('tile-collected-bar').innerHTML='<i style="width:'+Math.min(100,Math.max(0,ratio||0))+'%"></i>';
-  document.getElementById('tile-collected-sub').textContent=ratio===null?collection.reason:boardNumber(ratio)+'% от договоров на '+boardNumber(totalSum/1e6,1)+' млн';
-  document.getElementById('tile-collections').title=collection.reason+' Сборы включают старые договоры. Процент - отношение всех сборов к сумме новых договоров, не доля их оплаты.';
-  const sales=salesPeriodPlans();
-  if(sales?.collection!=null){
-    const target=sales.collection,pc=target&&collection.value!==null?collection.value/(target*1000)*100:null;
-    document.getElementById('tile-collected-sub').textContent='План '+fmt(target)+' тыс. ₽'+(pc===null?'':' · '+boardNumber(pc)+'%');
-    document.getElementById('tile-collected-bar').innerHTML='<i style="width:'+Math.min(100,pc||0)+'%"></i>';
-    document.getElementById('tile-collections').title=collection.reason;
+  const names=mopResults.map(r=>r.name);
+  const department=!segmentFilters.managers.size&&periodMops.every(name=>isTechMop(name)||selectedMops.has(name));
+  const owners=segmentFilters.managers.size?[...new Set(allRows.filter(r=>segmentFilters.managers.has(r._managerId)&&!isTechMop(r[COL.responsible])).map(r=>r[COL.responsible]))]
+    .filter(name=>!periodMops.includes(name)||selectedMops.has(name)):department?names:[...selectedMops].filter(name=>!isTechMop(name));
+  const collection=collectionTotal(owners,null,true),target=tileCollectionPlan(owners,department);
+  const money=n=>n.toLocaleString('ru-RU',{maximumFractionDigits:2})+' ₽';
+  const collected=observed(pulseSnapshot?.collections?.as_of)?collection.value:null;
+  const pct=target>0&&collected!==null?collected/target*100:null;
+  el('tile-collected').textContent=collected===null?noData:money(collected);
+  el('tile-collected-sub').textContent=target===null?'план не задан':'План '+money(target)+(pct===null?'':' · '+boardNumber(pct,1)+'%');
+  el('tile-collected-bar').hidden=pct===null;
+  el('tile-collected-bar').innerHTML=pct===null?'':'<i style="width:'+Math.min(100,Math.max(0,pct))+'%"></i>';
+  el('tile-collections').title=collection.reason+' Сборы включают старые договоры.';
+  const full=salesObserved&&observed(pulseSnapshot?.payments?.as_of)?fullPaymentCount(filteredAll):null;
+  el('tile-full-payments').textContent='Полные оплаты: '+(full===null?noData:full+' из '+totalDeals+' сделок');
+  el('tile-full-payments').title='Среди сделок периода. Оплаченные счета в рублях за всё время на дату среза покрывают сумму договора. Возвраты учитываются отдельно.';
+  const knownDeals=salesObserved&&extendedFeed(),withAgent=agents.all||0;
+  el('tile-agent-deals').textContent=knownDeals?withAgent+' из '+totalDeals:noData;
+  el('tile-agent-share').textContent=knownDeals&&totalDeals?boardNumber(withAgent/totalDeals*100,1)+'%':'';
+  for(const [mode,id,label] of [['with','tile-agent-conversion','С агентом'],['without','tile-direct-conversion','Без агента']]){
+    const split=links&&knownDeals&&comparable?channelTotals(agentChannels(mode)):null;
+    const value=split?conversionValue(split.deals,split.meetings):null;
+    el(id).textContent=label+' · '+(value===null?noData:value+'%');
+    el(id).title=split?split.deals+' сделок / '+split.meetings+' встреч по четырём каналам. Встречи без известной связи вне разбивки.':'Нет сопоставимых встреч с известной связью агента.';
   }
-  const managerEnding={one:'менеджер',few:'менеджера',many:'менеджеров',other:'менеджера'}[new Intl.PluralRules('ru').select(mopResults.length)];
-  document.getElementById('tile-payroll-people').textContent=mopResults.length+' '+managerEnding;
-  const payrollAvailable=totalZP!==null&&singlePeriodMonth()&&!payrollSegmented()&&mopResults.every(r=>r.conv.available);
-  document.getElementById('tile-payroll-sub').textContent=!payrollAvailable?(totalZP===null?'Нет расчёта для этого отбора':payrollSegmented()?'ЗП не считается для части продаж':!singlePeriodMonth()?'ЗП считается за один месяц':'Нет полной истории встреч'):totalDeals&&totalSum?boardNumber(totalZP/totalSum*100,1)+'% от суммы · '+boardNumber(totalZP/totalDeals/1000,1)+' тыс. на сделку':'Нет сделок';
 }
 
 function renderScoreboard(data){
