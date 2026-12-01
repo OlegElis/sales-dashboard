@@ -2,14 +2,14 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="pulse-build" content="11c7d2c417fa1feb">
+<meta name="pulse-build" content="9bd47a3736130c3c">
 <meta name="pulse-writer" content="a30c22c58377e9e4">
 <script src="pulse-release.js?v=1e7c0e32c7402031" integrity="sha256-HnwOMsdAIDGRZTLZq421zv2Lcgj92TDv9Cc1ripDy4M="></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Пульс отдела продаж - ГК ОПОРА</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23fff'/%3E%3Cpolyline points='0,32 10,32 18,10 26,54 34,18 40,42 48,32 64,32' stroke='%23A32D2D' stroke-width='5' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap&v=11c7d2c417fa1feb" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap&v=9bd47a3736130c3c" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js?v=4.4.1"></script>
 <style>
 :root{--bg:#f5f4f0;--surface:#fff;--s2:#f0ede8;--border:rgba(0,0,0,0.08);--border2:rgba(0,0,0,0.15);--text:#1a1a18;--t2:#6b6a65;--t3:#9b9a95;--green:#3B6D11;--gbg:#EAF3DE;--amber:#854F0B;--abg:#FAEEDA;--aborder:#FAC775;--red:#A32D2D;--rbg:#FCEBEB;--blue:#185FA5;--bbg:#E6F1FB;--r:12px;--rs:8px;}
@@ -638,7 +638,7 @@ header.cockpit-header{
 .sb-title-wrap>.scoreboard-title,.sb-title-wrap>.sb-live{flex:none;white-space:nowrap}
 .scoreboard-title{font-size:15px;font-weight:700;letter-spacing:.08em;color:#fff;white-space:nowrap}
 .sb-live{font-size:10px;font-weight:600;letter-spacing:.1em;color:#FFC2C2;border:1px solid #FF8A8A;border-radius:4px;padding:1px 6px}
-.sb-live i{display:inline-block;font-style:normal;will-change:opacity;animation:sbBlink 1.4s steps(6,end) infinite}
+.sb-live i{display:inline-block;font-style:normal}
 .scoreboard-source{min-width:0;flex:0 1 auto;font-size:12px;color:#C9D6EA;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 .cockpit-controls{display:flex;align-items:center;gap:8px}
@@ -719,16 +719,14 @@ header.cockpit-header:has(.cockpit-menu[open]){overflow:visible}
 .pulse-comet{position:absolute;top:0;height:100%;overflow:hidden;pointer-events:none;mask-size:100% 100%;mask-repeat:no-repeat}
 .pulse-sweep{position:absolute;top:0;will-change:transform;animation:pulseSweep 5s steps(150,end) infinite}
 @keyframes pulseSweep{from{transform:translate3d(0,0,0)}to{transform:translate3d(var(--pulse-distance),0,0)}}
+.pulse-sweep>svg{display:block}
 .pulse-today{position:absolute;width:0;height:0;pointer-events:none}
 .pulse-today::before{content:'';position:absolute;left:-3px;top:-3px;width:6px;height:6px;border-radius:50%;background:#ff5a5a;opacity:.65}
-.pulse-today::after{content:'';position:absolute;left:-8px;top:-13px;width:16px;height:18px;transform-origin:8px 13px;will-change:transform,opacity;
-  background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 18'%3E%3Cpath d='M1 13H4L7 1L9 16L11 12L12 13H15' fill='none' stroke='%23FF8A8A' stroke-width='1.5' stroke-linejoin='round'/%3E%3Ccircle cx='8' cy='13' r='3' fill='%23FF5A5A'/%3E%3C/svg%3E");
-  animation:pulseBeat 1.6s steps(4,end) infinite}
-@keyframes pulseBeat{0%,32%,100%{opacity:0;transform:scaleY(.25)}12%{opacity:1;transform:scaleY(1)}20%{opacity:.9;transform:scaleY(.88)}}
+.pulse-today::after{content:'';position:absolute;left:-8px;top:-13px;width:16px;height:18px}
 .pulse-current-month{animation:sbBlink 1.4s infinite}
 @media(prefers-reduced-motion:reduce){
   .pulse-comet,.pulse-today::after{display:none}
-  .pulse-sweep,.pulse-today::after,.pulse-current-month{animation:none}
+  .pulse-sweep,.pulse-current-month{animation:none}
   .pulse-today::before{opacity:1}
 }
 
@@ -765,6 +763,7 @@ body.auth-locked{overflow:hidden}
 .google-session-banner button{font:inherit;color:#285c93;border:0;background:none;text-decoration:underline;cursor:pointer;padding:2px 4px}
 .google-session-banner button:focus-visible{outline:2px solid #285c93;outline-offset:2px}
 </style>
+<link rel="stylesheet" href="pulse-indicators.css?v=30d39913e8118b22" integrity="sha256-MNOZE+gRiyLs92yWs8iD0/Ny2vkrUE8J/z634PV/F3U=">
 <link rel="stylesheet" href="pulse-acquisition.css?v=3728a4c70a4f63cd" integrity="sha256-NyikxwpPY81M/J4V8DlK8+debxwUQmSzP48SE4m1i1Y=">
 <link rel="stylesheet" href="modal-frame.css?v=6e2767f1391c0888" integrity="sha256-bidn8TkcCIiU+K1uz6C4bUlk/AHbOZcoL2C5Bd6ks4U=">
 <link rel="stylesheet" href="pulse-login.css?v=504e55674ecb4620" integrity="sha256-UE5VZ07LRiDMA7/4Q5QwyCrq52LzJTmauwBKvo0UI3I=">
@@ -2077,7 +2076,7 @@ function heartbeatGeometry(model,cells){
   const baseY=model.waiting?28:PULSE_BASE;
   const labels=[],peaks=[],pauses=[],bounds=[];
   const startX=cells[0].l,endX=cells.at(-1).r;
-  let d='M'+startX+' '+baseY,lastX=startX;
+  let d='M'+startX+' '+baseY,track=d,lastX=startX;
   model.items.forEach((item,i)=>{
     const cell=cells[i],left=i?(cells[i-1].r+cell.l)/2:cell.l;
     const right=i+1<cells.length?(cell.r+cells[i+1].l)/2:cell.r;
@@ -2085,17 +2084,15 @@ function heartbeatGeometry(model,cells){
     if(item.future)return;
     const h=item.value*scale,y=baseY-h;
     lastX=right;peaks.push([cell.c,y]);
-    if(model.single&&item.value===0){pauses.push(cell.c);d+=' M'+right+' '+baseY;return;}
-    d+=' H'+(cell.c-cell.w*.22)+' L'+cell.c+' '+y+' L'+(cell.c+cell.w*.08)+' '+(baseY+h*.22)+' L'+(cell.c+cell.w*.22)+' '+baseY+' H'+right;
+    if(model.single&&item.value===0){
+      pauses.push(cell.c);d+=' M'+right+' '+baseY;track+=currentMonth?' H'+right:' M'+right+' '+baseY;return;
+    }
+    const beat=' H'+(cell.c-cell.w*.22)+' L'+cell.c+' '+y+' L'+(cell.c+cell.w*.08)+' '+(baseY+h*.22)+' L'+(cell.c+cell.w*.22)+' '+baseY+' H'+right;
+    d+=beat;track+=beat;
     if(item.value>0&&(!model.single||item.value>=model.strongThreshold))
       labels.push({x:cell.c,y:y-3,value:item.value,record:model.single&&item.value===maximum});
   });
-  // The travelling light also crosses today before its first sale. Past pauses stay open.
-  let track=d;
-  if(currentMonth){
-    const from=model.items[today].value?lastX:bounds[today].left;
-    if(from<endX)track+=' M'+from+' '+baseY+' H'+endX;
-  }
+  if(currentMonth&&lastX<endX)track+=' H'+endX;
   return {d,track,startX,lastX,endX,baseY,currentMonth,tx:today<0?null:cells[today].c,
     todayY:currentMonth?baseY-model.items[today].value*scale:baseY,labels,peaks,pauses,bounds,
     planY:model.plan==null?null:Math.max(17,baseY-model.plan*scale)};
@@ -2135,19 +2132,20 @@ function renderHeartbeat(){
     add('path',{class:'pulse-future',d:'M'+g.lastX+' '+g.baseY+' H'+g.endX,...style});
   }
   add('path',{class:'pulse-path',d:g.d,fill:'none',stroke:'#FF8A8A','stroke-width':1.6,'stroke-linejoin':'round',opacity:.55});
-  if(g.currentMonth||g.peaks.length>g.pauses.length){
+  if(g.peaks.length){
     const end=g.currentMonth?g.endX:g.lastX,distance=end-g.startX,trail=Math.min(110,distance*.15);
     // Until the first peak the whole visible track is straight. A narrow strip needs no mask.
     const flat=g.currentMonth&&g.pauses.length===g.peaks.length;
-    const left=flat?g.bounds[g.peaks.length-1].left:g.startX,height=flat?8:PULSE_HEIGHT;
+    const left=g.startX,height=flat?8:PULSE_HEIGHT;
     const layer=document.createElement('div');layer.className='pulse-comet';layer.setAttribute('aria-hidden','true');
     layer.style.left=left+'px';layer.style.width=(end-left)+'px';layer.style.height=height+'px';
     if(flat)layer.style.top=(g.baseY-height/2)+'px';
     else{
       // The peaks and their glow are rasterized once. Only the carrier's transform changes.
+      const silence=g.currentMonth?'':g.pauses.flatMap(x=>[-4,0,4].map(dx=>'<circle cx="'+(x+dx)+'" cy="'+g.baseY+'" r="1.6" fill="white"/>')).join('');
       const mask='<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+g.startX+' 0 '+distance+' '+height+'" preserveAspectRatio="none">'+
         '<defs><path id="track" d="'+g.track+'"/></defs><g fill="none" stroke="white" stroke-linecap="round" stroke-linejoin="round">'+
-        '<use href="#track" stroke-width="7" opacity=".14"/><use href="#track" stroke-width="4.5" opacity=".3"/><use href="#track" stroke-width="2.3"/></g></svg>';
+        '<use href="#track" stroke-width="7" opacity=".14"/><use href="#track" stroke-width="4.5" opacity=".3"/><use href="#track" stroke-width="2.3"/></g>'+silence+'</svg>';
       layer.style.maskImage='url("data:image/svg+xml,'+encodeURIComponent(mask)+'")';
     }
     host.appendChild(layer);

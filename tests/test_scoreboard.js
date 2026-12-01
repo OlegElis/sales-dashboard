@@ -40,7 +40,7 @@ for(const peak of [10,12,15,20]){
   assert.deepEqual(g.labels.map(({value,record})=>[value,record]),[[8,false],[peak,true],[peak,true]]);
   assert.deepEqual(g.pauses,[9,89,109,129]);
   for(const i of [0,4,5,6])assert.ok(g.d.includes(' M'+g.bounds[i].right+' '+g.baseY),'Move over each silent day without drawing');
-  assert.ok(g.track.endsWith(' M159 40 H178'),'The light continues into the future');
+  assert.ok(g.track.endsWith(' H159 H178')&&!g.track.includes(' M'),'The light continues into the future');
 }
 // Exercise the period, calendar layout and SVG together with real day-cell coordinates.
 const paint=(app,width)=>{
@@ -64,7 +64,7 @@ for(const day of [1,15,31]){
     assert.ok(part('pulse-plan-label').attrs.y>=13&&part('pulse-plan-label').attrs.y<part('pulse-plan').attrs.y1);
     const light=host.children.find(n=>n.className==='pulse-comet'),sweep=light.children[0];
     assert.equal(light.style.maskImage,undefined,'The empty month only needs a narrow straight light');
-    assert.equal(light.style.height,'8px');
+    assert.equal(light.style.height,'8px');assert.equal(light.style.left,'0px','The light starts on day one even after several silent days');
     assert.equal(sweep.className,'pulse-sweep');assert.equal(parseFloat(sweep.style['--pulse-distance']),end);
     assert.ok(sweep.children[0].attrs.width<=110,'Only the short light strip moves');
     assert.equal(sweep.children[0].children.filter(n=>n.tagName==='rect'&&n.attrs.height===2.3).length,1);
@@ -102,7 +102,23 @@ run('activeYears=new Set([2025,2026]);render();');assert.equal(json('heartbeatMo
 run(reset+'segmentFilters.managers.add("1774");render();');assert.equal(run('heartbeatModel().items.reduce((n,i)=>n+i.value,0)'),run('scoreboardState.totalDeals'));
 run(reset+'segmentFilters.products.add("ВКИ");render();');assert.equal(element('board-deals-plan').textContent,'нет плана');assert.equal(run('heartbeatModel().plan'),null);assert.equal(run('heartbeatModel().strongThreshold'),200/30);
 assert.match(html,/\.pulse-sweep\{[^}]*animation:pulseSweep 5s steps\(150,end\) infinite\}/);
-assert.match(html,/@media\(prefers-reduced-motion:reduce\)\{\s*\.pulse-comet,\.pulse-today::after\{display:none\}\s*\.pulse-sweep,\.pulse-today::after,\.pulse-current-month\{animation:none\}/);
+assert.match(html,/\.pulse-sweep>svg\{display:block\}/,'The flat SVG strip has no inline baseline gap inside its 8 px clip');
+assert.match(html,/@media\(prefers-reduced-motion:reduce\)\{\s*\.pulse-comet,\.pulse-today::after\{display:none\}\s*\.pulse-sweep,\.pulse-current-month\{animation:none\}/);
+// The two native image animations use a few frames, and only load for normal motion.
+const indicators=fs.readFileSync('pulse-indicators.css','utf8');
+assert.match(indicators,/@media \(prefers-reduced-motion: no-preference\)/);
+const icons=[...indicators.matchAll(/data:image\/png;base64,([^"]+)/g)].map(m=>Buffer.from(m[1],'base64'));
+assert.equal(icons.length,2);
+for(const [i,icon] of icons.entries()){
+  const delays=[];
+  for(let pos=8;pos<icon.length;){
+    const len=icon.readUInt32BE(pos),name=icon.toString('ascii',pos+4,pos+8),data=pos+8;
+    if(name==='acTL')assert.equal(icon.readUInt32BE(data+4),0,'The icon repeats');
+    if(name==='fcTL')delays.push(icon.readUInt16BE(data+20)/(icon.readUInt16BE(data+22)||100));
+    pos+=len+12;
+  }
+  assert.ok(delays.length>2);assert.ok(Math.abs(delays.reduce((a,b)=>a+b,0)-[1.6,1.4][i])<1e-6);
+}
 assert.equal((html.match(/function renderHeartbeat\(/g)||[]).length,1);assert.doesNotMatch(html,/id="heartbeat-caption"/);
 for(const cls of ['sb-row1','sb-row2','sb-primary'])assert.match(html,new RegExp('class="[^"]*'+cls));
 assert.equal((html.match(/id="day-btns"/g)||[]).length,1);assert.equal((html.match(/id="header-selection"/g)||[]).length,1);
