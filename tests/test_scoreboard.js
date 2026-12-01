@@ -1,6 +1,9 @@
 const fs=require('node:fs'),assert=require('node:assert/strict');
+const html=fs.readFileSync('dashboard.html','utf8');
+const archive='out/plans-audit-20261129/feed-20261127.json';
+if(!process.env.PULSE_FEED&&fs.existsSync(archive))process.env.PULSE_FEED=archive;
 const {dashboard}=require('./dashboard_fixture');
-const html=fs.readFileSync('dashboard.html','utf8'),{run,json,element}=dashboard(html);
+const {run,json,element}=dashboard(html);
 const reset='Object.values(segmentFilters).forEach(s=>s.clear());activeYears.clear();activeYear=2026;activeMonths=new Set([11]);activeDay=null;activeMop=null;selectedMops=new Set(allMops);';
 run(reset+'render();');
 assert.equal(element('board-deals').textContent,100);assert.equal(element('board-deals-plan').textContent,': 100');
@@ -21,18 +24,11 @@ for(const width of [762,938,1418]){
  assert.equal(g.tx,cells[27].c);assert.ok(Math.abs(g.planY-(40-26/3))<1e-9);
 }
 assert.deepEqual(json('[dayColor(0,true),dayColor(1,true),dayColor(2,true),dayColor(4,true),dayColor(6,true),dayColor(9,false)]'),['#FF5A5A','#FF5A5A','#FFB547','#A8E07A','#4FE0B0','transparent']);
-let svg=element('heartbeat-area').children[0];
+const svg=element('heartbeat-area').children[0];
 assert.equal(svg.attrs.viewBox,'0 0 1440 50');
 assert.equal(svg.attrs.preserveAspectRatio,'none','Printing with CSS zoom must not add SVG side margins');
-const clipped=svg.children.find(e=>e.attrs['clip-path']==='url(#pulse-active-days)');
-const comet=clipped.children.find(e=>e.attrs.class==='pulse-comet');
-assert.equal(comet.attrs.stroke,'#FF5A5A');assert.equal(comet.attrs['stroke-width'],2.6);assert.equal(comet.animation.options.duration,4000);
-assert.equal(comet.attrs['stroke-dasharray'],'120 1120');assert.equal(clipped.children.find(e=>e.attrs.class==='pulse-motion-dot').children[0].attrs.dur,'4s');
-run("window.matchMedia=()=>({matches:true});renderHeartbeat();");
-const still=element('heartbeat-area').children[0];
-assert.ok(!still.children.find(e=>e.attrs['clip-path']).children.some(e=>['pulse-comet','pulse-motion-dot'].includes(e.attrs.class)));
-assert.equal(still.children.filter(e=>e.attrs.class==='pulse-hit').length,30);
-assert.equal(still.children.filter(e=>e.attrs.class==='pulse-hit')[24].attrs['aria-label'],'25 ноября: 10 сделок');
+assert.equal(svg.children.filter(e=>e.attrs.class==='pulse-hit').length,30);
+assert.equal(svg.children.filter(e=>e.attrs.class==='pulse-hit')[24].attrs['aria-label'],'25 ноября: 10 сделок');
 assert.equal(element('day-btns').children[24].attrs['aria-label'],'25 ноября: 10 сделок');
 assert.deepEqual(json('[1,2,5,11,14,21,22].map(n=>daySalesTip(25,11,n).split(" ").at(-1))'),['сделка','сделки','сделок','сделок','сделок','сделка','сделки']);
 const cell=Array.from({length:9},(_,i)=>({l:i*20,r:i*20+18,c:i*20+9,w:18}));
@@ -43,8 +39,55 @@ for(const peak of [10,12,15,20]){
   assert.equal(g.peaks[3][1],14);assert.equal(g.peaks[7][1],14);
   assert.deepEqual(g.labels.map(({value,record})=>[value,record]),[[8,false],[peak,true],[peak,true]]);
   assert.deepEqual(g.pauses,[9,89,109,129]);
-  assert.deepEqual(g.runs,[{left:19,right:79},{left:139,right:159}]);
-  assert.ok(!g.pauses.some(x=>g.runs.some(r=>r.left<=x&&r.right>=x)));
+  for(const i of [0,4,5,6])assert.ok(g.d.includes(' M'+g.bounds[i].right+' '+g.baseY),'Move over each silent day without drawing');
+  assert.ok(g.track.endsWith(' M159 40 H178'),'The light continues into the future');
+}
+// Exercise the period, calendar layout and SVG together with real day-cell coordinates.
+const paint=(app,width)=>{
+  const host=app.element('heartbeat-area'),cells=app.element('day-btns').children;
+  const plotWidth=width-96,step=plotWidth/cells.length;
+  host.getBoundingClientRect=()=>({left:42,width});
+  cells.forEach((cell,i)=>{cell.getBoundingClientRect=()=>({left:42+i*step,right:42+(i+1)*step-2,width:step-2});});
+  app.run('renderHeartbeat()');
+  return {host,chart:host.children[0],end:plotWidth-2};
+};
+for(const day of [1,15,31]){
+  const date='2026-12-'+String(day).padStart(2,'0')+'T12:00:00+07:00';
+  const app=dashboard(html,date);
+  app.run(reset+"activeMonths=new Set([12]);settings.planMonths['2026-12']={total:124};render();");
+  assert.equal(app.run('heartbeatModel().waiting'),true);
+  for(const width of [620,960]){
+    const {host,chart,end}=paint(app,width);
+    const part=cls=>chart.children.find(e=>e.attrs.class===cls);
+    assert.equal(part('pulse-plan').attrs.x2,end);
+    assert.equal(part('pulse-plan-label').attrs.x,end-4);
+    assert.ok(part('pulse-plan-label').attrs.y>=13&&part('pulse-plan-label').attrs.y<part('pulse-plan').attrs.y1);
+    const light=host.children.find(n=>n.className==='pulse-comet'),sweep=light.children[0];
+    assert.equal(light.style.maskImage,undefined,'The empty month only needs a narrow straight light');
+    assert.equal(light.style.height,'8px');
+    assert.equal(sweep.className,'pulse-sweep');assert.equal(parseFloat(sweep.style['--pulse-distance']),end);
+    assert.ok(sweep.children[0].attrs.width<=110,'Only the short light strip moves');
+    assert.equal(sweep.children[0].children.filter(n=>n.tagName==='rect'&&n.attrs.height===2.3).length,1);
+    assert.equal(part('pulse-waiting').textContent,'Пульс ждёт первой сделки месяца');
+    assert.ok(host.children.some(n=>n.className==='pulse-today'));
+    assert.equal(part('pulse-pause').attrs.cy,28);
+    if(day<31){
+      assert.equal(part('pulse-future').attrs['stroke-dasharray'],undefined);
+      assert.equal(part('pulse-future').attrs.stroke,'#FF8A8A');
+      assert.equal(part('pulse-future').attrs.opacity,.28);assert.equal(part('pulse-future').attrs['stroke-width'],1.4);
+    }else assert.equal(part('pulse-future'),undefined);
+  }
+  app.run("const original=allRows.find(r=>isPaidRow(r)&&!isTechMop(r[COL.responsible]));const firstDeal=Object.assign([],original);firstDeal[COL.datePaid]='01.12.2026';allRows.push(firstDeal);");
+  app.run('renderHeartbeat()');
+  assert.ok(!app.element('heartbeat-area').children[0].children.some(n=>n.attrs.class==='pulse-waiting'));
+  app.run("segmentFilters.managers.add('absent');");
+  assert.equal(app.run('heartbeatModel().waiting'),false,'A filter cannot restore the first-deal message');
+  app.run(reset+'render();');
+  const closed=paint(app,960);
+  assert.ok(!closed.host.children.some(n=>n.className==='pulse-today'));
+  assert.ok(!closed.chart.children.some(n=>['pulse-waiting','pulse-future'].includes(n.attrs.class)));
+  const closedLight=closed.host.children.find(n=>n.className==='pulse-comet');
+  assert.match(decodeURIComponent(closedLight.style.maskImage),/stroke-width="2.3"/);
 }
 run('activeMonths=new Set([12]);settings.planDefault.total=124;');
 assert.equal(run('heartbeatModel().strongThreshold'),8,'Unconfigured month uses the department default');
@@ -58,7 +101,8 @@ run('selectWholeYear();');assert.equal(json('heartbeatModel().items').length,12)
 run('activeYears=new Set([2025,2026]);render();');assert.equal(json('heartbeatModel().items').length,24);
 run(reset+'segmentFilters.managers.add("1774");render();');assert.equal(run('heartbeatModel().items.reduce((n,i)=>n+i.value,0)'),run('scoreboardState.totalDeals'));
 run(reset+'segmentFilters.products.add("ВКИ");render();');assert.equal(element('board-deals-plan').textContent,'нет плана');assert.equal(run('heartbeatModel().plan'),null);assert.equal(run('heartbeatModel().strongThreshold'),200/30);
-assert.match(html,/@media\(prefers-reduced-motion:reduce\)\{.pulse-today\{animation:none!important/);
+assert.match(html,/\.pulse-sweep\{[^}]*animation:pulseSweep 5s steps\(150,end\) infinite\}/);
+assert.match(html,/@media\(prefers-reduced-motion:reduce\)\{\s*\.pulse-comet,\.pulse-today::after\{display:none\}\s*\.pulse-sweep,\.pulse-today::after,\.pulse-current-month\{animation:none\}/);
 assert.equal((html.match(/function renderHeartbeat\(/g)||[]).length,1);assert.doesNotMatch(html,/id="heartbeat-caption"/);
 for(const cls of ['sb-row1','sb-row2','sb-primary'])assert.match(html,new RegExp('class="[^"]*'+cls));
 assert.equal((html.match(/id="day-btns"/g)||[]).length,1);assert.equal((html.match(/id="header-selection"/g)||[]).length,1);

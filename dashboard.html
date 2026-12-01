@@ -2,14 +2,14 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="pulse-build" content="3134dde74e9d1d15">
+<meta name="pulse-build" content="11c7d2c417fa1feb">
 <meta name="pulse-writer" content="a30c22c58377e9e4">
 <script src="pulse-release.js?v=1e7c0e32c7402031" integrity="sha256-HnwOMsdAIDGRZTLZq421zv2Lcgj92TDv9Cc1ripDy4M="></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Пульс отдела продаж - ГК ОПОРА</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23fff'/%3E%3Cpolyline points='0,32 10,32 18,10 26,54 34,18 40,42 48,32 64,32' stroke='%23A32D2D' stroke-width='5' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap&v=3134dde74e9d1d15" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap&v=11c7d2c417fa1feb" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js?v=4.4.1"></script>
 <style>
 :root{--bg:#f5f4f0;--surface:#fff;--s2:#f0ede8;--border:rgba(0,0,0,0.08);--border2:rgba(0,0,0,0.15);--text:#1a1a18;--t2:#6b6a65;--t3:#9b9a95;--green:#3B6D11;--gbg:#EAF3DE;--amber:#854F0B;--abg:#FAEEDA;--aborder:#FAC775;--red:#A32D2D;--rbg:#FCEBEB;--blue:#185FA5;--bbg:#E6F1FB;--r:12px;--rs:8px;}
@@ -638,7 +638,7 @@ header.cockpit-header{
 .sb-title-wrap>.scoreboard-title,.sb-title-wrap>.sb-live{flex:none;white-space:nowrap}
 .scoreboard-title{font-size:15px;font-weight:700;letter-spacing:.08em;color:#fff;white-space:nowrap}
 .sb-live{font-size:10px;font-weight:600;letter-spacing:.1em;color:#FFC2C2;border:1px solid #FF8A8A;border-radius:4px;padding:1px 6px}
-.sb-live i{font-style:normal;animation:sbBlink 1.4s infinite}
+.sb-live i{display:inline-block;font-style:normal;will-change:opacity;animation:sbBlink 1.4s steps(6,end) infinite}
 .scoreboard-source{min-width:0;flex:0 1 auto;font-size:12px;color:#C9D6EA;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 .cockpit-controls{display:flex;align-items:center;gap:8px}
@@ -663,8 +663,8 @@ header.cockpit-header{
 .sb-sub{font-size:11px;color:#C9D6EA;white-space:nowrap}
 
 /* 4. Пульс */
-#heartbeat-area{position:relative;height:50px}
-#heartbeat-area svg{position:absolute;inset:0;width:100%;height:50px;overflow:hidden}
+#heartbeat-area{position:relative;height:50px;contain:paint}
+#heartbeat-area>svg{position:absolute;inset:0;width:100%;height:50px;overflow:hidden}
 
 /* 5. Дни - заметные */
 .days-row{display:flex;align-items:center;gap:8px;margin-top:2px}
@@ -716,8 +716,21 @@ header.cockpit-header:has(.cockpit-menu[open]){overflow:visible}
 .cockpit-header .header-selection{flex:none;max-height:none;min-width:0;font-size:11px}.cockpit-header .header-selection[hidden]{display:none}
 .cockpit-header .selected-filter-chips button{background:rgba(255,255,255,.10);border-color:rgba(255,255,255,.20);color:#fff}
 .cockpit-header .segment-note{color:#C9D6EA!important}.period-menu,.filter-panel-body{color:var(--text)}
-.pulse-today{animation:sbBlink 1.4s infinite}.pulse-comet{filter:drop-shadow(0 0 3px #FF6B6B) drop-shadow(0 0 7px #E24B4A)}.pulse-motion-dot{filter:drop-shadow(0 0 4px #FF6B6B) drop-shadow(0 0 8px #E24B4A)}
-@media(prefers-reduced-motion:reduce){.pulse-today{animation:none!important}.pulse-comet,.pulse-motion-dot{display:none}}
+.pulse-comet{position:absolute;top:0;height:100%;overflow:hidden;pointer-events:none;mask-size:100% 100%;mask-repeat:no-repeat}
+.pulse-sweep{position:absolute;top:0;will-change:transform;animation:pulseSweep 5s steps(150,end) infinite}
+@keyframes pulseSweep{from{transform:translate3d(0,0,0)}to{transform:translate3d(var(--pulse-distance),0,0)}}
+.pulse-today{position:absolute;width:0;height:0;pointer-events:none}
+.pulse-today::before{content:'';position:absolute;left:-3px;top:-3px;width:6px;height:6px;border-radius:50%;background:#ff5a5a;opacity:.65}
+.pulse-today::after{content:'';position:absolute;left:-8px;top:-13px;width:16px;height:18px;transform-origin:8px 13px;will-change:transform,opacity;
+  background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 18'%3E%3Cpath d='M1 13H4L7 1L9 16L11 12L12 13H15' fill='none' stroke='%23FF8A8A' stroke-width='1.5' stroke-linejoin='round'/%3E%3Ccircle cx='8' cy='13' r='3' fill='%23FF5A5A'/%3E%3C/svg%3E");
+  animation:pulseBeat 1.6s steps(4,end) infinite}
+@keyframes pulseBeat{0%,32%,100%{opacity:0;transform:scaleY(.25)}12%{opacity:1;transform:scaleY(1)}20%{opacity:.9;transform:scaleY(.88)}}
+.pulse-current-month{animation:sbBlink 1.4s infinite}
+@media(prefers-reduced-motion:reduce){
+  .pulse-comet,.pulse-today::after{display:none}
+  .pulse-sweep,.pulse-today::after,.pulse-current-month{animation:none}
+  .pulse-today::before{opacity:1}
+}
 
 #legacy-summary{display:none!important}.cockpit .cockpit-stats{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}.cockpit .cockpit-stats .stat-cell{border:1px solid #e4e2dc;border-radius:12px;padding:10px 14px;min-height:132px}.cockpit .cockpit-stats .stat-lbl{font-size:11px;color:#6b6a64;text-transform:uppercase;letter-spacing:.04em;margin-bottom:7px}.cockpit .cockpit-stats .stat-val{font-size:24px;letter-spacing:-.02em;font-weight:600}.cockpit .cockpit-stats .tile-value{display:flex;align-items:baseline;gap:5px;margin-bottom:6px;line-height:1.2}.cockpit .cockpit-stats .tile-unit,.cockpit .cockpit-stats .tile-foot{font-size:12px;line-height:1.35;color:#6b6a64;margin-top:5px}.tile-unit{white-space:nowrap}.tile-conversions{display:flex;gap:4px 9px;flex-wrap:wrap;font-size:12px;line-height:1.4}.tile-conversions small{font-size:11px;color:#6b6a64}.tile-conversions>small{flex-basis:100%}.tile-conversions b{background:none}.tile-progress{position:relative;height:5px;background:#eeede9;border-radius:3px;margin:10px 0}.tile-progress i{display:block;height:100%;background:#91b9e1;border-radius:3px}.tile-progress b{position:absolute;width:1px;height:11px;background:#444;top:-3px}.tile-mix{display:flex;height:12px;border-radius:4px;overflow:hidden;margin:14px 0 10px;background:#eeede9}.tile-mix i{height:100%}.tile-mix-counts{display:flex;flex-wrap:wrap;gap:5px 10px;font-size:12px;line-height:1.4}.tile-mix-counts span{white-space:nowrap}.tile-mix-counts i{display:inline-block;width:7px;height:7px;border-radius:1px;margin-right:4px}.tile-mix-counts b{font-weight:600}
 
@@ -737,7 +750,7 @@ header.cockpit-header:has(.cockpit-menu[open]){overflow:visible}
   .cockpit header.cockpit-header{display:flex!important;height:auto!important;min-height:0!important;gap:6px!important;padding:6px 8px!important;margin:0 0 6px!important;background:white!important;color:black!important;border:1px solid #ccc!important;border-radius:8px}
   .sb-row1{display:block}.scoreboard-title{font-size:12px;color:black}.sb-title-wrap{gap:12px}.scoreboard-source{font-size:9px;color:black}.sb-live,.cockpit-header .cockpit-source,.cockpit-header .cockpit-controls,.sb-sep,.header-selection{display:none!important}
   .sb-row2{grid-template-columns:auto minmax(0,1fr);gap:0 12px}.scoreboard-grid{gap:0 12px;padding-right:12px;border-right-color:#ccc}.sb-v{font-size:24px}.sb-v span{font-size:13px}.sb-k,.sb-sub{font-size:9px}.scoreboard-grid *{color:black!important}
-  #heartbeat-area .pulse-path{stroke:black;opacity:1}#heartbeat-area .pulse-today{fill:black;animation:none!important}#heartbeat-area text{fill:black!important}.pulse-plan,.pulse-future{stroke:#aaa}.pulse-comet,.pulse-motion-dot{display:none!important}
+  #heartbeat-area .pulse-path{stroke:black;opacity:1}#heartbeat-area .pulse-current-month{fill:black;animation:none}#heartbeat-area .pulse-today::before{background:black;opacity:1}#heartbeat-area text{fill:black!important}.pulse-plan,.pulse-future{stroke:#aaa}.pulse-comet,.pulse-today::after{display:none!important}
   .days-row{display:flex!important}#day-btns{display:grid!important;min-width:0}.dbtn{height:24px;background:white!important;border-color:#ccc!important;outline:none!important;box-shadow:none!important}.dbtn-num{font-size:10px;color:black!important}.dbtn-dow{font-size:8px;color:#555!important}#whole-month{display:none!important}.month-mode .days-row{display:none!important}
   .cockpit .print-meta{grid-column:1/-1;position:static!important;max-width:none!important;text-align:left;margin:0!important;display:flex!important;flex-direction:row;gap:8px}.cockpit .print-meta:has(span:empty):not(:has(span:not(:empty))){display:none!important}.print-meta span{font-size:8px!important;color:#555!important}
   .cockpit .cockpit-stats{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:5px!important}.cockpit .cockpit-stats .stat-cell{min-height:0;padding:6px!important}.cockpit .cockpit-stats .stat-lbl{font-size:9px!important;margin-bottom:3px}.cockpit .cockpit-stats .stat-val{font-size:20px!important}.cockpit .cockpit-stats .tile-foot,.cockpit .cockpit-stats .tile-unit,.tile-conversions,.tile-mix-counts{font-size:9px!important}.tile-conversions small{font-size:8px}.tile-progress{margin:5px 0;height:4px}.tile-mix{height:7px;margin:8px 0}.tile-mix-counts{gap:3px 5px}.cockpit .cockpit-stats .tile-value{margin:0}
@@ -2018,17 +2031,25 @@ function dayColor(count,isPast){
 }
 function heartbeatModel(){
   const now=new Date(),single=singlePeriodMonth(),months=periodMonths(),todayKey=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
-  let plan=null,strongThreshold=null,items;
+  let plan=null,strongThreshold=null,items,waiting=false;
   if(single){
     const {y,m}=months[0],count=daysInMonth(y,m),series=monthSalesSeries(y,m),key=y+'-'+String(m).padStart(2,'0');
     const target=displayTotalPlan();plan=target===null?null:target/count;
     const department=getPlanForMonth(y,m).total??settings.planDefault.total??PLAN_DEFAULT.total;
     strongThreshold=2*department/count;
     items=Array.from({length:count},(_,i)=>{const d=i+1,date=new Date(y,m-1,d);return {key:key+'-'+String(d).padStart(2,'0'),label:String(d),tip:daySalesTip(d,m,series.dailyDeals[d]||0),value:series.dailyDeals[d]||0,future:date>now,today:key===todayKey&&d===now.getDate(),excluded:activeDay!==null&&d>activeDay};});
+    if(key===todayKey&&!items.some(item=>!item.future&&item.value)){
+      const start=new Date(y,m-1,1);
+      waiting=!allRows.some(row=>{
+        if(!isPaidRow(row)||isTechMop(row[COL.responsible]))return false;
+        const paid=parseDate(row[COL.datePaid]);
+        return paid&&paid>=start&&paid<=now;
+      });
+    }
   }else{
     items=months.map(({y,m})=>{const key=y+'-'+String(m).padStart(2,'0'),series=monthSalesSeries(y,m);return {key,label:MONTHS_RU[m-1].slice(0,3)+(periodYears().length>1?' '+String(y).slice(2):''),value:Object.values(series.dailyDeals).reduce((a,b)=>a+b,0),future:new Date(y,m-1,1)>now,today:key===todayKey};});
   }
-  return {single,items,plan,strongThreshold};
+  return {single,items,plan,strongThreshold,waiting};
 }
 const PULSE_BASE=40,PULSE_PEAK=26,PULSE_HEIGHT=50;
 function daySalesTip(day,month,count){
@@ -2048,29 +2069,36 @@ function bindDayTip(node,tip){
   node.onpointerenter=node.onfocus=show;
   node.onpointerleave=node.onblur=()=>{tooltip.hidden=true;};
 }
-// Day boundaries include the gap to the next button, so the comet and its glow are clipped together.
+// Each day owns half the gap to its neighbours, including days drawn as three pause dots.
 function heartbeatGeometry(model,cells){
   const maximum=Math.max(0,...model.items.filter(item=>!item.future).map(item=>item.value));
   const scale=PULSE_PEAK/Math.max(1,maximum);
-  const labels=[],peaks=[],pauses=[],runs=[],bounds=[];
-  let d='M'+cells[0].l+' '+PULSE_BASE,lastX=cells[0].l;
+  const today=model.items.findIndex(item=>item.today),currentMonth=model.single&&today>=0;
+  const baseY=model.waiting?28:PULSE_BASE;
+  const labels=[],peaks=[],pauses=[],bounds=[];
+  const startX=cells[0].l,endX=cells.at(-1).r;
+  let d='M'+startX+' '+baseY,lastX=startX;
   model.items.forEach((item,i)=>{
     const cell=cells[i],left=i?(cells[i-1].r+cell.l)/2:cell.l;
     const right=i+1<cells.length?(cell.r+cells[i+1].l)/2:cell.r;
     bounds.push({left,right});
     if(item.future)return;
-    const h=item.value*scale,y=PULSE_BASE-h;
-    d+=' L'+(cell.c-cell.w*.22)+' '+PULSE_BASE+' L'+cell.c+' '+y+' L'+(cell.c+cell.w*.08)+' '+(PULSE_BASE+h*.22)+' L'+(cell.c+cell.w*.22)+' '+PULSE_BASE+' L'+right+' '+PULSE_BASE;
+    const h=item.value*scale,y=baseY-h;
     lastX=right;peaks.push([cell.c,y]);
-    if(model.single&&item.value===0){pauses.push(cell.c);return;}
-    const previous=runs.at(-1);
-    if(previous&&previous.right===left)previous.right=right;else runs.push({left,right});
+    if(model.single&&item.value===0){pauses.push(cell.c);d+=' M'+right+' '+baseY;return;}
+    d+=' H'+(cell.c-cell.w*.22)+' L'+cell.c+' '+y+' L'+(cell.c+cell.w*.08)+' '+(baseY+h*.22)+' L'+(cell.c+cell.w*.22)+' '+baseY+' H'+right;
     if(item.value>0&&(!model.single||item.value>=model.strongThreshold))
       labels.push({x:cell.c,y:y-3,value:item.value,record:model.single&&item.value===maximum});
   });
-  const today=model.items.findIndex(item=>item.today);
-  return {d,lastX,tx:today<0?null:cells[today].c,todayPaused:today>=0&&model.single&&!model.items[today].value,
-    endX:cells.at(-1).r,labels,peaks,pauses,runs,bounds,planY:model.plan==null?null:Math.max(11,PULSE_BASE-model.plan*scale)};
+  // The travelling light also crosses today before its first sale. Past pauses stay open.
+  let track=d;
+  if(currentMonth){
+    const from=model.items[today].value?lastX:bounds[today].left;
+    if(from<endX)track+=' M'+from+' '+baseY+' H'+endX;
+  }
+  return {d,track,startX,lastX,endX,baseY,currentMonth,tx:today<0?null:cells[today].c,
+    todayY:currentMonth?baseY-model.items[today].value*scale:baseY,labels,peaks,pauses,bounds,
+    planY:model.plan==null?null:Math.max(17,baseY-model.plan*scale)};
 }
 function renderHeartbeat(){
   const host=document.getElementById('heartbeat-area'),model=heartbeatModel();
@@ -2099,25 +2127,47 @@ function renderHeartbeat(){
     parent.appendChild(node);return node;
   }
   if(g.planY!==null){
-    add('line',{class:'pulse-plan',x1:0,x2:g.endX,y1:g.planY,y2:g.planY,stroke:'rgba(255,255,255,.18)','stroke-dasharray':'2 4'});
-    add('text',{class:'pulse-plan-label',x:ar.width-1,y:g.planY-3,'text-anchor':'end','font-size':10,fill:'#C9D6EA'}).textContent='план в день';
+    add('line',{class:'pulse-plan',x1:g.startX,x2:g.endX,y1:g.planY,y2:g.planY,stroke:'rgba(255,255,255,.18)','stroke-dasharray':'2 4'});
+    add('text',{class:'pulse-plan-label',x:g.endX-4,y:g.planY-4,'text-anchor':'end','font-size':10,fill:'#C9D6EA'}).textContent='план в день';
   }
-  if(model.items.some(i=>i.future))add('path',{class:'pulse-future',d:'M'+g.lastX+' '+PULSE_BASE+' L'+g.endX+' '+PULSE_BASE,stroke:'rgba(255,255,255,.25)','stroke-dasharray':'3 3'});
-  const clip=add('clipPath',{id:'pulse-active-days',clipPathUnits:'userSpaceOnUse'},add('defs',{}));
-  g.runs.forEach(({left,right})=>add('rect',{x:left,y:0,width:right-left,height:PULSE_HEIGHT},clip));
-  const active=add('g',{'clip-path':'url(#pulse-active-days)'});
-  const line=add('path',{id:'pulse-line',class:'pulse-path',d:g.d,fill:'none',stroke:'#FF8A8A','stroke-width':1.6,'stroke-linejoin':'round',opacity:.55},active);
-  for(const x of g.pauses)for(const offset of [-4,0,4])add('circle',{class:'pulse-pause',cx:x+offset,cy:PULSE_BASE,r:1.6,fill:'#8FA3BF'});
+  if(g.lastX<g.endX){
+    const style=g.currentMonth?{stroke:'#FF8A8A',opacity:.28,'stroke-width':1.4}:{stroke:'rgba(255,255,255,.25)','stroke-dasharray':'3 3'};
+    add('path',{class:'pulse-future',d:'M'+g.lastX+' '+g.baseY+' H'+g.endX,...style});
+  }
+  add('path',{class:'pulse-path',d:g.d,fill:'none',stroke:'#FF8A8A','stroke-width':1.6,'stroke-linejoin':'round',opacity:.55});
+  if(g.currentMonth||g.peaks.length>g.pauses.length){
+    const end=g.currentMonth?g.endX:g.lastX,distance=end-g.startX,trail=Math.min(110,distance*.15);
+    // Until the first peak the whole visible track is straight. A narrow strip needs no mask.
+    const flat=g.currentMonth&&g.pauses.length===g.peaks.length;
+    const left=flat?g.bounds[g.peaks.length-1].left:g.startX,height=flat?8:PULSE_HEIGHT;
+    const layer=document.createElement('div');layer.className='pulse-comet';layer.setAttribute('aria-hidden','true');
+    layer.style.left=left+'px';layer.style.width=(end-left)+'px';layer.style.height=height+'px';
+    if(flat)layer.style.top=(g.baseY-height/2)+'px';
+    else{
+      // The peaks and their glow are rasterized once. Only the carrier's transform changes.
+      const mask='<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+g.startX+' 0 '+distance+' '+height+'" preserveAspectRatio="none">'+
+        '<defs><path id="track" d="'+g.track+'"/></defs><g fill="none" stroke="white" stroke-linecap="round" stroke-linejoin="round">'+
+        '<use href="#track" stroke-width="7" opacity=".14"/><use href="#track" stroke-width="4.5" opacity=".3"/><use href="#track" stroke-width="2.3"/></g></svg>';
+      layer.style.maskImage='url("data:image/svg+xml,'+encodeURIComponent(mask)+'")';
+    }
+    host.appendChild(layer);
+    const sweep=document.createElement('div');sweep.className='pulse-sweep';layer.appendChild(sweep);
+    sweep.style.left=(g.startX-left-trail)+'px';sweep.style.setProperty('--pulse-distance',distance+'px');
+    const strip=add('svg',{width:trail,height},sweep);
+    const light=add('linearGradient',{id:'pulse-light'},add('defs',{},strip));
+    add('stop',{offset:0,'stop-color':'#FF5A5A','stop-opacity':0},light);
+    add('stop',{offset:.65,'stop-color':'#FF5A5A'},light);
+    const strokes=flat?[[7,.14],[4.5,.3],[2.3,1]]:[[height,1]];
+    for(const [h,opacity] of strokes)
+      add('rect',{x:0,y:(height-h)/2,width:trail,height:h,opacity,fill:'url(#pulse-light)'},strip);
+  }
+  for(const x of g.pauses)for(const offset of [-4,0,4])add('circle',{class:'pulse-pause',cx:x+offset,cy:g.baseY,r:1.6,fill:'#8FA3BF'});
   g.labels.forEach(label=>add('text',{class:label.record?'pulse-label pulse-record':'pulse-label',x:label.x,y:label.y,'text-anchor':'middle','font-size':10,'font-weight':label.record?600:500,fill:label.record?'#E6ECF5':'#8FA3BF'}).textContent=label.value);
-  if(g.tx!==null)add('circle',{class:'pulse-today',cx:g.tx,cy:g.todayPaused?47:PULSE_BASE,r:g.todayPaused?2.5:4,fill:'#FF5A5A'});
-  if(g.runs.length&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
-    const len=line.getTotalLength(),segment=120,duration=4000;
-    const comet=add('path',{class:'pulse-comet',d:g.d,fill:'none',stroke:'#FF5A5A','stroke-width':2.6,'stroke-linecap':'round','stroke-linejoin':'round','stroke-dasharray':segment+' '+(len+segment)},active);
-    comet.animate([{strokeDashoffset:segment},{strokeDashoffset:segment-len}],{duration,iterations:Infinity,easing:'linear'});
-    const dot=add('circle',{class:'pulse-motion-dot',r:3.2,fill:'#fff'},active);
-    const motion=add('animateMotion',{dur:duration/1000+'s',repeatCount:'indefinite',calcMode:'paced'},dot);
-    add('mpath',{href:'#pulse-line'},motion);
-  }
+  if(g.currentMonth){
+    const marker=document.createElement('span');marker.className='pulse-today';marker.setAttribute('aria-hidden','true');
+    marker.style.left=100*g.tx/ar.width+'%';marker.style.top=g.todayY+'px';host.appendChild(marker);
+  }else if(g.tx!==null)add('circle',{class:'pulse-current-month',cx:g.tx,cy:g.baseY,r:4,fill:'#FF5A5A'});
+  if(model.waiting)add('text',{class:'pulse-waiting',x:g.startX+4,y:47,'font-size':11,fill:'#C9D6EA'}).textContent='Пульс ждёт первой сделки месяца';
   if(model.single)model.items.forEach((item,i)=>{
     const {left,right}=g.bounds[i];
     const hit=add('rect',{class:'pulse-hit',x:left,y:0,width:right-left,height:PULSE_HEIGHT,fill:'transparent'});
