@@ -152,7 +152,7 @@
     return result;
   }
   state.savePayroll=async(edits,expected,id)=>{
-    if(!state.ready||!state.admin||!state.checkToken()||!config.payrollServiceUrl)throw Error('Для записи нужна закрытая книга и вход владельца.');
+    if(!state.ready||!state.admin||!state.checkToken()||!root.PulsePlanStore.usesPrivatePayroll(config))throw Error('Для записи нужна закрытая книга и вход владельца.');
     await root.PulseRelease.beforeWrite(root.PulsePlanStore);
     if(expected==='initial'&&(!root.confirm('Создать датированные копии листов «Планы» и «Мотивация» справа от исходных?')||
        !root.confirm('Сохранить изменения в закрытой книге и записать их в историю?')))throw Error('Сохранение отменено.');

@@ -25,7 +25,7 @@ async function main(){
   const previous=dashboard(old('dashboard.html'),stamp,{feed,settings,asset:old});
   const current=dashboard(fs.readFileSync('dashboard.html','utf8'),stamp,{feed,settings});
   previous.run('receiveSharedSettings('+JSON.stringify({...settings,plansGrid:Store.records(controls.sales),salaryGrid:Store.records(controls.salary)})+')');
-  current.run('window.PulseAccess={ready:true,admin:true};receiveSharedSettings('+JSON.stringify({...settings,plansGrid:privateView.plansGrid,payroll:privateView})+')');
+  current.run('window.PULSE_GOOGLE_CONFIG={privatePayroll:true,payrollServiceUrl:"https://example.test/payroll"};window.PulseAccess={ready:true,admin:true};receiveSharedSettings('+JSON.stringify({...settings,plansGrid:privateView.plansGrid,payroll:privateView})+')');
   function readMonth(app,key){
     const [y,m]=key.split('-').map(Number);
     app.run('activeYear='+y+';activeYears.clear();activeMonths=new Set(['+m+']);activeDay=null;activeMop=null;selectedMops=new Set(allMops);Object.values(segmentFilters).forEach(s=>s.clear());render()');

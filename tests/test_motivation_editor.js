@@ -11,7 +11,7 @@ async function main(){
   const press=dataset=>el('plans-dialog').emit('click',{target:{closest:()=>({dataset})}});
   const select=()=>press({person:name}),detail=el('plans-detail');
   detail.querySelector=s=>s==='[aria-invalid="true"]'?null:{innerHTML:'',textContent:''};
-  run('window.PulseAccess={ready:true,admin:true,mode:"google",version:1}; installPlans();');
+  run('window.PULSE_GOOGLE_CONFIG={privatePayroll:true,payrollServiceUrl:"https://example.test/payroll"};window.PulseAccess={ready:true,admin:true,mode:"google",version:1}; installPlans();');
   run('receiveSharedSettings('+JSON.stringify({...shared.settings,payroll:preview,plansGrid:preview.plansGrid})+');');
   run('activeYear=2026;activeMonths=new Set([12]);selectedMops=new Set(allMops);openPlans();');
   await press({planTab:'motivation'});await select();
@@ -63,7 +63,7 @@ async function main(){
   const futureShared={...shared,facts:D.indexFacts(futureRows)};
   const futureView=D.project(nextModels,futureShared,owner,'updated',new Date(future));
   const real=dashboard(fs.readFileSync('dashboard.html','utf8'),future,{feed:{rows:futureRows},settings:shared.settings});
-  real.run('window.PulseAccess={ready:true,admin:true};receiveSharedSettings('+JSON.stringify({...shared.settings,plansGrid:futureView.plansGrid,payroll:futureView})+');');
+  real.run('window.PULSE_GOOGLE_CONFIG={privatePayroll:true,payrollServiceUrl:"https://example.test/payroll"};window.PulseAccess={ready:true,admin:true};receiveSharedSettings('+JSON.stringify({...shared.settings,plansGrid:futureView.plansGrid,payroll:futureView})+');');
   real.run('activeYear=2026;activeMonths=new Set([12]);activeYears.clear();selectedMops=new Set(allMops);render();');
   const entries=real.json('salaryManagers.map(r=>({name:r.name,zp:r.zp,bd:r.bd,days:r.calculation.effectiveDays,window:r.conv.perMonth.length}))');
   assert.equal(entries.find(r=>r.name===leader).zp,null);assert.equal(entries.find(r=>r.name===names[2]).zp,null);

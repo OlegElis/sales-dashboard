@@ -24,7 +24,7 @@ function initFixture(user){
   window.firebase={initializeApp(){},auth:Object.assign(()=>auth,{Auth:{Persistence:{SESSION:'session'}},GoogleAuthProvider:class{addScope(){}setCustomParameters(){}}})};
   window.Chart=class{constructor(el,c){this.data=c.data;this.options=c.options;}update(){}resize(){}destroy(){}};
 }
-async function start(port=0){
+async function start(port=0,{privateService=true,loginOwner=ownerEmail}={}){
   const f=await fixture(),origins=[];
   const payroll=handler(f.repo,async t=>f.identity(t),origins,()=>new Date(stamp));
   const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css','.json':'application/json'};
@@ -41,10 +41,10 @@ async function start(port=0){
           .replace('<meta charset="UTF-8">','<meta charset="UTF-8"><script src="/demo-identity.js"></script>');
         return serve(res,mime['.html'],html);
       }
-      if(name==='demo-identity.js')return serve(res,mime['.js'],'('+initFixture.toString()+')('+JSON.stringify({reader:readerEmail,owner:ownerEmail,name:names[0],stamp})+')');
+      if(name==='demo-identity.js')return serve(res,mime['.js'],'('+initFixture.toString()+')('+JSON.stringify({reader:readerEmail,owner:loginOwner,name:names[0],stamp})+')');
       if(name==='google-access-config.js'){
-        const config={privatePayroll:true,payrollServiceUrl:origins[0]+'/payroll',sheetId:'public',dataSheet:'RawData_Pulse_B24',
-          revisionSheet:'_Pulse_Revision',settingsSheet:'Настройки_Пульса',ownerEmail,pickerApiKey:'test-key'};
+        const config={privatePayroll:true,payrollServiceUrl:privateService?origins[0]+'/payroll':'',sheetId:'public',dataSheet:'RawData_Pulse_B24',
+          revisionSheet:'_Pulse_Revision',settingsSheet:'Настройки_Пульса',ownerEmail:loginOwner,pickerApiKey:'test-key'};
         return serve(res,mime['.js'],'window.PULSE_GOOGLE_CONFIG='+JSON.stringify(config));
       }
       if(u.pathname==='/demo-sheets/v4/spreadsheets/public/values:batchGet'){

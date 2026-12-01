@@ -48,11 +48,14 @@ const authMock=`(()=>{
    const req=route.request(),url=new URL(req.url());requests.push(req.method());count++;
    assert.equal(req.method(),'GET');assert.equal(req.headers().authorization,'Bearer test-token');assert.ok(!url.searchParams.has('key'));
    if(denied||onceDenied||unauthorized){onceDenied=false;return route.fulfill({status:unauthorized?401:403,contentType:'application/json',body:JSON.stringify({error:{status:'PERMISSION_DENIED'}})});}
-   assert.ok(url.pathname.endsWith('/values:batchGet'),'The private payroll setup does not list the shared workbook.');
+   if(!url.pathname.endsWith('/values:batchGet')){
+     assert.equal(url.searchParams.get('fields'),'sheets(properties(title))');
+     return route.fulfill({json:{sheets:['_Pulse_Revision','Настройки_Пульса','RawData_Pulse_B24','Планы','Параметры ЗП'].map(title=>({properties:{title}}))}});
+   }
    const ranges=url.searchParams.getAll('ranges');let values;
    if(ranges[0].includes('_Pulse_Revision')){
-     assert.deepEqual(ranges,["'_Pulse_Revision'!A1:G2","'Настройки_Пульса'!A1:D2000"]);
-     values=[{values:meta},{values:settings}];
+     assert.deepEqual(ranges,["'_Pulse_Revision'!A1:G2","'Настройки_Пульса'!A1:D2000","'Планы'!A:D","'Параметры ЗП'!A:D"]);
+     values=[{values:meta},{values:settings},{values:[]},{values:[]}];
    }
    else{const [,start,end]=ranges[0].match(/!A(\d+):AG(\d+)/);active++;maxActive=Math.max(maxActive,active);await new Promise(r=>setTimeout(r,30));active--;values=[{values:matrix.slice(+start-1,+end)}];}
    await route.fulfill({contentType:'application/json',body:JSON.stringify({valueRanges:values})});
@@ -70,7 +73,7 @@ const authMock=`(()=>{
   assert.equal(count,0);assert.equal(await page.evaluate(()=>allRows.length),0);assert.equal(await cacheCount(),0);
   await page.keyboard.press('Tab');assert.equal(await page.evaluate(()=>document.activeElement.id),'login-btn');
   await page.screenshot({path:'out/google-access/login-desktop.png'});
-  await login();console.log('Browser: report loaded');assert.equal(count,2+Math.ceil(matrix.length/2000));assert.equal(maxActive,4);assert.equal(await cacheCount(),1);
+  await login();console.log('Browser: report loaded');assert.equal(count,4+Math.ceil(matrix.length/2000));assert.equal(maxActive,4);assert.equal(await cacheCount(),1);
   assert.deepEqual(await page.evaluate(()=>testAuth.scopes),[S.SCOPE]);assert.equal(await visible('#google-session-banner'),false);
   const first=await totals();assert.equal(first.deals,expected.deals);assert.equal(first.sum,expected.sum);
   assert.equal(await page.locator('#settings-button').isVisible(),false);
@@ -100,7 +103,7 @@ const authMock=`(()=>{
   assert.equal(await page.locator('#plans-dialog').isVisible(),true);
   assert.equal(await page.locator('#plans-save').isVisible(),false);
   await page.keyboard.press('Escape');
-  const beforeCache=count;await page.evaluate(()=>init(true));assert.equal(count,beforeCache+1);assert.deepEqual(await totals(),first);
+  const beforeCache=count;await page.evaluate(()=>init(true));assert.equal(count,beforeCache+2);assert.deepEqual(await totals(),first);
   await page.clock.setSystemTime(new Date('2026-11-28T13:01:00+07:00'));
   const beforeFocus=count;await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
   await page.waitForFunction(()=>!document.getElementById('google-session-banner').hidden);

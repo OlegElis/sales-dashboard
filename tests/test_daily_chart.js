@@ -5,11 +5,14 @@ const {execFileSync}=require('node:child_process');
 process.env.PULSE_FEED ||= 'out/daily-chart-20261201/feed-20261201.json';
 const {dashboard}=require('./dashboard_fixture');
 const source=fs.readFileSync('dashboard.html','utf8');
-const baseline=execFileSync('git',['show','9e62a50:dashboard.html'],{encoding:'utf8'});
+const referenceAsset=name=>execFileSync('git',['show','9e62a50:'+name],{encoding:'utf8'});
+const baseline=referenceAsset('dashboard.html');
 const grids=JSON.parse(fs.readFileSync(process.env.PULSE_PLAN_CONTROLS||'out/motivation-20261130/controls.json','utf8'));
 const config={...require('../pulse-sheets').parseSettings(grids.settings),plansGrid:require('../pulse-plan-store').records(grids.sales),salaryGrid:require('../pulse-plan-store').records(grids.salary)};
 const date='2026-12-01T12:00:00+07:00';
-const app=dashboard(source,date),before=dashboard(baseline,date);
+const app=dashboard(source,date),before=dashboard(baseline,date,{asset:referenceAsset});
+// Compare the chart with the compensation mode used by this historical reference.
+app.run('window.PULSE_GOOGLE_CONFIG={privatePayroll:true,payrollServiceUrl:"https://example.test/payroll"}');
 const {run,json,element}=app;
 for(const a of [before,app])a.run('receiveSharedSettings('+JSON.stringify(config)+');');
 function choose(a,months,day=null){a.run('activeYear=2026;activeYears.clear();activeMonths=new Set('+JSON.stringify(months)+');activeDay='+day+';activeMop=null;render()');}

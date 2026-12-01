@@ -4,9 +4,12 @@
   if(typeof module==='object'&&module.exports)module.exports=api;else root.PulsePlanStore=api;
 })(typeof window==='undefined'?globalThis:window,function(){
   'use strict';
-  const WRITER_VERSION='28e7f495772b9d0d';
+  const WRITER_VERSION='0b573f934af14da1';
   const SALES='Планы',PAY='Параметры ЗП',HEADER=['Месяц','Кому','Товар или показатель','Значение'];
   const OWNER='o017ev@gmail.com',MARK='pulseSettingsTable_v1',VERSION='pulseSettingsVersion_v1';
+  function usesPrivatePayroll(config){
+    return config?.privatePayroll===true&&typeof config.payrollServiceUrl==='string'&&config.payrollServiceUrl.trim().length>0;
+  }
   function target(title){if(title!==SALES&&title!==PAY)throw Error('Запись разрешена только в листы «Планы» и «Параметры ЗП».');}
   function records(grid){
     if(!grid?.length)return [];
@@ -68,7 +71,7 @@
     // Discover optional sheets by exact title, including ones prepared by the owner in Sheets.
     reader.readControls=async function(epoch){
       const c=reader.config;
-      if(c.privatePayroll){
+      if(usesPrivatePayroll(c)){
         const [meta,old]=await reader.batch([`'${c.revisionSheet}'!A1:G2`,`'${c.settingsSheet}'!A1:D2000`],epoch);
         const settings=Sheets.parseSettings(old);
         let payroll;
@@ -91,7 +94,7 @@
       return {meta:Sheets.parseMeta(meta,c.dataSheet),settings};
     };
     async function save(title,base,next,confirmFirst){
-      target(title);owner();if(reader.config.privatePayroll)throw Error('Используйте закрытую книгу ФОТ.');checkRows(base);checkRows(next);
+      target(title);owner();if(usesPrivatePayroll(reader.config))throw Error('Используйте закрытую книгу ФОТ.');checkRows(base);checkRows(next);
       const epoch=reader.epoch;
       const sheets=await list(epoch,true),tab=sheets.find(x=>x.properties.title===title);
       if(tab&&(!Number.isInteger(tab.properties.sheetId)||sheets.filter(s=>s.properties.sheetId===tab.properties.sheetId).length!==1)){
@@ -147,5 +150,5 @@
     }
     return {save};
   }
-  return {SALES,PAY,HEADER,MARK,VERSION,WRITER_VERSION,records,checkRows,same,attach};
+  return {SALES,PAY,HEADER,MARK,VERSION,WRITER_VERSION,records,checkRows,same,usesPrivatePayroll,attach};
 });

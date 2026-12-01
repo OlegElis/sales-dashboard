@@ -2,14 +2,14 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="pulse-build" content="5d56ff5d0d487a4d">
-<meta name="pulse-writer" content="28e7f495772b9d0d">
+<meta name="pulse-build" content="2e27a8d23b8f42f9">
+<meta name="pulse-writer" content="0b573f934af14da1">
 <script src="pulse-release.js?v=1e7c0e32c7402031" integrity="sha256-HnwOMsdAIDGRZTLZq421zv2Lcgj92TDv9Cc1ripDy4M="></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Пульс отдела продаж - ГК ОПОРА</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23fff'/%3E%3Cpolyline points='0,32 10,32 18,10 26,54 34,18 40,42 48,32 64,32' stroke='%23A32D2D' stroke-width='5' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap&v=5d56ff5d0d487a4d" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap&v=2e27a8d23b8f42f9" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js?v=4.4.1"></script>
 <style>
 :root{--bg:#f5f4f0;--surface:#fff;--s2:#f0ede8;--border:rgba(0,0,0,0.08);--border2:rgba(0,0,0,0.15);--text:#1a1a18;--t2:#6b6a65;--t3:#9b9a95;--green:#3B6D11;--gbg:#EAF3DE;--amber:#854F0B;--abg:#FAEEDA;--aborder:#FAC775;--red:#A32D2D;--rbg:#FCEBEB;--blue:#185FA5;--bbg:#E6F1FB;--r:12px;--rs:8px;}
@@ -890,11 +890,11 @@ function canSeeSalary(name){
   const access=window.PulseAccess;
   if(!access)return true;
   if(payrollView?.unavailable)return false;
-  return !!access.ready&&(access.admin||!!name&&name===payrollView?.ownName);
+  return !!access.ready&&(!privatePayrollEnabled()||access.admin||!!name&&name===payrollView?.ownName);
 }
 function receivePayView(value){
-  payrollView=value||null;
-  motivationMonths=value?PulseMotivation.decode(value.motivationGrid||[]):Object.create(null);
+  payrollView=privatePayrollEnabled()?value||null:null;
+  motivationMonths=payrollView?PulseMotivation.decode(payrollView.motivationGrid||[]):Object.create(null);
 }
 function monthKey(y,m){return String(y)+'-'+String(m).padStart(2,'0');}
 function relativeMonth(key,offset){
@@ -1032,7 +1032,7 @@ function loadSettings(){
   try{
     salaryGrid=JSON.parse(localStorage.getItem('pulse_preview_sheet_Параметры ЗП')||'[]');
     Object.assign(ZP_PARAMS,decodeSalary(salaryGrid));
-    const privateBook=JSON.parse(localStorage.getItem('pulse_preview_payroll_book')||'null');
+    const privateBook=privatePayrollEnabled()?JSON.parse(localStorage.getItem('pulse_preview_payroll_book')||'null'):null;
     receivePayView(privateBook);loadSalesGrid(privateBook?.plansGrid||JSON.parse(localStorage.getItem('pulse_preview_sheet_Планы')||'[]'));
   }catch(error){settingsSync.error=error.message;}
   applyPlanToGlobals(settings.planDefault);
@@ -1272,7 +1272,7 @@ function sourceSignature(meta){return JSON.stringify([meta[16],meta[17],String(m
   <div class="modal-body"><table class="goods-table"><thead><tr><th>Товар</th><th>Всего, факт / план</th><th>Отдельно, факт / план</th><th>В составе, факт / план</th></tr></thead><tbody id="goods-body"></tbody></table></div>
 </section></dialog>
 <dialog id="plans-dialog" class="modal-shell" aria-labelledby="plans-title"><section class="modal-frame">
-  <header class="plans-head"><div class="plans-top"><h2 id="plans-title">ПЛАНЫ</h2><span data-salary-eye></span>
+  <header class="plans-head"><div class="plans-top"><h2 id="plans-title">ПЛАНЫ</h2><span id="plans-salary-eye" data-salary-eye hidden></span>
     <div class="plan-period"><button class="sb-btn sb-icon" data-shift="-1" aria-label="Предыдущий месяц">‹</button><b id="plans-period"></b><button class="sb-btn sb-icon" data-shift="1" aria-label="Следующий месяц">›</button></div>
     <div class="plan-switch" id="plans-modes" aria-label="Режим месяца" hidden><button class="sb-btn" data-mode="department">Отделу</button><button class="sb-btn" data-mode="managers">По менеджерам</button></div><b class="plan-switch" id="plans-read-mode" hidden></b>
     <button class="sb-btn sb-icon modal-close" aria-label="Закрыть">×</button></div><div class="plan-score" id="plans-score"></div></header>
@@ -2505,14 +2505,15 @@ function render({preserveMops=false}={}){
   const mopResults=[];
 
   const payKey=isSingleMonth?monthKey(y,m):null;
-  const payMonth=payKey?motivationFor(payKey):null,salesMonth=payKey?(salesMonths[payKey]||PulsePlans.month()):null;
-  const payDepartment=payKey?departmentPlan(payKey,salesMonth):null;
+  const payMonth=payKey&&privatePayrollEnabled()?motivationFor(payKey):null;
+  const salesMonth=payMonth?(salesMonths[payKey]||PulsePlans.month()):null;
+  const payDepartment=payMonth?departmentPlan(payKey,salesMonth):null;
   let incompletePayroll=false;
   mops.forEach(name=>{
     const d=mopData[name],allowed=canSeeSalary(name);
     const rules=payMonth&&allowed?PulseMotivation.effective(payMonth,name):PulsePayroll.defaults;
-    const included=payKey&&(!NO_ZP_MOPS.has(name))&&(!!payMonth.historicalGoals||planIncluded(payKey,salesMonth,name));
-    const goals=payKey&&allowed?PulseMotivation.goals(salesMonth,payMonth,name,included,payDepartment):null;
+    const included=payKey&&!NO_ZP_MOPS.has(name)&&(!payMonth||!!payMonth.historicalGoals||planIncluded(payKey,salesMonth,name));
+    const goals=!payKey||!allowed?null:payMonth?PulseMotivation.goals(salesMonth,payMonth,name,included,payDepartment):salaryParamsFor(payKey);
     totalDeals+=d.deals;
     totalSum+=d.sum;
     totalMeetings+=(d.meetings||0);
@@ -2548,10 +2549,10 @@ function render({preserveMops=false}={}){
     if(eligible&&!ready)incompletePayroll=true;
     const{zp,pills,bd}=(!eligible||!ready||payrollSegmented()||!conv.available)?{zp:null,pills:[],bd:[]}:calcZP(d.deals,d.sum,conv.conv1,conv.conv24,effectiveDays,mdays,senBonus,senYears,senDays,senStart,conv,goals,rules);
     if(zp!==null)totalZP+=zp;
-    mopResults.push({name,d,conv,zp,pills,bd,rows:d.rows,calculation:isSingleMonth&&allowed?{params:goals,rules,personal:Object.hasOwn(payMonth.personal,name),included,effectiveDays,mdays,senBonus,senYears,senDays,senStart}:null});
+    mopResults.push({name,d,conv,zp,pills,bd,rows:d.rows,calculation:isSingleMonth&&allowed?{params:goals,rules,personal:!!payMonth&&Object.hasOwn(payMonth.personal,name),included,effectiveDays,mdays,senBonus,senYears,senDays,senStart}:null});
   });
   if(payrollView?.unavailable||incompletePayroll)totalZP=null;
-  if(payKey&&window.PulseAccess?.ready&&!window.PulseAccess.admin){
+  if(payMonth&&window.PulseAccess?.ready&&!window.PulseAccess.admin){
     const whole=activeDay===null&&!activeMop&&!payrollSegmented()&&periodMops.every(n=>selectedMops.has(n));
     const ownOnly=!!payrollView?.ownName&&mops.length===1&&mops[0]===payrollView.ownName;
     if(whole)totalZP=payrollView?.department?.[payKey]?.actual??null;
@@ -4096,6 +4097,7 @@ function closeHelp(){closePulseModal('help-overlay');}
 
 document.addEventListener('DOMContentLoaded',()=>{
   for(const node of document.querySelectorAll('[data-salary-eye]'))node.innerHTML=salaryVisibilityButton();
+  if(privatePayrollEnabled())document.getElementById('help-pay-source').textContent='Действующие цели и правила указаны в «Планах» на вкладке «Мотивация (ФОТ)».';
 });
 document.addEventListener('DOMContentLoaded',renderDirectionLabels);
 </script>
@@ -4163,7 +4165,7 @@ document.addEventListener('DOMContentLoaded',renderDirectionLabels);
 
       <li><b>Графики</b>: доступны дни, месяцы и годы. Во «Всей динамике» отдельные режимы сделок, суммы, среднего чека, конверсии и стоимости, каждый со своей единицей измерения. Нажатие на легенду скрывает или возвращает ряд.</li>
       <li><b>Рейтинг</b>: имя изолирует сотрудника на графиках, остальная часть строки открывает карточку с расчётом ЗП и оплатами клиентов. Фотографии привязаны к ID сотрудника; без фотографии остаются инициалы.</li>
-      <li><b>Значки в шапке</b>: вопросик открывает справку, шестерёнка - общие настройки. Окно «Планы» доступно из настроек. Владелец сохраняет планы продаж и помесячные параметры ЗП. Даты начала работы читаются с листа «Настройки_Пульса». Доступ сотрудникам выдаётся в Google Таблице. При истечении сессии отчёт остаётся на экране; для обновления нажмите «Продолжить работу». Выход или отзыв доступа на чтение очищает отчёт и его кэш. Локальный просмотр меняет настройки только в этом браузере. Вид графиков и фильтры остаются личными.</li>
+      <li><b>Значки в шапке</b>: вопросик открывает справку, шестерёнка - общие настройки. Кнопка «Планы» открывает планы продаж. Владелец может их сохранять, сотрудники - просматривать. Даты начала работы читаются с листа «Настройки_Пульса». Доступ сотрудникам выдаётся в Google Таблице. При истечении сессии отчёт остаётся на экране; для обновления нажмите «Продолжить работу». Выход или отзыв доступа на чтение очищает отчёт и его кэш. Локальный просмотр меняет настройки только в этом браузере. Вид графиков и фильтры остаются личными.</li>
     </ul>
 
     <div class="help-h" id="help-section-3">3. Что входит и не входит в расчёты</div>
@@ -4187,7 +4189,7 @@ document.addEventListener('DOMContentLoaded',renderDirectionLabels);
     <div class="help-p"><b>ЗП = Оклад + Надбавка за стаж + KPI (сделки) + Конв. <span data-direction-label="#1"></span> + Конв. <span data-direction-label="#2-4"></span> + Средний чек</b> (итог не меньше 0).</div>
     <div class="help-p">Исходные цели до перехода на товарные планы: <b>16 сделок</b>, конв. <span data-direction-label="#1"></span> - <b>25%</b>, конв. <span data-direction-label="#2-4"></span> - <b>65%</b>, средний чек - <b>225 000 ₽</b>.</div>
     <div class="help-note">Расчёт доступен за один месяц, при наличии продаж и полного окна встреч. При отборе части продаж он отключён; выбор менеджера допустим. Используются календарные дни до выбранной даты, для текущего месяца без выбора дня - до сегодня. Дата начала работы учитывается, но табель, отпуска и больничные не загружены. Это расчётная, а не подтверждённая к выплате зарплата.</div>
-    <div class="help-note"><b>«Пропорционально отработанным дням»</b> в расшифровке означает коэффициент календарных дней расчёта ÷ дней в месяце. <b>KPI за сделки по дням не делится.</b> Ниже приведены исходные условия. Действующие цели и правила указаны в «Планах» на вкладке «Мотивация (ФОТ)». Точный расчёт и округления видны в карточке сотрудника.</div>
+    <div class="help-note"><b>«Пропорционально отработанным дням»</b> в расшифровке означает коэффициент календарных дней расчёта ÷ дней в месяце. <b>KPI за сделки по дням не делится.</b> Ниже приведены исходные условия. <span id="help-pay-source">Цели расчёта задаются на месяц в «Параметрах ЗП».</span> Точный расчёт и округления видны в карточке сотрудника.</div>
 
     <div class="help-p" style="font-weight:600;color:var(--text);margin-top:10px;">1) Оклад</div>
     <div class="help-f">30 000 ₽ ÷ дней в месяце × отработанных дней</div>
@@ -4306,12 +4308,12 @@ document.addEventListener('DOMContentLoaded',renderDirectionLabels);
 <script src="pulse-payroll.js?v=853d0f55698db128" integrity="sha256-hT0PVWmNsSiU0Fx8hBaX5TeyFVwVd6Rtvieyb4LEHRo="></script>
 <script src="pulse-plans.js?v=4f94113ad2647b1b" integrity="sha256-T5QROtJkextwWeu+N31TCWMgMqh2XdEKitK1Zw8PIXY="></script>
 <script src="pulse-motivation.js?v=4bf4492de4fcb528" integrity="sha256-S/RJLeT8tSgLXg5voKW5kl5lE2EVjauCk9fxo6tAppc="></script>
-<script src="pulse-plan-store.js?v=0f0158afeab9ec25" integrity="sha256-DwFYr+q57CX38hfkAcopy8Z/nx7bTgezli4pIEHP/jM="></script>
+<script src="pulse-plan-store.js?v=c307cb95c24e3e38" integrity="sha256-wwfLlcJOPjjED8B6ckQWK13UelCz1yTBtV+v/tWKwUE="></script>
 <script src="pulse-motivation-view.js?v=d7c2a6161dd9298c" integrity="sha256-18KmFh3ZKYx7M3tdzXCbmqbqGw6jmnNmfogon+jwlEM="></script>
-<script src="pulse-plans-view.js?v=8ecc2ce8c7f7587b" integrity="sha256-jsws6Mf3WHvMh4TlLDu2rQY0OYTOLFdyaqwRVHBr4Sw="></script>
+<script src="pulse-plans-view.js?v=7cca5636becc4294" integrity="sha256-fMpWNr7MQpTGs2eT0QMBYHwJ8gK1GCC1YhBHXfhKqjA="></script>
 <script src="pulse-sheets.js?v=f13daf9dd0fa1c5d" integrity="sha256-8T2vndD6HF2HMwBet8fu4kRd36LZMtKPddvDieBVlK8="></script>
 <script src="pulse-presence.js?v=2dcd0a594076d6e7" integrity="sha256-Lc0KWUB21ue666wV0hrWZrdanlVA110Y5snGp1OUL3M="></script>
-<script src="pulse-access.js?v=5f53a07587711221" integrity="sha256-X1OgdYdxEiGw5Ljkki3cswvW54l6Y9Hi5PUFEANKhLE="></script>
+<script src="pulse-access.js?v=e6744bb90507e5f2" integrity="sha256-5nRLuQUH5fLWEcSt33uE9finBCXVPQ0OeW2+xL9zPNA="></script>
 
 </body>
 </html>
