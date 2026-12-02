@@ -89,9 +89,23 @@ const authMock=`(()=>{
     });
     assert.equal(geometry.buttonHeight,32);assert.equal(geometry.rowHeight,32);assert.equal(geometry.graph,50);
     assert.ok(geometry.right>=0&&geometry.right<=18&&geometry.gap>=12&&geometry.sideBySide,'Both header rows fit at '+width);
+    for(const reducedMotion of ['no-preference','reduce']){
+      await page.emulateMedia({reducedMotion});
+      const live=await page.locator('#board-live').evaluate(badge=>{
+        const dot=badge.querySelector('i'),b=badge.getBoundingClientRect(),d=dot.getBoundingClientRect();
+        return {size:[d.width,d.height],offset:(d.top+d.bottom-b.top-b.bottom)/2,
+          image:getComputedStyle(dot).backgroundImage!=='none',color:getComputedStyle(dot).backgroundColor};
+      });
+      assert.deepEqual(live.size,[6,6]);
+      assert.ok(Math.abs(live.offset)<=0.5,'LIVE dot is off center at '+width+' px ('+reducedMotion+'): '+live.offset);
+      assert.equal(live.image,reducedMotion==='no-preference');
+      if(reducedMotion==='reduce')assert.notEqual(live.color,'rgba(0, 0, 0, 0)');
+    }
   }
+  await page.emulateMedia({reducedMotion:'no-preference'});
   await page.setViewportSize({width:1440,height:900});
   await page.emulateMedia({media:'print'});
+  assert.equal(await page.locator('#board-live').isVisible(),false);
   const markerOffset=await page.locator('#heartbeat-calendar').evaluate(calendar=>{
     const marker=calendar.querySelector('.pulse-today').getBoundingClientRect();
     const day=calendar.querySelector('#day-btns .today').getBoundingClientRect();

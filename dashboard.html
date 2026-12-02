@@ -2,14 +2,14 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="pulse-build" content="6b53bbd38e378eef">
+<meta name="pulse-build" content="0439dec9b00af34f">
 <meta name="pulse-writer" content="b564ef95c3a53e58">
 <script src="pulse-release.js?v=1e7c0e32c7402031" integrity="sha256-HnwOMsdAIDGRZTLZq421zv2Lcgj92TDv9Cc1ripDy4M="></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Пульс отдела продаж - ГК ОПОРА</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23fff'/%3E%3Cpolyline points='0,32 10,32 18,10 26,54 34,18 40,42 48,32 64,32' stroke='%23A32D2D' stroke-width='5' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap&v=6b53bbd38e378eef" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap&v=0439dec9b00af34f" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js?v=4.4.1"></script>
 <style>
 :root{--bg:#f5f4f0;--surface:#fff;--s2:#f0ede8;--border:rgba(0,0,0,0.08);--border2:rgba(0,0,0,0.15);--text:#1a1a18;--t2:#6b6a65;--t3:#9b9a95;--green:#3B6D11;--gbg:#EAF3DE;--amber:#854F0B;--abg:#FAEEDA;--aborder:#FAC775;--red:#A32D2D;--rbg:#FCEBEB;--blue:#185FA5;--bbg:#E6F1FB;--r:12px;--rs:8px;}
@@ -669,8 +669,8 @@ header.cockpit-header{
 .sb-title-wrap{display:flex;align-items:center;gap:12px;min-width:0;flex:1 1 0}
 .sb-title-wrap>.scoreboard-title,.sb-title-wrap>.sb-live{flex:none;white-space:nowrap}
 .scoreboard-title{font-size:15px;font-weight:700;letter-spacing:.08em;color:#fff;white-space:nowrap}
-.sb-live{font-size:10px;font-weight:600;letter-spacing:.1em;color:#FFC2C2;border:1px solid #FF8A8A;border-radius:4px;padding:1px 6px}
-.sb-live i{display:inline-block;font-style:normal}
+.sb-live{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:600;letter-spacing:.1em;color:#FFC2C2;border:1px solid #FF8A8A;border-radius:4px;padding:1px 6px}
+.sb-live i{flex:none;width:6px;height:6px;border-radius:50%;background:currentColor}
 .scoreboard-source{min-width:0;flex:0 1 auto;font-size:12px;color:#C9D6EA;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 .cockpit-controls{display:flex;align-items:center;gap:8px}
@@ -714,7 +714,6 @@ header.cockpit-header{
 #whole-month{height:34px;padding:0 12px;border-radius:8px;font:500 12px Inter,sans-serif;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.20);color:#fff;cursor:pointer;white-space:nowrap}
 
 @keyframes sbBlink{0%,100%{opacity:1}50%{opacity:.25}}
-@media (prefers-reduced-motion: reduce){.sb-live i{animation:none}}
 
 body.cockpit{padding-top:10px}
 header.cockpit-header{align-items:stretch;justify-content:normal;border:0;margin:0 0 10px;z-index:50;font-size:16px;line-height:normal}
@@ -798,7 +797,7 @@ body.auth-locked{overflow:hidden}
 .google-session-banner button{font:inherit;color:#285c93;border:0;background:none;text-decoration:underline;cursor:pointer;padding:2px 4px}
 .google-session-banner button:focus-visible{outline:2px solid #285c93;outline-offset:2px}
 </style>
-<link rel="stylesheet" href="pulse-indicators.css?v=30d39913e8118b22" integrity="sha256-MNOZE+gRiyLs92yWs8iD0/Ny2vkrUE8J/z634PV/F3U=">
+<link rel="stylesheet" href="pulse-indicators.css?v=029237d1be8392a9" integrity="sha256-ApI30b6DkqkpkX8wM/MFmKz8Xqi6qpjlon45CZiLk9w=">
 <link rel="stylesheet" href="pulse-acquisition.css?v=3728a4c70a4f63cd" integrity="sha256-NyikxwpPY81M/J4V8DlK8+debxwUQmSzP48SE4m1i1Y=">
 <link rel="stylesheet" href="modal-frame.css?v=6e2767f1391c0888" integrity="sha256-bidn8TkcCIiU+K1uz6C4bUlk/AHbOZcoL2C5Bd6ks4U=">
 <link rel="stylesheet" href="pulse-login.css?v=504e55674ecb4620" integrity="sha256-UE5VZ07LRiDMA7/4Q5QwyCrq52LzJTmauwBKvo0UI3I=">
@@ -1177,7 +1176,7 @@ function sourceSignature(meta){return JSON.stringify([meta[16],meta[17],String(m
   <div class="sb-row1">
     <div class="sb-title-wrap">
       <h1 class="scoreboard-title">ПУЛЬС · ОТДЕЛ ПРОДАЖ</h1>
-      <span class="sb-live" id="board-live" hidden title="Период включает сегодня. Данные обновляются по расписанию, дата среза указана рядом."><i>●</i> LIVE</span>
+      <span class="sb-live" id="board-live" hidden title="Период включает сегодня. Данные обновляются по расписанию, дата среза указана рядом."><i aria-hidden="true"></i> LIVE</span>
       <details class="cockpit-menu no-print" id="presence-menu" hidden>
         <summary class="presence-pill" aria-label="Сейчас на сайте"><span id="presence-avatars" aria-hidden="true"></span><span id="presence-label">Сейчас на сайте</span></summary>
         <div class="period-menu"><span id="presence-status" role="status"></span><ul id="presence-list" aria-label="Сотрудники на сайте"></ul></div>
