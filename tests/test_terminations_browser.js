@@ -139,6 +139,16 @@ async function main() {
       const december=await readPulseHeight();
       assert.equal(december.pulse,50);
       assert.equal(december.svg,50);
+      await page.locator('#heartbeat-area').scrollIntoViewIfNeeded();
+      const planPoint=await page.locator('#heartbeat-area .pulse-plan').evaluate(line=>{
+        const box=line.getBoundingClientRect();return {x:box.x+box.width/2,y:box.y};
+      });
+      await page.mouse.move(planPoint.x,planPoint.y);
+      const planTip=page.locator('#heartbeat-tip');
+      await planTip.waitFor({state:'visible'});
+      assert.match(await planTip.innerText(),/^План [\d,]+ в день · факт 3,3 в день$/);
+      await page.mouse.move(0,0);
+      await planTip.waitFor({state:'hidden'});
       await shot('december-header','.cockpit-header');
       await shot('december-days','.daily-panel');
       await page.emulateMedia({media:'print'});

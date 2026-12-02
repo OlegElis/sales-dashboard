@@ -2,14 +2,14 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="pulse-build" content="e537608ad3652954">
+<meta name="pulse-build" content="01afb58862fe8163">
 <meta name="pulse-writer" content="b564ef95c3a53e58">
 <script src="pulse-release.js?v=1e7c0e32c7402031" integrity="sha256-HnwOMsdAIDGRZTLZq421zv2Lcgj92TDv9Cc1ripDy4M="></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Пульс отдела продаж - ГК ОПОРА</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23fff'/%3E%3Cpolyline points='0,32 10,32 18,10 26,54 34,18 40,42 48,32 64,32' stroke='%23A32D2D' stroke-width='5' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap&v=e537608ad3652954" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap&v=01afb58862fe8163" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js?v=4.4.1"></script>
 <style>
 :root{--bg:#f5f4f0;--surface:#fff;--s2:#f0ede8;--border:rgba(0,0,0,0.08);--border2:rgba(0,0,0,0.15);--text:#1a1a18;--t2:#6b6a65;--t3:#9b9a95;--green:#3B6D11;--gbg:#EAF3DE;--amber:#854F0B;--abg:#FAEEDA;--aborder:#FAC775;--red:#A32D2D;--rbg:#FCEBEB;--blue:#185FA5;--bbg:#E6F1FB;--r:12px;--rs:8px;}
@@ -796,7 +796,7 @@ body.auth-locked{overflow:hidden}
 </style>
 <link rel="stylesheet" href="pulse-indicators.css?v=029237d1be8392a9" integrity="sha256-ApI30b6DkqkpkX8wM/MFmKz8Xqi6qpjlon45CZiLk9w=">
 <link rel="stylesheet" href="pulse-terminations.css?v=827bcfc357c20f36" integrity="sha256-gnvPw1fCDza8xr7nBvvlY+xDcqJ1SN2ASSpbe0j7Cws=">
-<link rel="stylesheet" href="pulse-month-navigation.css?v=344f343dd1ad65d5" integrity="sha256-NE80PdGtZdXu09Yc9TfPOCG5f9M1CSjcYYSFdOIOzK4=">
+<link rel="stylesheet" href="pulse-month-navigation.css?v=7cb01f99217191cd" integrity="sha256-fLAfmSFxkc3RC5FsqMnjLOfKSHsn3H/fbJZHmYUgyoM=">
 <link rel="stylesheet" href="pulse-acquisition.css?v=3728a4c70a4f63cd" integrity="sha256-NyikxwpPY81M/J4V8DlK8+debxwUQmSzP48SE4m1i1Y=">
 <link rel="stylesheet" href="modal-frame.css?v=6e2767f1391c0888" integrity="sha256-bidn8TkcCIiU+K1uz6C4bUlk/AHbOZcoL2C5Bd6ks4U=">
 <link rel="stylesheet" href="pulse-login.css?v=504e55674ecb4620" integrity="sha256-UE5VZ07LRiDMA7/4Q5QwyCrq52LzJTmauwBKvo0UI3I=">
@@ -1220,7 +1220,6 @@ function sourceSignature(meta){return JSON.stringify([meta[16],meta[17],String(m
     </div>
     <div id="heartbeat-calendar">
       <div class="heartbeat-column">
-        <div class="pulse-plan-caption" id="heartbeat-plan"><span class="pulse-plan-primary" id="heartbeat-plan-primary"></span><span class="pulse-plan-detail" id="heartbeat-plan-detail"></span></div>
         <div id="heartbeat-area"></div>
         <div id="heartbeat-months"></div>
         <div class="days-row"><div id="day-btns"></div></div>
@@ -2084,28 +2083,18 @@ function dayColor(count,isPast){
   if(!isPast)return 'transparent';
   return count>=6?'#4FE0B0':count>=4?'#A8E07A':count>=2?'#FFB547':'#FF5A5A';
 }
-function heartbeatPlanCaption(target,plan,items,key,todayKey,today){
-  if(target===null)return {primary:'план не задан',detail:'',tip:'Для выбранного месяца и отбора план сделок не задан.'};
+function heartbeatPlanTip(target,plan,items,key,todayKey,today){
+  const label='План '+boardNumber(plan,1)+' в день';
   const days=items.length,actual=items.reduce((total,item)=>total+(item.future?0:item.value),0);
-  const primary='план '+boardNumber(plan,1)+' в день';
-  let detail='',tip='План '+target+' ÷ '+days+' календарных дней.';
   if(key===todayKey){
-    const remaining=days-today+1;
-    if(actual>=target){
-      detail='· план выполнен';tip+=' Факт месяца на сегодня '+actual+' при плане '+target+'.';
-    }else{
-      detail='· нужно '+boardNumber((target-actual)/remaining,1)+' в день';
-      tip+=' (План '+target+' − факт месяца на сегодня '+actual+') ÷ '+remaining+' календ. дн., включая сегодня.';
-    }
-  }else if(key<todayKey){
-    detail='· факт '+boardNumber(actual/days,1)+' в день';
-    tip+=' Факт за месяц '+actual+' ÷ '+days+' календарных дней.';
+    if(actual>=target)return label+' · план выполнен';
+    return label+' · нужно '+boardNumber((target-actual)/(days-today+1),1)+' в день';
   }
-  return {primary,detail,tip};
+  return key<todayKey?label+' · факт '+boardNumber(actual/days,1)+' в день':label;
 }
 function heartbeatModel(){
   const now=new Date(),single=singlePeriodMonth(),months=periodMonths(),todayKey=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
-  let plan=null,strongThreshold=null,items,waiting=false,caption=null;
+  let plan=null,strongThreshold=null,items,waiting=false,planTip=null;
   if(single){
     const {y,m}=months[0],count=daysInMonth(y,m),series=monthSalesSeries(y,m),key=y+'-'+String(m).padStart(2,'0');
     const target=displayTotalPlan();plan=target===null?null:target/count;
@@ -2116,7 +2105,7 @@ function heartbeatModel(){
       return {key:key+'-'+String(d).padStart(2,'0'),label:String(d),tip:daySalesTip(d,m,value,terminated),
         value,terminated,future:date>now,today:key===todayKey&&d===now.getDate(),excluded:activeDay!==null&&d>activeDay};
     });
-    caption=heartbeatPlanCaption(target,plan,items,key,todayKey,now.getDate());
+    if(target!==null)planTip=heartbeatPlanTip(target,plan,items,key,todayKey,now.getDate());
     if(key===todayKey&&!items.some(item=>!item.future&&item.value)){
       const start=new Date(y,m-1,1);
       waiting=!allRows.some(row=>{
@@ -2133,7 +2122,7 @@ function heartbeatModel(){
         terminated:Object.values(series.dailyTerminations).reduce((a,b)=>a+b,0),future:new Date(y,m-1,1)>now,today:key===todayKey};
     });
   }
-  return {single,items,plan,strongThreshold,waiting,caption};
+  return {single,items,plan,strongThreshold,waiting,planTip};
 }
 const PULSE_BASE=40,PULSE_PEAK=26,PULSE_HEIGHT=50;
 function daySalesTip(day,month,count,terminated=0){
@@ -2142,7 +2131,7 @@ function daySalesTip(day,month,count,terminated=0){
   const word=ends>=11&&ends<=14?'сделок':last===1?'сделка':last>=2&&last<=4?'сделки':'сделок';
   return day+' '+MONTHS_RU_GEN[month-1]+': '+count+' '+word;
 }
-function bindDayTip(node,tip){
+function bindHeartbeatTip(node,tip){
   node.setAttribute('aria-label',tip);
   const tooltip=document.getElementById('heartbeat-tip');
   const show=()=>{
@@ -2200,9 +2189,6 @@ function heartbeatGeometry(model,cells){
 function renderHeartbeat(){
   const host=document.getElementById('heartbeat-area'),model=heartbeatModel();
   renderMonthNavigation();
-  document.getElementById('heartbeat-plan-primary').textContent=model.caption?.primary??'';
-  document.getElementById('heartbeat-plan-detail').textContent=model.caption?.detail??'';
-  document.getElementById('heartbeat-plan').title=model.caption?.tip??'';
   const calendar=document.getElementById('heartbeat-calendar');calendar.classList.toggle('month-mode',!model.single);
   document.getElementById('heartbeat-tip').hidden=true;
   const months=document.getElementById('heartbeat-months');months.innerHTML='';
@@ -2222,15 +2208,14 @@ function renderHeartbeat(){
   if(cells.length!==model.items.length||!ar.width)return;
   const NS='http://www.w3.org/2000/svg',svg=document.createElementNS(NS,'svg');
   const g=heartbeatGeometry(model,cells);
+  const planLine=g.planY===null?null:{x1:g.startX,x2:g.endX,y1:g.planY,y2:g.planY};
   host.appendChild(svg);svg.setAttribute('viewBox','0 0 '+ar.width+' '+PULSE_HEIGHT);svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('role','img');svg.setAttribute('aria-label','Пульс продаж: '+(model.single?'по дням':'по месяцам'));
   function add(tag,attrs,parent=svg){
     const node=document.createElementNS(NS,tag);
     for(const [key,value] of Object.entries(attrs))node.setAttribute(key,value);
     parent.appendChild(node);return node;
   }
-  if(g.planY!==null){
-    add('line',{class:'pulse-plan',x1:g.startX,x2:g.endX,y1:g.planY,y2:g.planY,stroke:'rgba(255,255,255,.18)','stroke-dasharray':'2 4'});
-  }
+  if(planLine)add('line',{class:'pulse-plan',...planLine,stroke:'rgba(255,255,255,.18)','stroke-dasharray':'2 4'});
   if(g.lastX<g.endX){
     const style=g.currentMonth?{stroke:'#FF8A8A',opacity:.28,'stroke-width':1.4}:{stroke:'rgba(255,255,255,.25)','stroke-dasharray':'3 3'};
     add('path',{class:'pulse-future',d:'M'+g.lastX+' '+g.baseY+' H'+g.endX,...style});
@@ -2278,8 +2263,12 @@ function renderHeartbeat(){
   if(model.single)model.items.forEach((item,i)=>{
     const {left,right}=g.bounds[i];
     const hit=add('rect',{class:'pulse-hit',x:left,y:0,width:right-left,height:PULSE_HEIGHT,fill:'transparent'});
-    bindDayTip(hit,item.tip);
+    bindHeartbeatTip(hit,item.tip);
   });
+  if(planLine){
+    const hit=add('line',{class:'pulse-plan-hit',...planLine,stroke:'transparent','stroke-width':6,'pointer-events':'stroke',tabindex:0});
+    bindHeartbeatTip(hit,model.planTip);
+  }
 }
 let heartbeatResizeFrame=null;
 window.addEventListener('resize',()=>{if(window.PulseAccess&&!window.PulseAccess.ready)return;if(heartbeatResizeFrame!==null&&typeof cancelAnimationFrame==='function')cancelAnimationFrame(heartbeatResizeFrame);heartbeatResizeFrame=requestAnimationFrame(()=>{heartbeatResizeFrame=null;if(window.PulseAccess&&!window.PulseAccess.ready)return;renderHeartbeat();});});
@@ -2313,7 +2302,7 @@ function buildDayBtns(){
     const isWeekend=dow===0||dow===6;
     btn.innerHTML=`<span class="dbtn-num">${d}</span><span class="dbtn-dow${isWeekend?' weekend':''}">${DOW_RU[dow]}</span>`;
     btn.style.setProperty('--lvl',col);btn.disabled=!isPast;
-    bindDayTip(btn,daySalesTip(d,m,count,dailyTerminations[d]));
+    bindHeartbeatTip(btn,daySalesTip(d,m,count,dailyTerminations[d]));
     btn.setAttribute('aria-pressed',String(d===activeDay));
     btn.onclick=()=>selectReportDay(d);
     btn.dataset.day=d;
@@ -3343,7 +3332,7 @@ function renderScoreboard(data){
   document.getElementById('board-deals').textContent=totalDeals;
   const planLabel=document.getElementById('board-deals-plan');
   planLabel.textContent=visualPlan===null?(data.incompleteAnnualPlan?'план неполный':'нет плана'):': '+visualPlan;
-  planLabel.title=visualPlan===null&&data.incompleteAnnualPlan?'С учётом факта: план неполный. Для текущего или будущего месяца не задан план.':'';
+  planLabel.title=visualPlan!==null?'':data.incompleteAnnualPlan?'С учётом факта: план неполный. Для текущего или будущего месяца не задан план.':'План не задан';
   document.getElementById('board-sum').textContent=boardNumber(totalSum/1e6,1);
   document.getElementById('board-sum-plan').textContent=selectedProductPlan()||periodAmountPlan===null?'':': '+boardNumber(periodAmountPlan/1e6,1);
   document.getElementById('board-time').textContent=Math.max(0,cdTotal-cdElapsed);
@@ -3790,7 +3779,7 @@ async function init(preserveSelection=false){
 const protectedMarkup=new Map();
 function rememberProtectedMarkup(){
   if(protectedMarkup.size)return;
-  for(const selector of ['#page-grid','.scoreboard-grid','#heartbeat-plan','#heartbeat-area','#heartbeat-months','#day-btns','#segment-filters','#selected-filter-chips','#segment-note','#board-stamp','#unit-cost-method','#dyn-legend','#dyn-year-btns','#day-modal-title','#day-modal-sub','#day-payment-note','#zp-period','#zp-av','#zp-payment-note','#id-result-sub']){
+  for(const selector of ['#page-grid','.scoreboard-grid','#heartbeat-area','#heartbeat-months','#day-btns','#segment-filters','#selected-filter-chips','#segment-note','#board-stamp','#unit-cost-method','#dyn-legend','#dyn-year-btns','#day-modal-title','#day-modal-sub','#day-payment-note','#zp-period','#zp-av','#zp-payment-note','#id-result-sub']){
     const node=document.querySelector(selector);if(node)protectedMarkup.set(selector,node.innerHTML);
   }
 }

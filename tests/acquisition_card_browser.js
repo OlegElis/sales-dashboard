@@ -54,7 +54,7 @@ async function inspect(browser, width, revision) {
         const values = [], header = [];
         while (walk.nextNode()) {
           const el = walk.currentNode.parentElement, value = walk.currentNode.textContent.trim();
-          if (!/\d/.test(value) || !el || !el.checkVisibility() || el.closest('.acquisition-panel,script,style,dialog,#daily-title,#daily-summary,.stats-strip .stat-cell:first-child,.stats-strip .stat-cell:nth-child(4),.stats-strip .stat-cell:nth-child(5),#tile-check-delta,.termination-count,.termination-link,.pulse-termination-label,#mini-month-chart .mini-count,#mini-month-chart .mini-bar-labels,#month-nav,#heartbeat-plan')) continue;
+          if (!/\d/.test(value) || !el || !el.checkVisibility() || el.closest('.acquisition-panel,script,style,dialog,#daily-title,#daily-summary,.stats-strip .stat-cell:first-child,.stats-strip .stat-cell:nth-child(4),.stats-strip .stat-cell:nth-child(5),#tile-check-delta,.termination-count,.termination-link,.pulse-termination-label,#mini-month-chart .mini-count,#mini-month-chart .mini-bar-labels,#month-nav')) continue;
           (el.closest('header.cockpit-header') ? header : values).push(value);
         }
         const tiles=document.querySelector('.stats-strip').innerText;

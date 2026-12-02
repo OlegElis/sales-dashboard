@@ -35,22 +35,7 @@
 
 .month-nav-detail:empty { display: none; }
 
-.pulse-plan-caption {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 5px;
-  min-width: 0;
-  height: 18px;
-  padding-right: 4px;
-  line-height: 1.2;
-  font-size: 13px;
-  white-space: nowrap;
-}
-
-.pulse-plan-primary { color: #e6ecf5; }
-.pulse-plan-detail { color: #9fb0c8; }
-.pulse-plan-caption > span:empty { display: none; }
+.heartbeat-column { padding-top: 18px; }
 
 @media screen and (min-width: 980px) and (max-width: 1240px) {
   .cockpit-header .scoreboard-grid { column-gap: 6px; padding-right: 9px; }
@@ -63,6 +48,5 @@
 }
 
 @media print {
-  .pulse-plan-caption { font-size: 10px; height: 13px; }
-  .pulse-plan-primary, .pulse-plan-detail { color: #444; }
+  .heartbeat-column { padding-top: 13px; }
 }

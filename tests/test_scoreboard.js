@@ -60,8 +60,12 @@ for(const day of [1,15,31]){
     const {host,chart,end}=paint(app,width);
     const part=cls=>chart.children.find(e=>e.attrs.class===cls);
     assert.equal(part('pulse-plan').attrs.x2,end);
-    assert.equal(part('pulse-plan-label'),undefined,'The caption has its own row above the SVG');
-    assert.equal(app.element('heartbeat-plan-primary').textContent,'план 4,0 в день');
+    assert.equal(part('pulse-plan-label'),undefined,'The plan has a tooltip only');
+    part('pulse-plan-hit').onfocus();
+    const needed=Number(124/(32-day)).toFixed(1).replace('.',',');
+    assert.equal(app.element('heartbeat-tip').textContent,'План 4,0 в день · нужно '+needed+' в день');
+    part('pulse-plan-hit').onblur();
+    assert.equal(app.element('heartbeat-tip').hidden,true);
     const light=host.children.find(n=>n.className==='pulse-comet'),sweep=light.children[0];
     assert.equal(light.style.maskImage,undefined,'The empty month only needs a narrow straight light');
     assert.equal(light.style.height,'8px');assert.equal(light.style.left,'0px','The light starts on day one even after several silent days');
