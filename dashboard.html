@@ -2,14 +2,14 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="pulse-build" content="2ae54bf4b3cc5109">
+<meta name="pulse-build" content="32e95cd26d894d37">
 <meta name="pulse-writer" content="b564ef95c3a53e58">
 <script src="pulse-release.js?v=1e7c0e32c7402031" integrity="sha256-HnwOMsdAIDGRZTLZq421zv2Lcgj92TDv9Cc1ripDy4M="></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Пульс отдела продаж - ГК ОПОРА</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23fff'/%3E%3Cpolyline points='0,32 10,32 18,10 26,54 34,18 40,42 48,32 64,32' stroke='%23A32D2D' stroke-width='5' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap&v=2ae54bf4b3cc5109" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap&v=32e95cd26d894d37" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js?v=4.4.1"></script>
 <style>
 :root{--bg:#f5f4f0;--surface:#fff;--s2:#f0ede8;--border:rgba(0,0,0,0.08);--border2:rgba(0,0,0,0.15);--text:#1a1a18;--t2:#6b6a65;--t3:#9b9a95;--green:#3B6D11;--gbg:#EAF3DE;--amber:#854F0B;--abg:#FAEEDA;--aborder:#FAC775;--red:#A32D2D;--rbg:#FCEBEB;--blue:#185FA5;--bbg:#E6F1FB;--r:12px;--rs:8px;}
@@ -491,8 +491,7 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-h
 .cockpit-days .dbtn{width:100%;min-width:0;height:36px;justify-content:center;padding:3px 1px;}
 .cockpit-days .dbtn-num{font-size:12px;}.cockpit-days .dbtn-dow{font-size:11px;opacity:1;}.cockpit-days .dbtn-today-mark{display:none;}
 .cockpit-days .dbtn.today{box-shadow:inset 0 0 0 1px #185fa5;}
-.cockpit-days #whole-month{font-size:11px;padding:7px 11px;white-space:nowrap;flex:none;}
-.cockpit-days:has(.day-btns:empty){min-height:0;margin:0;}.cockpit-days:has(.day-btns:empty) #whole-month{display:none;}
+.cockpit-days:has(.day-btns:empty){min-height:0;margin:0;}
 .cockpit button:disabled{opacity:.5;cursor:default;}
 @media(max-width:1100px){.cockpit-header{flex-wrap:wrap;}.cockpit-controls{justify-content:flex-start;flex-wrap:wrap;}.cockpit .page-grid{display:flex;flex-direction:column;}.cockpit .hdr-title{font-size:17px;white-space:normal;}.cockpit-days{overflow:auto;padding:2px 2px 4px;}.cockpit-days .day-btns{min-width:920px;}}
 @media(max-width:680px){.cockpit{padding:12px;}.filter-panel-body{position:fixed;top:120px;left:12px;right:12px;width:auto;max-width:none;}.cockpit .segment-filters{grid-template-columns:repeat(2,minmax(0,1fr));}.cockpit .segment-options{position:fixed;left:16px!important;right:16px!important;top:220px;width:auto;max-width:none;}.cockpit-controls{gap:5px;}.cockpit-search input{width:135px;}}
@@ -643,7 +642,7 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-h
 
 @media screen and (min-width:1101px){
   body.cockpit{padding:6px 18px}.cockpit-header{padding-bottom:6px;margin-bottom:6px}.cockpit .hdr-title{line-height:1.2}.cockpit-subtitle,.cockpit-source{line-height:1.2}
-  .cockpit-days{min-height:30px;margin-bottom:6px}.cockpit-days .dbtn{height:30px;padding:1px}.cockpit-days #whole-month{padding:5px 9px}
+  .cockpit-days{min-height:30px;margin-bottom:6px}.cockpit-days .dbtn{height:30px;padding:1px}
   .cockpit .page-grid{grid-template-columns:minmax(0,61fr) minmax(0,39fr);gap:6px}.cockpit-stats .stat-cell{padding:5px 12px}.cockpit-stats .stat-lbl{margin-bottom:1px}.cockpit-stats .tile-value{margin-bottom:1px;line-height:1.2}.cockpit-stats .tile-foot{margin-top:3px;line-height:1.25}.forecast-sum{margin:1px 0 3px}
   .ranking-heading{padding:5px 9px 4px}.cockpit #rtable th{padding-top:4px;padding-bottom:4px}.ranking-footer{padding:4px 9px;line-height:1.2}.cockpit #rtable .zero-toggle{height:22px}
   .cockpit-lower>.chart-block{padding:8px}.cockpit-lower .card-heading{margin-bottom:5px}.cockpit .branch-table th,.cockpit .branch-table td{padding-top:5px;padding-bottom:5px}
@@ -711,7 +710,6 @@ header.cockpit-header{
 .dbtn.today .dbtn-num{color:#0d1828}.dbtn.today .dbtn-dow{color:#4a5d78}
 .dbtn.active{outline:2px solid #7FE3FF;outline-offset:1px}
 .dbtn.future{opacity:.4;border-top-color:transparent}
-#whole-month{height:34px;padding:0 12px;border-radius:8px;font:500 12px Inter,sans-serif;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.20);color:#fff;cursor:pointer;white-space:nowrap}
 
 @keyframes sbBlink{0%,100%{opacity:1}50%{opacity:.25}}
 
@@ -729,14 +727,12 @@ header.cockpit-header:has(.cockpit-menu[open]){overflow:visible}
 #period-desc{display:block;max-width:clamp(110px,16vw,250px);overflow:hidden;text-overflow:ellipsis}
 #heartbeat-calendar{position:relative;display:flex;align-items:flex-end;gap:8px}
 .heartbeat-column{flex:1;min-width:0}
-#heartbeat-calendar>#whole-month{flex:none}
-#heartbeat-calendar.month-mode>#whole-month{display:none}
 #heartbeat-tip{position:absolute;z-index:2;bottom:calc(100% - 10px);transform:translateX(-50%);background:#0b1421;color:#fff;border:1px solid #40536b;border-radius:6px;padding:4px 7px;white-space:nowrap;font:500 11px Inter,sans-serif;pointer-events:none}
 @media screen and (min-width:980px) and (max-width:1240px){
   .sb-row1,.sb-title-wrap{gap:5px}.cockpit-header .scoreboard-title{font-size:13px;letter-spacing:.065em}.sb-live{padding:1px 4px}.cockpit-header .cockpit-controls{gap:4px}
   .cockpit-header .sb-btn{padding:0 7px;gap:5px}.cockpit-header .sb-sep{margin:0 1px}
   #period-desc{max-width:130px}.sb-row2{column-gap:12px}.scoreboard-grid{column-gap:12px;padding-right:12px}
-  #day-btns{gap:1.5px}.dbtn-num{font-size:10px}.dbtn-dow{font-size:9px}#whole-month{padding:0 5px}
+  #day-btns{gap:1.5px}.dbtn-num{font-size:10px}.dbtn-dow{font-size:9px}
   .scoreboard-grid{column-gap:8px}.sb-sub{font-size:10px}
 }
 .sb-k:is(button){display:block;background:none;border:0;padding:0;cursor:pointer;font-family:inherit;text-align:left}
@@ -799,6 +795,7 @@ body.auth-locked{overflow:hidden}
 </style>
 <link rel="stylesheet" href="pulse-indicators.css?v=029237d1be8392a9" integrity="sha256-ApI30b6DkqkpkX8wM/MFmKz8Xqi6qpjlon45CZiLk9w=">
 <link rel="stylesheet" href="pulse-terminations.css?v=827bcfc357c20f36" integrity="sha256-gnvPw1fCDza8xr7nBvvlY+xDcqJ1SN2ASSpbe0j7Cws=">
+<link rel="stylesheet" href="pulse-month-navigation.css?v=8e0e7e4fa2586f07" integrity="sha256-jg5+T6JYbwetJR9A1p8AT9Wl/9lh5jhlf2U372cKmGU=">
 <link rel="stylesheet" href="pulse-acquisition.css?v=3728a4c70a4f63cd" integrity="sha256-NyikxwpPY81M/J4V8DlK8+debxwUQmSzP48SE4m1i1Y=">
 <link rel="stylesheet" href="modal-frame.css?v=6e2767f1391c0888" integrity="sha256-bidn8TkcCIiU+K1uz6C4bUlk/AHbOZcoL2C5Bd6ks4U=">
 <link rel="stylesheet" href="pulse-login.css?v=504e55674ecb4620" integrity="sha256-UE5VZ07LRiDMA7/4Q5QwyCrq52LzJTmauwBKvo0UI3I=">
@@ -1222,12 +1219,19 @@ function sourceSignature(meta){return JSON.stringify([meta[16],meta[17],String(m
     </div>
     <div id="heartbeat-calendar">
       <div class="heartbeat-column">
+        <div class="pulse-plan-caption" id="heartbeat-plan"><span class="pulse-plan-primary" id="heartbeat-plan-primary"></span><span class="pulse-plan-detail" id="heartbeat-plan-detail"></span></div>
         <div id="heartbeat-area"></div>
         <div id="heartbeat-months"></div>
         <div class="days-row"><div id="day-btns"></div></div>
       </div>
       <div id="heartbeat-tip" class="no-print" role="tooltip" hidden></div>
-      <button type="button" id="whole-month" onclick="selectWholeMonth()" title="С начала месяца по доступную дату">Весь месяц</button>
+      <nav class="month-nav no-print" id="month-nav" aria-label="Навигация по месяцам">
+        <button type="button" class="month-nav-arrow" id="month-nav-prev" aria-label="Предыдущий месяц" onclick="shiftReportMonth(-1)" disabled>‹</button>
+        <button type="button" class="month-nav-current" id="whole-month" onclick="selectWholeMonth()" disabled>
+          <span class="month-nav-title" id="month-nav-title"></span><span class="month-nav-detail" id="month-nav-detail"></span>
+        </button>
+        <button type="button" class="month-nav-arrow" id="month-nav-next" aria-label="Следующий месяц" onclick="shiftReportMonth(1)" disabled>›</button>
+      </nav>
     </div>
   </div>
   <div class="header-selection no-print" id="header-selection"><div id="selected-filter-chips" class="selected-filter-chips no-print"></div><div class="segment-note" id="segment-note"></div></div>
@@ -1999,6 +2003,41 @@ function updatePeriodDesc(){
 
 function selectWholeYear(){activeMonths=new Set();activeDay=null;buildMonthBtns();buildDayBtns();render();document.getElementById('month-picker').open=false;}
 function selectWholeMonth(){activeDay=null;buildDayBtns();render();}
+function selectReportMonth(y,m){
+  activeYears.clear();activeYear=y;activeMonths=new Set([m]);activeDay=null;
+  buildYearBtns();buildMonthBtns();render();
+}
+function monthNavigation(){
+  const months=periodMonths(),first=months[0],last=months.at(-1),now=new Date();
+  const previous=relativeMonth(monthKey(first.y,first.m),-1);
+  const next=relativeMonth(monthKey(last.y,last.m),1);
+  const years=first.y===last.y?String(first.y):first.y+'-'+last.y;
+  const daySelected=singlePeriodMonth()&&activeDay!==null;
+  let title=first.m===last.m?MONTHS_RU[first.m-1]:MONTHS_RU[first.m-1].slice(0,3)+'-'+MONTHS_RU[last.m-1].slice(0,3);
+  let detail=years;
+  if(daySelected){
+    title=activeDay+' '+MONTHS_RU_GEN[first.m-1];detail='весь месяц ×';
+  }else if(!activeMonths.size||activeMonths.size===12){
+    title=first.y===last.y?years+' год':years;detail='';
+  }
+  return {title,detail,daySelected,previous:previous>=monthKey(getAvailableYears()[0],1)?previous:null,
+    next:next<=monthKey(now.getFullYear(),now.getMonth()+1)?next:null};
+}
+function shiftReportMonth(step){
+  const key=monthNavigation()[step<0?'previous':'next'];
+  if(!key)return;
+  selectReportMonth(...key.split('-').map(Number));
+}
+function renderMonthNavigation(){
+  const {title,detail,daySelected,previous,next}=monthNavigation();
+  document.getElementById('month-nav-title').textContent=title;
+  document.getElementById('month-nav-detail').textContent=detail;
+  document.getElementById('month-nav-prev').disabled=!previous;
+  document.getElementById('month-nav-next').disabled=!next;
+  const center=document.getElementById('whole-month');
+  center.disabled=!daySelected;
+  center.title=daySelected?'С начала месяца по доступную дату':document.getElementById('period-desc').textContent;
+}
 function buildMonthBtns(){
   const wrap=document.getElementById('month-btns');
   wrap.innerHTML='';
@@ -2044,9 +2083,28 @@ function dayColor(count,isPast){
   if(!isPast)return 'transparent';
   return count>=6?'#4FE0B0':count>=4?'#A8E07A':count>=2?'#FFB547':'#FF5A5A';
 }
+function heartbeatPlanCaption(target,plan,items,key,todayKey,today){
+  if(target===null)return {primary:'план не задан',detail:'',tip:'Для выбранного месяца и отбора план сделок не задан.'};
+  const days=items.length,actual=items.reduce((total,item)=>total+(item.future?0:item.value),0);
+  const primary='план '+boardNumber(plan,1)+' в день';
+  let detail='',tip='План '+target+' ÷ '+days+' календарных дней.';
+  if(key===todayKey){
+    const remaining=days-today+1;
+    if(actual>=target){
+      detail='· план выполнен';tip+=' Факт месяца на сегодня '+actual+' при плане '+target+'.';
+    }else{
+      detail='· нужно '+boardNumber((target-actual)/remaining,1)+' в день';
+      tip+=' (План '+target+' − факт месяца на сегодня '+actual+') ÷ '+remaining+' календ. дн., включая сегодня.';
+    }
+  }else if(key<todayKey){
+    detail='· факт '+boardNumber(actual/days,1)+' в день';
+    tip+=' Факт за месяц '+actual+' ÷ '+days+' календарных дней.';
+  }
+  return {primary,detail,tip};
+}
 function heartbeatModel(){
   const now=new Date(),single=singlePeriodMonth(),months=periodMonths(),todayKey=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
-  let plan=null,strongThreshold=null,items,waiting=false;
+  let plan=null,strongThreshold=null,items,waiting=false,caption=null;
   if(single){
     const {y,m}=months[0],count=daysInMonth(y,m),series=monthSalesSeries(y,m),key=y+'-'+String(m).padStart(2,'0');
     const target=displayTotalPlan();plan=target===null?null:target/count;
@@ -2057,6 +2115,7 @@ function heartbeatModel(){
       return {key:key+'-'+String(d).padStart(2,'0'),label:String(d),tip:daySalesTip(d,m,value,terminated),
         value,terminated,future:date>now,today:key===todayKey&&d===now.getDate(),excluded:activeDay!==null&&d>activeDay};
     });
+    caption=heartbeatPlanCaption(target,plan,items,key,todayKey,now.getDate());
     if(key===todayKey&&!items.some(item=>!item.future&&item.value)){
       const start=new Date(y,m-1,1);
       waiting=!allRows.some(row=>{
@@ -2073,7 +2132,7 @@ function heartbeatModel(){
         terminated:Object.values(series.dailyTerminations).reduce((a,b)=>a+b,0),future:new Date(y,m-1,1)>now,today:key===todayKey};
     });
   }
-  return {single,items,plan,strongThreshold,waiting};
+  return {single,items,plan,strongThreshold,waiting,caption};
 }
 const PULSE_BASE=40,PULSE_PEAK=26,PULSE_HEIGHT=50;
 function daySalesTip(day,month,count,terminated=0){
@@ -2139,6 +2198,10 @@ function heartbeatGeometry(model,cells){
 }
 function renderHeartbeat(){
   const host=document.getElementById('heartbeat-area'),model=heartbeatModel();
+  renderMonthNavigation();
+  document.getElementById('heartbeat-plan-primary').textContent=model.caption?.primary??'';
+  document.getElementById('heartbeat-plan-detail').textContent=model.caption?.detail??'';
+  document.getElementById('heartbeat-plan').title=model.caption?.tip??'';
   const calendar=document.getElementById('heartbeat-calendar');calendar.classList.toggle('month-mode',!model.single);
   document.getElementById('heartbeat-tip').hidden=true;
   const months=document.getElementById('heartbeat-months');months.innerHTML='';
@@ -2148,7 +2211,7 @@ function renderHeartbeat(){
       const cell=document.createElement('button');cell.type='button';cell.className='dbtn'+(item.today?' today':'')+(item.future?' future':'');cell.disabled=item.future;
       cell.innerHTML='<span class="dbtn-num">'+htmlText(item.label)+'</span>';
       cell.title=item.key+': '+(item.terminated?'продано '+item.value+', расторгнуто '+item.terminated:item.value+' сделок');
-      cell.onclick=()=>{const [y,m]=item.key.split('-').map(Number);activeYears.clear();activeYear=y;activeMonths=new Set([m]);activeDay=null;buildYearBtns();buildMonthBtns();render();};months.appendChild(cell);
+      cell.onclick=()=>selectReportMonth(...item.key.split('-').map(Number));months.appendChild(cell);
     });
   }
   host.innerHTML='';
@@ -2166,7 +2229,6 @@ function renderHeartbeat(){
   }
   if(g.planY!==null){
     add('line',{class:'pulse-plan',x1:g.startX,x2:g.endX,y1:g.planY,y2:g.planY,stroke:'rgba(255,255,255,.18)','stroke-dasharray':'2 4'});
-    add('text',{class:'pulse-plan-label',x:g.endX-4,y:g.planY-4,'text-anchor':'end','font-size':10,fill:'#C9D6EA'}).textContent='план в день';
   }
   if(g.lastX<g.endX){
     const style=g.currentMonth?{stroke:'#FF8A8A',opacity:.28,'stroke-width':1.4}:{stroke:'rgba(255,255,255,.25)','stroke-dasharray':'3 3'};
@@ -2225,7 +2287,6 @@ function selectReportDay(day){activeDay=activeDay===day?null:day;buildDayBtns();
 function buildDayBtns(){
   const wrap=document.getElementById('day-btns');
   wrap.innerHTML='';
-  document.getElementById('whole-month').disabled=!singlePeriodMonth();
   if(!singlePeriodMonth())return;
   const today=new Date();
   const y=activeYear,m=[...activeMonths][0];
@@ -3728,7 +3789,7 @@ async function init(preserveSelection=false){
 const protectedMarkup=new Map();
 function rememberProtectedMarkup(){
   if(protectedMarkup.size)return;
-  for(const selector of ['#page-grid','.scoreboard-grid','#heartbeat-area','#heartbeat-months','#day-btns','#segment-filters','#selected-filter-chips','#segment-note','#board-stamp','#unit-cost-method','#dyn-legend','#dyn-year-btns','#day-modal-title','#day-modal-sub','#day-payment-note','#zp-period','#zp-av','#zp-payment-note','#id-result-sub']){
+  for(const selector of ['#page-grid','.scoreboard-grid','#heartbeat-plan','#heartbeat-area','#heartbeat-months','#day-btns','#segment-filters','#selected-filter-chips','#segment-note','#board-stamp','#unit-cost-method','#dyn-legend','#dyn-year-btns','#day-modal-title','#day-modal-sub','#day-payment-note','#zp-period','#zp-av','#zp-payment-note','#id-result-sub']){
     const node=document.querySelector(selector);if(node)protectedMarkup.set(selector,node.innerHTML);
   }
 }
