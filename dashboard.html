@@ -2,14 +2,14 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="pulse-build" content="32e95cd26d894d37">
+<meta name="pulse-build" content="e537608ad3652954">
 <meta name="pulse-writer" content="b564ef95c3a53e58">
 <script src="pulse-release.js?v=1e7c0e32c7402031" integrity="sha256-HnwOMsdAIDGRZTLZq421zv2Lcgj92TDv9Cc1ripDy4M="></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Пульс отдела продаж - ГК ОПОРА</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23fff'/%3E%3Cpolyline points='0,32 10,32 18,10 26,54 34,18 40,42 48,32 64,32' stroke='%23A32D2D' stroke-width='5' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap&v=32e95cd26d894d37" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap&v=e537608ad3652954" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js?v=4.4.1"></script>
 <style>
 :root{--bg:#f5f4f0;--surface:#fff;--s2:#f0ede8;--border:rgba(0,0,0,0.08);--border2:rgba(0,0,0,0.15);--text:#1a1a18;--t2:#6b6a65;--t3:#9b9a95;--green:#3B6D11;--gbg:#EAF3DE;--amber:#854F0B;--abg:#FAEEDA;--aborder:#FAC775;--red:#A32D2D;--rbg:#FCEBEB;--blue:#185FA5;--bbg:#E6F1FB;--r:12px;--rs:8px;}
@@ -700,11 +700,12 @@ header.cockpit-header{
 /* 5. Дни - заметные */
 .days-row{display:flex;align-items:center;gap:8px;margin-top:2px}
 #day-btns{flex:1;display:grid;grid-template-columns:repeat(30,minmax(0,1fr));gap:3px}
-.dbtn{height:34px;border-radius:7px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;
+.dbtn,.month-nav{height:34px;border-radius:7px;box-sizing:border-box}
+.dbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;
   background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);border-top:3px solid var(--lvl,transparent)}
 .dbtn:hover{background:rgba(255,255,255,.22)}
-.dbtn-num{font-size:13px;font-weight:700;line-height:1;color:#fff}
-.dbtn-dow{font-size:10px;line-height:1;color:#C9D6EA}
+.dbtn-num,.month-nav-title,.month-nav-arrow{font-size:13px;font-weight:700;line-height:1;color:#fff}
+.dbtn-dow,.month-nav-detail{font-size:10px;font-weight:400;line-height:1;color:#C9D6EA}
 .dbtn-dow.weekend{color:#FF9C9C}
 .dbtn.today{background:#fff;border-color:#fff;border-top-color:var(--lvl)}
 .dbtn.today .dbtn-num{color:#0d1828}.dbtn.today .dbtn-dow{color:#4a5d78}
@@ -732,14 +733,14 @@ header.cockpit-header:has(.cockpit-menu[open]){overflow:visible}
   .sb-row1,.sb-title-wrap{gap:5px}.cockpit-header .scoreboard-title{font-size:13px;letter-spacing:.065em}.sb-live{padding:1px 4px}.cockpit-header .cockpit-controls{gap:4px}
   .cockpit-header .sb-btn{padding:0 7px;gap:5px}.cockpit-header .sb-sep{margin:0 1px}
   #period-desc{max-width:130px}.sb-row2{column-gap:12px}.scoreboard-grid{column-gap:12px;padding-right:12px}
-  #day-btns{gap:1.5px}.dbtn-num{font-size:10px}.dbtn-dow{font-size:9px}
+  #day-btns{gap:1.5px}.dbtn-num,.month-nav-title,.month-nav-arrow{font-size:10px}.dbtn-dow,.month-nav-detail{font-size:9px}
   .scoreboard-grid{column-gap:8px}.sb-sub{font-size:10px}
 }
 .sb-k:is(button){display:block;background:none;border:0;padding:0;cursor:pointer;font-family:inherit;text-align:left}
 .sb-v strong{font:inherit}.sb-v>span::before{content:' ';white-space:pre}.sb-sub{line-height:normal}
 #heartbeat-calendar{min-width:0}.days-row{padding:0;border:0;margin-bottom:0}
 #day-btns{min-width:0}#day-btns .dbtn,#heartbeat-months .dbtn{padding:0;min-width:0;width:100%;font:inherit;color:inherit;text-align:center}
-.dbtn-dow{font-weight:400}.dbtn.future:disabled{opacity:.4;cursor:default}
+.dbtn.future:disabled{opacity:.4;cursor:default}
 #heartbeat-months{display:grid;gap:3px;margin-top:2px}#heartbeat-months:empty{display:none}
 .month-mode .days-row{display:none}
 .cockpit-header .cockpit-source{display:none}.cockpit-header .cockpit-source:has(.error){display:flex;color:#FFC2C2;font-size:11px}.cockpit-header .cockpit-source:has(.error) #stxt{color:inherit}
@@ -795,7 +796,7 @@ body.auth-locked{overflow:hidden}
 </style>
 <link rel="stylesheet" href="pulse-indicators.css?v=029237d1be8392a9" integrity="sha256-ApI30b6DkqkpkX8wM/MFmKz8Xqi6qpjlon45CZiLk9w=">
 <link rel="stylesheet" href="pulse-terminations.css?v=827bcfc357c20f36" integrity="sha256-gnvPw1fCDza8xr7nBvvlY+xDcqJ1SN2ASSpbe0j7Cws=">
-<link rel="stylesheet" href="pulse-month-navigation.css?v=8e0e7e4fa2586f07" integrity="sha256-jg5+T6JYbwetJR9A1p8AT9Wl/9lh5jhlf2U372cKmGU=">
+<link rel="stylesheet" href="pulse-month-navigation.css?v=344f343dd1ad65d5" integrity="sha256-NE80PdGtZdXu09Yc9TfPOCG5f9M1CSjcYYSFdOIOzK4=">
 <link rel="stylesheet" href="pulse-acquisition.css?v=3728a4c70a4f63cd" integrity="sha256-NyikxwpPY81M/J4V8DlK8+debxwUQmSzP48SE4m1i1Y=">
 <link rel="stylesheet" href="modal-frame.css?v=6e2767f1391c0888" integrity="sha256-bidn8TkcCIiU+K1uz6C4bUlk/AHbOZcoL2C5Bd6ks4U=">
 <link rel="stylesheet" href="pulse-login.css?v=504e55674ecb4620" integrity="sha256-UE5VZ07LRiDMA7/4Q5QwyCrq52LzJTmauwBKvo0UI3I=">

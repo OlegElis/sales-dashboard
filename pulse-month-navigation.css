@@ -1,27 +1,21 @@
 .month-nav {
   display: grid;
-  grid-template-columns: 24px minmax(0, 1fr) 24px;
-  flex: 0 0 160px;
-  height: 34px;
+  grid-template-columns: repeat(3, max-content);
+  flex: none;
   border: 1px solid #4a6390;
-  border-radius: 8px;
   background: #24354f;
-  color: #fff;
 }
 
 .month-nav button {
-  min-width: 0;
-  padding: 0;
+  padding: 0 6px;
   border: 0;
   background: transparent;
-  color: #fff;
-  font: inherit;
+  font-family: inherit;
 }
 
 .month-nav .month-nav-arrow {
+  padding-inline: 8px;
   border-radius: 6px;
-  font-size: 22px;
-  line-height: 1;
 }
 
 .month-nav button:not(:disabled) { cursor: pointer; }
@@ -33,14 +27,12 @@
   display: grid;
   align-content: center;
   justify-items: center;
+  gap: 1px;
   border-inline: 1px solid #4a6390;
-  line-height: 1.05;
   white-space: nowrap;
 }
 .month-nav .month-nav-current:disabled { opacity: 1; }
 
-.month-nav-title { max-width: 100%; color: #fff; font-size: 16px; }
-.month-nav-detail { color: #c5d0df; font-size: 12px; }
 .month-nav-detail:empty { display: none; }
 
 .pulse-plan-caption {
