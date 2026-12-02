@@ -54,7 +54,7 @@ async function inspect(browser, width, revision) {
         const values = [], header = [];
         while (walk.nextNode()) {
           const el = walk.currentNode.parentElement, value = walk.currentNode.textContent.trim();
-          if (!/\d/.test(value) || !el || !el.checkVisibility() || el.closest('.acquisition-panel,script,style,dialog,#daily-title,#daily-summary,.stats-strip .stat-cell:first-child,.stats-strip .stat-cell:nth-child(4),.stats-strip .stat-cell:nth-child(5),#tile-check-delta')) continue;
+          if (!/\d/.test(value) || !el || !el.checkVisibility() || el.closest('.acquisition-panel,script,style,dialog,#daily-title,#daily-summary,.stats-strip .stat-cell:first-child,.stats-strip .stat-cell:nth-child(4),.stats-strip .stat-cell:nth-child(5),#tile-check-delta,.termination-count,.termination-link,.pulse-termination-label,#mini-month-chart .mini-count,#mini-month-chart .mini-bar-labels')) continue;
           (el.closest('header.cockpit-header') ? header : values).push(value);
         }
         const tiles=document.querySelector('.stats-strip').innerText;
@@ -64,7 +64,8 @@ async function inspect(browser, width, revision) {
         daily[1].sort(([a],[b]) => a.localeCompare(b,'ru'));
         const title = document.getElementById('daily-title').textContent;
         const summary = Array.from(document.querySelectorAll('#daily-summary > span'), span => span.textContent);
-        return { values, tiles, header, title, summary, monthly: chart(myChart), daily };
+        const miniSales = Array.from(document.querySelectorAll('#mini-month-chart .mini-count, #mini-month-chart .mini-bar-labels > span:first-child'), n=>n.textContent);
+        return { values, tiles, header, title, summary, monthly: chart(myChart), daily, miniSales };
       });
       if (!revision) {
         assert.equal(geometry.length, 3);
@@ -112,6 +113,7 @@ async function inspect(browser, width, revision) {
         assert.equal(actual.title, 'Ноябрь 2026');
         assert.deepEqual(actual.summary, ['Сделки 108 / 110','Выполнение 98,2%','Лучший день 25.11 (10)','Дней без сделок 2','Темп 3,6 / день','Прогноз на конец 108']);
         assert.deepEqual(actual.monthly, old.monthly, 'All monthly series and dates');
+        assert.deepEqual(actual.miniSales, old.miniSales, 'All 14 monthly sales labels');
         assert.deepEqual(actual.daily, old.daily, 'All daily series and dates, including the full plan');
         console.log(width, period, 'verified numeric text nodes:', after[period].other.values.length, 'graph:', after[period].geometry[0]);
       }

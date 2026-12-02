@@ -2,14 +2,14 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="pulse-build" content="0439dec9b00af34f">
+<meta name="pulse-build" content="2ae54bf4b3cc5109">
 <meta name="pulse-writer" content="b564ef95c3a53e58">
 <script src="pulse-release.js?v=1e7c0e32c7402031" integrity="sha256-HnwOMsdAIDGRZTLZq421zv2Lcgj92TDv9Cc1ripDy4M="></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Пульс отдела продаж - ГК ОПОРА</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23fff'/%3E%3Cpolyline points='0,32 10,32 18,10 26,54 34,18 40,42 48,32 64,32' stroke='%23A32D2D' stroke-width='5' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap&v=0439dec9b00af34f" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap&v=2ae54bf4b3cc5109" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js?v=4.4.1"></script>
 <style>
 :root{--bg:#f5f4f0;--surface:#fff;--s2:#f0ede8;--border:rgba(0,0,0,0.08);--border2:rgba(0,0,0,0.15);--text:#1a1a18;--t2:#6b6a65;--t3:#9b9a95;--green:#3B6D11;--gbg:#EAF3DE;--amber:#854F0B;--abg:#FAEEDA;--aborder:#FAC775;--red:#A32D2D;--rbg:#FCEBEB;--blue:#185FA5;--bbg:#E6F1FB;--r:12px;--rs:8px;}
@@ -696,7 +696,7 @@ header.cockpit-header{
 
 /* 4. Пульс */
 #heartbeat-area{position:relative;height:50px;contain:paint}
-#heartbeat-area>svg{position:absolute;inset:0;width:100%;height:50px;overflow:hidden}
+#heartbeat-area>svg{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
 
 /* 5. Дни - заметные */
 .days-row{display:flex;align-items:center;gap:8px;margin-top:2px}
@@ -798,6 +798,7 @@ body.auth-locked{overflow:hidden}
 .google-session-banner button:focus-visible{outline:2px solid #285c93;outline-offset:2px}
 </style>
 <link rel="stylesheet" href="pulse-indicators.css?v=029237d1be8392a9" integrity="sha256-ApI30b6DkqkpkX8wM/MFmKz8Xqi6qpjlon45CZiLk9w=">
+<link rel="stylesheet" href="pulse-terminations.css?v=827bcfc357c20f36" integrity="sha256-gnvPw1fCDza8xr7nBvvlY+xDcqJ1SN2ASSpbe0j7Cws=">
 <link rel="stylesheet" href="pulse-acquisition.css?v=3728a4c70a4f63cd" integrity="sha256-NyikxwpPY81M/J4V8DlK8+debxwUQmSzP48SE4m1i1Y=">
 <link rel="stylesheet" href="modal-frame.css?v=6e2767f1391c0888" integrity="sha256-bidn8TkcCIiU+K1uz6C4bUlk/AHbOZcoL2C5Bd6ks4U=">
 <link rel="stylesheet" href="pulse-login.css?v=504e55674ecb4620" integrity="sha256-UE5VZ07LRiDMA7/4Q5QwyCrq52LzJTmauwBKvo0UI3I=">
@@ -1054,6 +1055,23 @@ function namedDirections(text){return text.replace(/#(?:2-4|[1-4])\b/g,direction
 function renderDirectionLabels(){document.querySelectorAll('[data-direction-label]').forEach(el=>{el.textContent=directionLabel(el.dataset.directionLabel);});}
 function isPaidRow(r){ return r._kind==='deal'&&!!(r[COL.datePaid]&&r[COL.datePaid].trim()); }
 function isStatRow(r){return r._kind==='deal'||r._kind==='meeting';}
+function isTerminatedSale(row){return isPaidRow(row)&&row._state==='terminated';}
+const TERMINATION_BASIS_LINES=['По месяцу продажи, свежие месяцы','ещё накапливают расторжения'];
+const TERMINATION_BASIS=TERMINATION_BASIS_LINES.join(' ');
+function terminationShare(count,sold){return boardNumber(sold?count/sold*100:0,1).replace(/,0$/,'')+'%';}
+function terminationTooltip(sold,count,bfl){
+  return ['продано '+sold+', из них расторгнуто '+count+' ('+terminationShare(count,sold)+')',
+    'БФЛ '+bfl+', прочие '+(count-bfl), ...TERMINATION_BASIS_LINES];
+}
+function terminationHatch(count,sold){
+  return count>0&&sold>0?'<span class="termination-hatch" aria-hidden="true" style="--termination-share:'+count/sold*100+'%"></span>':'';
+}
+function terminationDelta(count){return count?'<span class="termination-count">−'+count+'</span>':'';}
+function terminationRateLink(count,sold){
+  return count?`<button type="button" class="termination-link" data-termination-list title="Расторгнуто ${count} из ${sold}. ${TERMINATION_BASIS}. Открыть список">${count} · ${terminationShare(count,sold)}</button>`:'';
+}
+const TERMINATION_SWATCH='<i class="termination-hatch termination-swatch" aria-hidden="true"></i>';
+function terminationLegend(){return '<span class="termination-legend" title="'+TERMINATION_BASIS+'">'+TERMINATION_SWATCH+'расторгнуто</span>';}
 function sameDaySale(r){return isPaidRow(r)&&!!r._meetingDate&&r._meetingDate===r[COL.datePaid];}
 function convText(value){return value==null?'-':value+'%';}
 function conversionValue(p,c,available=true){return available&&c>0?Math.round(p/c*100):null;}
@@ -1197,7 +1215,7 @@ function sourceSignature(meta){return JSON.stringify([meta[16],meta[17],String(m
   </div>
   <div class="sb-row2">
     <div class="scoreboard-grid">
-      <div><button class="sb-k" onclick="openGoods()" title="Товары отдела и менеджеров">СДЕЛКИ</button><div class="sb-v"><strong id="board-deals">-</strong><span id="board-deals-plan"></span></div></div>
+      <div><button class="sb-k" onclick="openGoods()" title="Товары отдела и менеджеров">СДЕЛКИ</button><div class="sb-v"><strong id="board-deals">-</strong><span id="board-deals-plan"></span></div><div id="department-deal-meter"></div></div>
       <div><div class="sb-k">СУММА, МЛН</div><div class="sb-v"><strong id="board-sum">-</strong><span id="board-sum-plan"></span></div></div>
       <div><div class="sb-k" id="board-time-label">ДО ФИНИША</div><div class="sb-v"><strong id="board-time">-</strong><span id="board-time-unit"></span></div></div>
       <div><div class="sb-k" id="board-result-label">ПРОГНОЗ</div><div class="sb-v" id="board-result-value"><strong id="board-result">-</strong><span id="board-delta"></span></div><div class="sb-sub" id="board-pace"></div></div>
@@ -1222,7 +1240,7 @@ function sourceSignature(meta){return JSON.stringify([meta[16],meta[17],String(m
 <div class="page-grid" id="page-grid">
 
   <section class="stats-strip cockpit-stats" aria-label="Итоги периода">
-    <div class="stat-cell"><div class="stat-lbl">Встречи → сделки</div><div class="tile-funnel"><span>Встречи</span><i><b id="tile-meeting-bar"></b></i><strong id="tile-meetings">-</strong><span>Сделки</span><i><b id="tile-deal-bar"></b></i><strong id="tile-deal-count">-</strong></div><div class="tile-foot" id="tile-conversion-total"></div><div class="tile-conversions" id="tile-conversions"></div><div class="tile-foot" id="tile-sameday"></div></div>
+    <div class="stat-cell"><div class="stat-lbl">Встречи → сделки</div><div class="tile-funnel"><span>Встречи</span><i><b id="tile-meeting-bar"></b></i><strong id="tile-meetings">-</strong><span>Сделки</span><i><b id="tile-deal-bar"></b></i><strong id="tile-deal-count">-</strong></div><div class="tile-foot" id="tile-conversion-total"></div><div class="tile-conversions" id="tile-conversions"></div><div class="tile-foot" id="tile-sameday"></div><button type="button" class="tile-foot termination-link" id="terminated-sales" title="По месяцу продажи, свежие месяцы ещё накапливают расторжения. Открыть список" hidden></button></div>
     <div class="stat-cell"><div class="stat-lbl">Средний чек</div><div class="tile-value"><strong class="stat-val" id="m-avg">-</strong><span class="tile-unit" id="tile-check-plan"></span></div><div class="tile-progress" id="tile-check-bar"></div><div class="tile-foot" id="tile-check-delta"></div><div class="tile-foot" id="tile-check-groups"></div></div>
     <div class="stat-cell"><button type="button" class="stat-lbl goods-link" onclick="openGoods()" title="Товары отдела и менеджеров">Из чего продажи ↗</button><div class="tile-mix" id="tile-mix-bar"></div><div class="tile-mix-counts" id="tile-mix-counts"></div><div id="tile-goods" class="tile-goods" title="Всего / план. В скобках отдельно / в составе"></div><div class="tile-foot" id="tile-agents"></div><div class="product-composition" id="product-composition"></div></div>
     <div class="stat-cell" id="tile-collections"><div class="stat-lbl">Собрано денег</div><div class="tile-value"><strong class="stat-val" id="tile-collected">-</strong></div><div class="tile-foot" id="tile-collected-sub"></div><div class="tile-progress" id="tile-collected-bar"></div><div class="tile-foot" id="tile-full-payments"></div></div>
@@ -1235,9 +1253,9 @@ function sourceSignature(meta){return JSON.stringify([meta[16],meta[17],String(m
   <div class="col-table">
     <div class="rtable-wrap"><div class="ranking-heading"><span class="block-title">Рейтинг менеджеров</span><span id="ranking-isolation"></span></div><div class="ranking-scroll">
       <table class="rtable" id="rtable">
-        <colgroup><col style="width:16%"><col style="width:12%"><col style="width:16%"><col style="width:16%"><col style="width:6%"><col style="width:10%"><col style="width:11%"><col style="width:13%"></colgroup>
+        <colgroup><col style="width:14.5%"><col style="width:11.5%"><col style="width:8%"><col style="width:14%"><col style="width:15%"><col style="width:5%"><col style="width:9%"><col style="width:10%"><col style="width:13%"></colgroup>
         <thead id="ranking-head"></thead>
-        <tbody id="rtbody"><tr><td colspan="7" style="text-align:center;padding:20px;color:var(--t3);">Загрузка данных...</td></tr></tbody>
+        <tbody id="rtbody"><tr><td colspan="9" style="text-align:center;padding:20px;color:var(--t3);">Загрузка данных...</td></tr></tbody>
       </table>
         <div class="ranking-footer"><div class="salary-legend"><span><i class="salary-base"></i>Оклад + стаж</span><span><i class="salary-deals"></i>KPI сделки</span><span><i class="salary-conversion"></i>Конверсии</span><span><i class="salary-check"></i>Чек</span><span><i class="plan-mark"></i>черта - план</span></div><div>Клик по имени - изоляция на графиках, по строке - расчёт ЗП</div></div>
     </div>
@@ -1264,7 +1282,7 @@ function sourceSignature(meta){return JSON.stringify([meta[16],meta[17],String(m
     <section class="chart-block" id="channel-summary"><div class="block-title">Конверсия по каналам</div><div class="channel-toggle" role="group" aria-label="Агенты в конверсии"><button type="button" id="channel-mode-all" onclick="setChannelAgentMode('all')">Общая</button><button type="button" id="channel-mode-with" onclick="setChannelAgentMode('with')">С агентом</button><button type="button" id="channel-mode-without" onclick="setChannelAgentMode('without')">Без агента</button></div><div class="channel-row"><span data-direction-label="#1"></span><span><span id="m-meet1">-</span> → <span id="m-deal1">-</span></span><strong id="m-conv1"></strong><span id="m-sd1" class="channel-sameday"></span><div class="channel-track"><i id="channel-bar1"></i><b id="channel-plan1"></b></div></div><div class="channel-row"><span data-direction-label="#2"></span><span><span id="m-meet2">-</span> → <span id="m-deal2">-</span></span><strong id="m-conv2"></strong><span id="m-sd2" class="channel-sameday"></span><div class="channel-track"><i id="channel-bar2"></i><b id="channel-plan2"></b></div></div><div class="channel-row"><span data-direction-label="#3"></span><span><span id="m-meet3">-</span> → <span id="m-deal3">-</span></span><strong id="m-conv3"></strong><span id="m-sd3" class="channel-sameday"></span><div class="channel-track"><i id="channel-bar3"></i><b id="channel-plan3"></b></div></div><div class="channel-row"><span data-direction-label="#4"></span><span><span id="m-meet4">-</span> → <span id="m-deal4">-</span></span><strong id="m-conv4"></strong><span id="m-sd4" class="channel-sameday"></span><div class="channel-track"><i id="channel-bar4"></i><b id="channel-plan4"></b></div></div><div class="channel-note" id="channel-note"></div></section>
 <section class="chart-block" id="branch-summary"><div class="block-title" title="Выбранные период и менеджеры, без технических сотрудников. Филиал сделки и место встречи учитываются отдельно.">Филиалы <span class="info-mark">ⓘ</span></div><div id="branch-table"></div><div class="compact-note">Филиал сделки · место встречи</div></section>
 <section class="chart-block acquisition-panel" aria-label="Стоимость привлечения"><div id="unit-cost-summary"></div></section>
-<section class="chart-block mini-month-panel"><div class="card-heading"><span class="block-title">Сделки по месяцам</span><button type="button" class="text-button" onclick="openDynamics()">Вся динамика →</button></div><div id="mini-month-chart"></div><div class="compact-note">14 месяцев · тёмный - текущий</div></section>
+<section class="chart-block mini-month-panel"><div class="card-heading"><span class="block-title">Сделки по месяцам</span><button type="button" class="text-button" onclick="openDynamics()">Вся динамика →</button></div><div id="mini-month-chart"></div><div class="compact-note"><span>14 месяцев · тёмный - текущий</span><span id="mini-termination-legend"></span></div></section>
   </div>
 
 </div><!-- /page-grid -->
@@ -1468,9 +1486,10 @@ document.addEventListener('click',closeSegmentFiltersOutside,true);
 function applySegmentFilters(){activeMop=null;render();}
 function resetSegmentFilters(){Object.values(segmentFilters).forEach(s=>s.clear());applySegmentFilters();}
 function toggleAgentLine(){agentLine=!agentLine;renderSegmentFilters();renderChart();}
+function saleGroup(row){return Object.hasOwn(SERVICE_COLORS,row._group)?row._group:'Прочие услуги';}
 function countGroup(groups,agents,key,row){
   if(!groups[key])groups[key]=Object.fromEntries(Object.keys(SERVICE_COLORS).map(g=>[g,0]));
-  groups[key][Object.hasOwn(SERVICE_COLORS,row._group)?row._group:'Прочие услуги']++;
+  groups[key][saleGroup(row)]++;
   if(row._agentId)agents[key]=(agents[key]||0)+1;
 }
 function groupBars(groups,keys,limit=keys.length){return Object.entries(SERVICE_COLORS).map(([group,color])=>({type:'bar',label:group,data:keys.map((key,i)=>i<limit?(groups[key]?.[group]||0):null),backgroundColor:color,borderWidth:0,yAxisID:'y',stack:'sales',order:2}));}
@@ -1662,9 +1681,28 @@ function renderUnitCosts(){
 }
 function openDynamics(){openPulseModal('dyn-dialog');renderChart();requestAnimationFrame(()=>myChart?.resize());}
 function renderMiniDeals(){
-  const counts={};filteredStatRows().forEach(r=>{if(!isPaidRow(r)||isTechMop(r[COL.responsible])||(activeMop&&r[COL.responsible]!==activeMop))return;const d=parseDate(r[COL.datePaid]);if(!d)return;const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');counts[k]=(counts[k]||0)+1;});
-  const now=new Date(),months=Array.from({length:14},(_,i)=>{const d=new Date(now.getFullYear(),now.getMonth()-13+i,1);return {y:d.getFullYear(),m:d.getMonth()+1,key:d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};}),max=Math.max(1,...months.map(m=>counts[m.key]||0));
-  document.getElementById('mini-month-chart').innerHTML=months.map(({y,m,key})=>`<button type="button" class="mini-month${y===now.getFullYear()&&m===now.getMonth()+1?' current':''}" title="${MONTHS_RU[m-1]} ${y}: ${counts[key]||0} сделок" onclick="openPeriodModal('${MONTHS_RU[m-1]} ${y}',${y},${m},null)"><span class="mini-count">${counts[key]||0}</span><span class="mini-column"><i style="height:${(counts[key]||0)/max*100}%"></i></span><span class="mini-month-name">${MONTHS_RU[m-1].slice(0,1)}</span><span class="mini-year">${m===1||key===months[0].key?String(y).slice(2):''}</span></button>`).join('');
+  const counts={};
+  for(const row of filteredStatRows()){
+    const name=row[COL.responsible];
+    if(!isPaidRow(row)||isTechMop(name)||(activeMop&&name!==activeMop))continue;
+    const date=parseDate(row[COL.datePaid]);if(!date)continue;
+    const p=counts[monthKey(date.getFullYear(),date.getMonth()+1)]??={total:0,terminated:0,bflTerminated:0};
+    p.total++;
+    if(isTerminatedSale(row)){p.terminated++;if(row._group==='БФЛ')p.bflTerminated++;}
+  }
+  const now=new Date(),months=Array.from({length:14},(_,i)=>{
+    const d=new Date(now.getFullYear(),now.getMonth()-13+i,1),y=d.getFullYear(),m=d.getMonth()+1;
+    return {y,m,key:monthKey(y,m)};
+  });
+  const max=Math.max(1,...months.map(m=>counts[m.key]?.total||0));
+  document.getElementById('mini-month-chart').innerHTML=months.map(({y,m,key})=>{
+    const {total,terminated,bflTerminated}=counts[key]||{total:0,terminated:0,bflTerminated:0};
+    const title=MONTHS_RU[m-1]+' '+y,[summary,groups,...basis]=terminationTooltip(total,terminated,bflTerminated);
+    const tip=title+' · '+summary+' - '+groups+'. '+basis.join(' ')+'.';
+    const current=y===now.getFullYear()&&m===now.getMonth()+1;
+    return `<button type="button" class="mini-month${current?' current':''}" data-month="${key}" title="${htmlText(tip)}" onclick="openPeriodModal('${title}',${y},${m},null)"><span class="mini-column" style="--sale-height:${total/max*100}%"><i style="height:var(--sale-height)">${terminationHatch(terminated,total)}</i><span class="mini-bar-labels"><span>${total}</span>${terminationDelta(terminated)}</span></span><span class="mini-month-name">${MONTHS_RU[m-1].slice(0,1)}</span><span class="mini-year">${m===1||key===months[0].key?String(y).slice(2):''}</span></button>`;
+  }).join('');
+  document.getElementById('mini-termination-legend').innerHTML=terminationLegend();
 }
 
 // Product plans count contracts containing a product, including embedded add-ons.
@@ -1985,7 +2023,7 @@ function buildMonthBtns(){
 }
 
 function monthSalesSeries(y,m){
-  const dailyDeals={},dailySum={},dailyGroups={},dailyAgents={};
+  const dailyDeals={},dailySum={},dailyGroups={},dailyAgents={},dailyTerminations={};
   filteredStatRows().forEach(r=>{
     if(!isPaidRow(r))return;
     if(isTechMop(r[COL.responsible]))return;
@@ -1997,9 +2035,10 @@ function monthSalesSeries(y,m){
     dailyDeals[day]=(dailyDeals[day]||0)+1;
     dailySum[day]=(dailySum[day]||0)+parseSum(r[COL.sum]);
     countGroup(dailyGroups,dailyAgents,day,r);
+    if(isTerminatedSale(r))dailyTerminations[day]=(dailyTerminations[day]||0)+1;
   });
 
-  return {dailyDeals,dailySum,dailyGroups,dailyAgents};
+  return {dailyDeals,dailySum,dailyGroups,dailyAgents,dailyTerminations};
 }
 function dayColor(count,isPast){
   if(!isPast)return 'transparent';
@@ -2013,7 +2052,11 @@ function heartbeatModel(){
     const target=displayTotalPlan();plan=target===null?null:target/count;
     const department=getPlanForMonth(y,m).total??settings.planDefault.total??PLAN_DEFAULT.total;
     strongThreshold=2*department/count;
-    items=Array.from({length:count},(_,i)=>{const d=i+1,date=new Date(y,m-1,d);return {key:key+'-'+String(d).padStart(2,'0'),label:String(d),tip:daySalesTip(d,m,series.dailyDeals[d]||0),value:series.dailyDeals[d]||0,future:date>now,today:key===todayKey&&d===now.getDate(),excluded:activeDay!==null&&d>activeDay};});
+    items=Array.from({length:count},(_,i)=>{
+      const d=i+1,date=new Date(y,m-1,d),value=series.dailyDeals[d]||0,terminated=series.dailyTerminations[d]||0;
+      return {key:key+'-'+String(d).padStart(2,'0'),label:String(d),tip:daySalesTip(d,m,value,terminated),
+        value,terminated,future:date>now,today:key===todayKey&&d===now.getDate(),excluded:activeDay!==null&&d>activeDay};
+    });
     if(key===todayKey&&!items.some(item=>!item.future&&item.value)){
       const start=new Date(y,m-1,1);
       waiting=!allRows.some(row=>{
@@ -2023,12 +2066,18 @@ function heartbeatModel(){
       });
     }
   }else{
-    items=months.map(({y,m})=>{const key=y+'-'+String(m).padStart(2,'0'),series=monthSalesSeries(y,m);return {key,label:MONTHS_RU[m-1].slice(0,3)+(periodYears().length>1?' '+String(y).slice(2):''),value:Object.values(series.dailyDeals).reduce((a,b)=>a+b,0),future:new Date(y,m-1,1)>now,today:key===todayKey};});
+    items=months.map(({y,m})=>{
+      const key=monthKey(y,m),series=monthSalesSeries(y,m);
+      return {key,label:MONTHS_RU[m-1].slice(0,3)+(periodYears().length>1?' '+String(y).slice(2):''),
+        value:Object.values(series.dailyDeals).reduce((a,b)=>a+b,0),
+        terminated:Object.values(series.dailyTerminations).reduce((a,b)=>a+b,0),future:new Date(y,m-1,1)>now,today:key===todayKey};
+    });
   }
   return {single,items,plan,strongThreshold,waiting};
 }
 const PULSE_BASE=40,PULSE_PEAK=26,PULSE_HEIGHT=50;
-function daySalesTip(day,month,count){
+function daySalesTip(day,month,count,terminated=0){
+  if(terminated)return day+' '+MONTHS_RU_GEN[month-1]+': продано '+count+', расторгнуто '+terminated;
   const last=count%10,ends=count%100;
   const word=ends>=11&&ends<=14?'сделок':last===1?'сделка':last>=2&&last<=4?'сделки':'сделок';
   return day+' '+MONTHS_RU_GEN[month-1]+': '+count+' '+word;
@@ -2051,7 +2100,7 @@ function heartbeatGeometry(model,cells){
   const scale=PULSE_PEAK/Math.max(1,maximum);
   const today=model.items.findIndex(item=>item.today),currentMonth=model.single&&today>=0;
   const baseY=model.waiting?28:PULSE_BASE;
-  const labels=[],peaks=[],pauses=[],bounds=[];
+  const labels=[],peaks=[],pauses=[],bounds=[],dips=[];
   const startX=cells[0].l,endX=cells.at(-1).r;
   let d='M'+startX+' '+baseY,track=d,lastX=startX;
   model.items.forEach((item,i)=>{
@@ -2064,14 +2113,28 @@ function heartbeatGeometry(model,cells){
     if(model.single&&item.value===0){
       pauses.push(cell.c);d+=' M'+right+' '+baseY;track+=currentMonth?' H'+right:' M'+right+' '+baseY;return;
     }
-    const beat=' H'+(cell.c-cell.w*.22)+' L'+cell.c+' '+y+' L'+(cell.c+cell.w*.08)+' '+(baseY+h*.22)+' L'+(cell.c+cell.w*.22)+' '+baseY+' H'+right;
+    let tail=' L'+(cell.c+cell.w*.08)+' '+(baseY+h*.22)+' L'+(cell.c+cell.w*.22)+' '+baseY;
+    if(model.single&&item.terminated){
+      const start=(cell.c+cell.w*.02)+' '+baseY;
+      const returnX=cell.c+cell.w*.22;
+      // Leave four pixels for the stroke and the glow of the moving pulse.
+      const dropY=Math.min(PULSE_HEIGHT-4,baseY+2.5+2*Math.sqrt(item.terminated));
+      const drop=' L'+(cell.c+cell.w*.12)+' '+dropY+' L'+returnX+' '+baseY;
+      tail=' L'+start+drop;
+      const next=cells[i+1],labelX=returnX+1;
+      const labelLimit=next?next.c-next.w*.22:endX;
+      const label='−'+item.terminated;
+      const labelWidth=Math.max(.5,Math.min(label.length*4.6,labelLimit-labelX-1));
+      dips.push({d:'M'+start+drop,label,labelX,labelWidth});
+    }
+    const beat=' H'+(cell.c-cell.w*.22)+' L'+cell.c+' '+y+tail+' H'+right;
     d+=beat;track+=beat;
     if(item.value>0&&(!model.single||item.value>=model.strongThreshold))
       labels.push({x:cell.c,y:y-3,value:item.value,record:model.single&&item.value===maximum});
   });
   if(currentMonth&&lastX<endX)track+=' H'+endX;
   return {d,track,startX,lastX,endX,baseY,currentMonth,tx:today<0?null:cells[today].c,
-    todayY:currentMonth?baseY-model.items[today].value*scale:baseY,labels,peaks,pauses,bounds,
+    todayY:currentMonth?baseY-model.items[today].value*scale:baseY,labels,peaks,pauses,bounds,dips,
     planY:model.plan==null?null:Math.max(17,baseY-model.plan*scale)};
 }
 function renderHeartbeat(){
@@ -2083,7 +2146,8 @@ function renderHeartbeat(){
     months.style.gridTemplateColumns='repeat('+model.items.length+',minmax(0,1fr))';
     model.items.forEach(item=>{
       const cell=document.createElement('button');cell.type='button';cell.className='dbtn'+(item.today?' today':'')+(item.future?' future':'');cell.disabled=item.future;
-      cell.innerHTML='<span class="dbtn-num">'+htmlText(item.label)+'</span>';cell.title=item.key+': '+item.value+' сделок';
+      cell.innerHTML='<span class="dbtn-num">'+htmlText(item.label)+'</span>';
+      cell.title=item.key+': '+(item.terminated?'продано '+item.value+', расторгнуто '+item.terminated:item.value+' сделок');
       cell.onclick=()=>{const [y,m]=item.key.split('-').map(Number);activeYears.clear();activeYear=y;activeMonths=new Set([m]);activeDay=null;buildYearBtns();buildMonthBtns();render();};months.appendChild(cell);
     });
   }
@@ -2093,8 +2157,8 @@ function renderHeartbeat(){
   const cells=[...(model.single?document.getElementById('day-btns'):months).children].map(cell=>{const r=cell.getBoundingClientRect();return {l:r.left-ar.left,c:r.left-ar.left+r.width/2,r:r.right-ar.left,w:r.width};});
   if(cells.length!==model.items.length||!ar.width)return;
   const NS='http://www.w3.org/2000/svg',svg=document.createElementNS(NS,'svg');
-  host.appendChild(svg);svg.setAttribute('viewBox','0 0 '+ar.width+' '+PULSE_HEIGHT);svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('role','img');svg.setAttribute('aria-label','Пульс продаж: '+(model.single?'по дням':'по месяцам'));
   const g=heartbeatGeometry(model,cells);
+  host.appendChild(svg);svg.setAttribute('viewBox','0 0 '+ar.width+' '+PULSE_HEIGHT);svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('role','img');svg.setAttribute('aria-label','Пульс продаж: '+(model.single?'по дням':'по месяцам'));
   function add(tag,attrs,parent=svg){
     const node=document.createElementNS(NS,tag);
     for(const [key,value] of Object.entries(attrs))node.setAttribute(key,value);
@@ -2138,6 +2202,11 @@ function renderHeartbeat(){
   }
   for(const x of g.pauses)for(const offset of [-4,0,4])add('circle',{class:'pulse-pause',cx:x+offset,cy:g.baseY,r:1.6,fill:'#8FA3BF'});
   g.labels.forEach(label=>add('text',{class:label.record?'pulse-label pulse-record':'pulse-label',x:label.x,y:label.y,'text-anchor':'middle','font-size':10,'font-weight':label.record?600:500,fill:label.record?'#E6ECF5':'#8FA3BF'}).textContent=label.value);
+  for(const dip of g.dips){
+    add('path',{class:'pulse-termination',d:dip.d,fill:'none',stroke:'#FF5A5A','stroke-width':2.5,'stroke-linecap':'round','stroke-linejoin':'round'});
+    add('text',{class:'pulse-termination-label',x:dip.labelX,y:g.baseY,'dominant-baseline':'central',
+      textLength:dip.labelWidth,lengthAdjust:'spacingAndGlyphs','font-size':8,fill:'#FF8A8A'}).textContent=dip.label;
+  }
   if(g.currentMonth){
     const marker=document.createElement('span');marker.className='pulse-today';marker.setAttribute('aria-hidden','true');
     marker.style.left=100*g.tx/ar.width+'%';marker.style.top=g.todayY+'px';host.appendChild(marker);
@@ -2164,7 +2233,7 @@ function buildDayBtns(){
   const isCurrentMonth=y===today.getFullYear()&&m===today.getMonth()+1;
   const todayDay=isCurrentMonth?today.getDate():null;
 
-  const dailyCounts=monthSalesSeries(y,m).dailyDeals;
+  const {dailyDeals:dailyCounts,dailyTerminations}=monthSalesSeries(y,m);
   wrap.style.gridTemplateColumns='repeat('+mdays+',minmax(0,1fr))';
   for(let d=1;d<=mdays;d++){
     const isPast=new Date(y,m-1,d)<=today;
@@ -2182,7 +2251,7 @@ function buildDayBtns(){
     const isWeekend=dow===0||dow===6;
     btn.innerHTML=`<span class="dbtn-num">${d}</span><span class="dbtn-dow${isWeekend?' weekend':''}">${DOW_RU[dow]}</span>`;
     btn.style.setProperty('--lvl',col);btn.disabled=!isPast;
-    bindDayTip(btn,daySalesTip(d,m,count));
+    bindDayTip(btn,daySalesTip(d,m,count,dailyTerminations[d]));
     btn.setAttribute('aria-pressed',String(d===activeDay));
     btn.onclick=()=>selectReportDay(d);
     btn.dataset.day=d;
@@ -2288,9 +2357,13 @@ function managerCheckCell(rows,showPlan=false,target=PLAN.avgCheck,showTarget=fa
     return key==='all'?`<span class="check-overall ${cls}">${value}${showTarget&&target!=null?' / '+fmt(target/1000):''}</span>`:`<small>${key==='bfl'?'БФЛ':'· пр.'} ${value}</small>`;
   }).join('')+'</div>';
 }
-function rankingMeter(value,plan,max,cls,kind='conversion'){
+function rankingMeter(value,plan,max,cls,kind='conversion',terminated=0){
   if(value===null||!(plan>0)||!(max>0))return '';
-  return `<span class="ranking-meter ${kind}" title="${value} / план ${plan}"><i class="${cls}" style="width:${Math.max(0,Math.min(100,value/max*100))}%"></i><b style="left:${Math.min(100,plan/max*100)}%"></b></span>`;
+  return `<span class="ranking-meter ${kind}" title="${value} / план ${plan}${terminated?' · расторгнуто '+terminated:''}"><i class="${cls}" style="width:${Math.max(0,Math.min(100,value/max*100))}%">${terminationHatch(terminated,value)}</i><b style="left:${Math.min(100,plan/max*100)}%"></b></span>`;
+}
+function dealPlanProgress(value,plan,max,cls,terminated){
+  const meter=rankingMeter(value,plan,max,cls,'deals',terminated);
+  return meter&&terminated?'<span class="deal-meter-wrap">'+meter+terminationDelta(terminated)+'</span>':meter;
 }
 function rankingConversion(value,plan,threshold,max,windowMonths,showTarget=false){
   if(plan==null)return '<span class="ranking-conversion pn">'+convText(value)+'</span>';
@@ -2731,14 +2804,21 @@ function render({preserveMops=false}={}){
   document.getElementById('cd-perday').textContent=need===null?'План товара не задан':need===0?'План выполнен'+(totalDeals>visualPlan?', +'+(totalDeals-visualPlan)+' сверх':''):cdLeft>0?'Нужно '+perDay+' /д':'Период завершён';
   document.getElementById('cd-pace').textContent=pace+' /д';
 
+  const totalTerminated=filteredAll.filter(isTerminatedSale).length;
   renderScoreboard({totalDeals,totalSum,totalAvg,visualPlan,periodAmountPlan,cdElapsed,cdTotal,incompleteAnnualPlan});
+  document.getElementById('department-deal-meter').innerHTML=dealPlanProgress(totalDeals,visualPlan,Math.max(totalDeals,visualPlan,1),
+    conversionClass(totalDeals,visualPlan,visualPlan*.75),totalTerminated);
+  const terminatedSales=document.getElementById('terminated-sales');
+  terminatedSales.hidden=!totalTerminated;
+  terminatedSales.textContent=totalTerminated?'расторгнуто '+totalTerminated+' · '+terminationShare(totalTerminated,totalDeals):'';
+  terminatedSales.onclick=totalTerminated?()=>openTerminatedDeals(filteredAll):null;
   renderSummaryTiles({totalDeals,totalSum,totalAvg,totalMeetings,totalSameDayDeals,meetingCoverage,mopResults,filteredAll,
     channels:channelAgentMode==='all'?channels:channelSummary(statsRows,'all',dirInPeriod),
     agentChannels:mode=>mode===channelAgentMode?channels:channelSummary(statsRows,mode,dirInPeriod)});
 
   // Отображение рейтинга использует прежние результаты расчёта.
   document.getElementById('rtable').classList.toggle('has-sales-plans',!!periodSales);
-  document.getElementById('ranking-head').innerHTML=`<tr><th rowspan="2">Менеджер</th><th rowspan="2" class="r">Сделки${periodSales?' / план':sharedManagerPlan===null?'':' · план '+sharedManagerPlan}</th><th class="r">Деньги</th><th class="r">Ср. чек${periodSales?' / план':' · план '+fmt(PLAN.avgCheck/1000)}</th><th colspan="3" class="r">Конверсия${periodSales?' / план':' · план '+PLAN.conv1+'% / '+PLAN.conv24+'%'}</th><th class="r"><span class="salary-heading"><span>ЗП расчётная (ориентир)</span>${salaryVisibilityButton()}</span></th></tr><tr><th class="r">договоры · собрано</th><th class="r" title="Чек в тыс. ₽. Прочие включают внесудебное банкротство.">общий · БФЛ · прочие</th><th class="r">Встречи</th><th class="r">OFBFL</th><th class="r">AG/R/OP</th><th class="r">из чего</th></tr>`;
+  document.getElementById('ranking-head').innerHTML=`<tr><th rowspan="2">Менеджер</th><th rowspan="2" class="r">Сделки${periodSales?' / план':sharedManagerPlan===null?'':' · план '+sharedManagerPlan}</th><th rowspan="2" class="r termination-cell" title="${TERMINATION_BASIS}">Расторгнуто</th><th class="r">Деньги</th><th class="r">Ср. чек${periodSales?' / план':' · план '+fmt(PLAN.avgCheck/1000)}</th><th colspan="3" class="r">Конверсия${periodSales?' / план':' · план '+PLAN.conv1+'% / '+PLAN.conv24+'%'}</th><th class="r"><span class="salary-heading"><span>ЗП расчётная (ориентир)</span>${salaryVisibilityButton()}</span></th></tr><tr><th class="r">договоры · собрано</th><th class="r" title="Чек в тыс. ₽. Прочие включают внесудебное банкротство.">общий · БФЛ · прочие</th><th class="r">Встречи</th><th class="r">OFBFL</th><th class="r">AG/R/OP</th><th class="r">из чего</th></tr>`;
   const tbody=document.getElementById('rtbody');
   tbody.innerHTML='';
   const perManager=new Map(mopResults.map(r=>[r.name,managerSalesPlan(r.name)]));
@@ -2751,15 +2831,16 @@ function render({preserveMops=false}={}){
   departmentSalary=wholeDepartment&&isSingleMonth&&totalZP!==null&&mopResults.length&&mopResults.every(r=>r.conv.available)?{amount:totalZP,personal:personalTotal}:null;
   const salaryScale=Math.max(0,...mopResults.map(r=>r.zp||0));
   if(mopResults.length===0){
-    tbody.innerHTML='<tr><td colspan="8" style="text-align:center;padding:20px;color:var(--t3);">Нет данных за выбранный период</td></tr>';
+    tbody.innerHTML='<tr><td colspan="9" style="text-align:center;padding:20px;color:var(--t3);">Нет данных за выбранный период</td></tr>';
   } else {
     mopResults.forEach(({name,d,conv,zp,bd},i)=>{
-      const personal=perManager.get(name),managerPlan=personal?.deals??null;
+      const personal=perManager.get(name),managerPlan=personal?.deals??null,terminated=d.rows.filter(isTerminatedSale).length;
       const rankTarget=k=>periodSales?personal?.[k]??null:PLAN[k];
       const tr=document.createElement('tr'),cls=managerPlan===null?'pn':conversionClass(d.deals,managerPlan,managerPlan*.75);
       tr.innerHTML=`
         <td><button type="button" class="ranking-name" data-isolate="true" title="${htmlText(name)}. Нажмите для изоляции на графиках"><span class="rank">${i+1}</span><span class="ranking-avatar staff-avatar">${staffAvatarContent(name)}</span><span class="mop-name">${htmlText(shortMopName(name))}</span></button></td>
-        <td class="r deals-cell"><div class="ranking-deals ${cls}" title="${managerPlan===null?'План сотрудника для этого отбора не задан':'Факт '+d.deals+' / план '+managerPlan+(managerPlan?' ('+Math.round(d.deals/managerPlan*100)+'%)':'')+(d.deals>managerPlan?', сверх плана '+(d.deals-managerPlan):'')}"><strong>${d.deals}${periodSales&&managerPlan!==null?' / '+managerPlan:''}</strong>${rankingMeter(d.deals,managerPlan,dealScale,cls,'deals')}${d.sameDayDeals>0?`<span class="same-day" title="${d.sameDayDeals} сделок в день встречи">⚡${d.sameDayDeals}</span>`:''}</div></td>
+        <td class="r deals-cell"><div class="ranking-deals ${cls}" title="${managerPlan===null?'План сотрудника для этого отбора не задан':'Факт '+d.deals+' / план '+managerPlan+(managerPlan?' ('+Math.round(d.deals/managerPlan*100)+'%)':'')+(d.deals>managerPlan?', сверх плана '+(d.deals-managerPlan):'')}"><strong>${d.deals}${periodSales&&managerPlan!==null?' / '+managerPlan:''}</strong>${dealPlanProgress(d.deals,managerPlan,dealScale,cls,terminated)}${d.sameDayDeals>0?`<span class="same-day" title="${d.sameDayDeals} сделок в день встречи">⚡${d.sameDayDeals}</span>`:''}</div></td>
+        <td class="r termination-cell">${terminationRateLink(terminated,d.deals)}</td>
         <td class="r">${rankingMoney(d.sum,[name],personal?.collection??null)}</td>
         <td class="r">${managerCheckCell(d.rows,true,rankTarget('avgCheck'),!!periodSales)}</td>
         <td class="r">${meetingCoverage?(d.meetings||0):'-'}</td>
@@ -2773,6 +2854,7 @@ function render({preserveMops=false}={}){
       tr.className=d.deals===0?'zero-manager':'';
       tr.hidden=d.deals===0&&!showZeroManagers;
       tr.onclick=(e)=>{
+        if(e.target.closest('[data-termination-list]')){openTerminatedDeals(d.rows,name);return;}
         if(e.target.closest('[data-isolate]')){
           activeMop=(activeMop===name)?null:name;
           render();
@@ -2795,6 +2877,7 @@ function render({preserveMops=false}={}){
     trTotal.innerHTML=`
       <td>Итого</td>
       <td class="r"><b>${totalDeals}</b>${totalSameDayDeals>0?` <span class="same-day" title="Договоры, оплаченные в день встречи">⚡${totalSameDayDeals} · ${Math.round(totalSameDayDeals/totalDeals*100)}%</span>`:''}</td>
+      <td class="r termination-cell">${terminationRateLink(totalTerminated,totalDeals)}</td>
       <td class="r">${rankingMoney(totalSum,mopResults.map(r=>r.name),periodSales?.collection??null)}</td>
       <td class="r">${managerCheckCell(filteredAll)}</td>
       <td class="r">${meetingCoverage?totalMeetings:'-'}</td>
@@ -2802,21 +2885,22 @@ function render({preserveMops=false}={}){
       <td class="r">${rankingConversion(avgConv24,PLAN.conv24,45,100,rankingWindow,!!periodSales)}</td>
       <td class="r"><span class="salary-number">${totalZP===null||!isSingleMonth||payrollSegmented()||!mopResults.every(r=>r.conv.available)?'-':personalTotal?privateSalary(fmt(totalZP)+' ₽'):fmt(totalZP)+' ₽'}</span></td>
     `;
+    trTotal.onclick=e=>{if(e.target.closest('[data-termination-list]'))openTerminatedDeals(filteredAll);};
     tbody.appendChild(trTotal);
     const zeros=mopResults.filter(r=>r.d.deals===0);
     if(zeros.length){
       const tr=document.createElement('tr');tr.className='zero-toggle';
-      tr.innerHTML=`<td colspan="8"><button type="button" onclick="toggleZeroManagers()" title="${htmlText(zeros.map(r=>r.name+': '+r.d.meetings+' встреч').join('; '))}">+ ещё ${zeros.length} без сделок: ${htmlText(zeros.map(r=>shortMopName(r.name)+' ('+(r.d.meetings||0)+')').join(', '))} · ${showZeroManagers?'скрыть':'показать'}</button></td>`;
+      tr.innerHTML=`<td colspan="9"><button type="button" onclick="toggleZeroManagers()" title="${htmlText(zeros.map(r=>r.name+': '+r.d.meetings+' встреч').join('; '))}">+ ещё ${zeros.length} без сделок: ${htmlText(zeros.map(r=>shortMopName(r.name)+' ('+(r.d.meetings||0)+')').join(', '))} · ${showZeroManagers?'скрыть':'показать'}</button></td>`;
       tbody.appendChild(tr);
     }
     const techNames=Object.keys(techMopData);
     if(techNames.length>0){
       const trSep=document.createElement('tr');
-      trSep.innerHTML='<td colspan="8" class="technical-heading">Технические сотрудники (не входят в статистику)</td>';
+      trSep.innerHTML='<td colspan="9" class="technical-heading">Технические сотрудники (не входят в статистику)</td>';
       tbody.appendChild(trSep);
       techNames.sort().forEach(name=>{
         const d=techMopData[name],tr=document.createElement('tr');tr.className='technical-row';
-        tr.innerHTML=`<td class="mop-name" title="${htmlText(name)}">${htmlText(shortMopName(name))}</td><td class="r">${d.deals}</td><td class="r">${rankingMoney(d.sum,[name])}</td><td class="r">${managerCheckCell(d.rows)}</td><td class="r">${meetingCoverage?(d.meetings||0):'-'}</td><td colspan="2" class="r">технический</td><td class="r">-</td>`;
+        tr.innerHTML=`<td class="mop-name" title="${htmlText(name)}">${htmlText(shortMopName(name))}</td><td class="r">${d.deals}</td><td class="r termination-cell"></td><td class="r">${rankingMoney(d.sum,[name])}</td><td class="r">${managerCheckCell(d.rows)}</td><td class="r">${meetingCoverage?(d.meetings||0):'-'}</td><td colspan="2" class="r">технический</td><td class="r">-</td>`;
         tbody.appendChild(tr);
       });
     }
@@ -2902,6 +2986,37 @@ function renderChart(){
 // Presentation layer: units, visibility and month window; existing totals stay intact.
 const EXTRA_AVG_COLORS={'БФЛ':'#185fa5','Внесудебное банкротство':'#4e6f33','Прочие услуги':'#8a6338'};
 ['Сумма - всего','Средний чек - Внесудебное банкротство','Средний чек - Прочие услуги'].forEach(label=>hiddenChartLines.add(label));
+// Draw on the complete stack. The termination overlay never enters a dataset or a scale.
+function drawSalesBarLabels(chart,points,showTerminations){
+  const {ctx,chartArea}=chart;
+  const bars=chart.getSortedVisibleDatasetMetas().filter(m=>m.type==='bar'&&chart.data.datasets[m.index].stack==='sales');
+  if(!bars.length||!points.length)return;
+  const labelWidth=Math.max(1,chartArea.width/points.length-2);
+  ctx.save();ctx.font='600 10px Inter, sans-serif';ctx.textAlign='center';ctx.textBaseline='bottom';
+  points.forEach(({total,terminated},index)=>{
+    if(!total)return;
+    const segments=bars.map(m=>m.data[index]?.getProps(['x','y','base','width'],false))
+      .filter(b=>b&&b.width>0&&Number.isFinite(b.y)&&b.base>b.y);
+    if(!segments.length)return;
+    const {x,width}=segments[0],top=Math.min(...segments.map(b=>b.y)),base=Math.max(...segments.map(b=>b.base));
+    const marked=showTerminations&&terminated>0;
+    if(marked){
+      const height=Math.min(base-top,Math.max(3,(base-top)*terminated/total)),left=x-width/2;
+      ctx.save();
+      ctx.beginPath();ctx.rect(left,top,width,height);ctx.clip();
+      ctx.fillStyle='#F7C1C1';ctx.fillRect(left,top,width,height);
+      ctx.strokeStyle='#E24B4A';ctx.lineWidth=1;
+      ctx.beginPath();
+      for(let offset=0;offset<width+height;offset+=4){
+        ctx.moveTo(left+offset,top);ctx.lineTo(left+offset-height,top+height);
+      }
+      ctx.stroke();ctx.restore();
+      ctx.fillStyle='#a43837';ctx.fillText('−'+terminated,x,top-2,labelWidth);
+    }
+    ctx.fillStyle='#28465e';ctx.fillText(String(total),x,top-(marked?13:2),labelWidth);
+  });
+  ctx.restore();
+}
 function monthlyViewConfig(config,keys,extra={}){
   const mode=chartMode,colors=SERVICE_COLORS;
   const line=(label,data,color)=>({type:'line',label,data,borderColor:color,backgroundColor:'transparent',pointBackgroundColor:color,pointRadius:3,borderWidth:2,tension:.2,yAxisID:'y',spanGaps:false});
@@ -2927,7 +3042,14 @@ function monthlyViewConfig(config,keys,extra={}){
   const now=new Date(),start=new Date(now.getFullYear(),now.getMonth()-11,1),first=start.getFullYear()+'-'+String(start.getMonth()+1).padStart(2,'0');
   const indexes=keys.map((k,i)=>i).filter(i=>dynGrain!=='month'||historyMonthAllowed(keys[i]));
   datasets=visibleChartLines(datasets).map(d=>({...d,yAxisID:'y',data:indexes.map(i=>d.data[i])}));
-  document.getElementById('dyn-legend').innerHTML=legend.map(d=>lineLegend(d.label,d.label,d.color).replace('leg-ln',d.bar?'leg-sq':'leg-ln')).join('')+(mode==='conversion'?[['План OFBFL',PLAN.conv1,'#185FA5'],['План AG/R/OP',PLAN.conv24,'#BA7517']].filter(([,n])=>n!=null).map(([label,n,color])=>lineLegend(label,label+' '+n+'%',color,'План из настроек выбранного периода')).join(''):'');
+  const barGroups=datasets.filter(d=>d.type==='bar'&&d.stack==='sales').map(d=>d.label);
+  const barPoints=mode==='volume'?indexes.map(i=>{
+    const key=keys[i],counts=extra.groups?.[key],terms=extra.terminations?.[key];
+    return {total:barGroups.reduce((n,g)=>n+(counts?.[g]||0),0),
+      terminated:barGroups.reduce((n,g)=>n+(terms?.[g]||0),0),
+      bflTerminated:barGroups.includes('БФЛ')?(terms?.['БФЛ']||0):0};
+  }):[];
+  document.getElementById('dyn-legend').innerHTML=legend.map(d=>lineLegend(d.label,d.label,d.color).replace('leg-ln',d.bar?'leg-sq':'leg-ln')).join('')+(mode==='volume'?terminationLegend():'')+(mode==='conversion'?[['План OFBFL',PLAN.conv1,'#185FA5'],['План AG/R/OP',PLAN.conv24,'#BA7517']].filter(([,n])=>n!=null).map(([label,n,color])=>lineLegend(label,label+' '+n+'%',color,'План из настроек выбранного периода')).join(''):'');
   const units={volume:'Сделки, шт.',sum:'Сумма, млн ₽',average:'Средний чек, тыс. ₽',conversion:'Конверсия, %',cost:'Стоимость, ₽'};
   if(mode==='cost'&&dynGrain==='day')document.getElementById('dyn-legend').innerHTML='<span>Расходы заданы за месяц. Выберите «Месяцы» или «Годы».</span>';
   const click=config.options.onClick;
@@ -2942,17 +3064,22 @@ function monthlyViewConfig(config,keys,extra={}){
       if(mode==='sum')return item.dataset.label+': '+Number(item.raw).toLocaleString('ru-RU',{maximumFractionDigits:2})+' млн ₽';
       if(mode==='average')return item.dataset.label+': '+item.raw+' тыс. ₽';
       return tooltipLabel?.({...item,dataIndex:indexes[item.dataIndex]});
+    },afterBody:items=>{
+      const p=barPoints[items[0]?.dataIndex];
+      return p?.total?terminationTooltip(p.total,p.terminated,p.bflTerminated):undefined;
     }}}}};
   const plans={id:'conversionPlans',afterDraw(chart){if(mode!=='conversion'||!chart.scales.y)return;const {ctx,chartArea,scales}=chart;ctx.save();ctx.font='11px Inter, sans-serif';ctx.textAlign='right';
     [['План OFBFL',PLAN.conv1,'#185FA5'],['План AG/R/OP',PLAN.conv24,'#9a650a']].forEach(([label,value,color])=>{if(value==null||!chartLineVisible(label))return;const y=scales.y.getPixelForValue(value);if(y<chartArea.top||y>chartArea.bottom)return;ctx.strokeStyle=color;ctx.fillStyle=color;ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(chartArea.left,y);ctx.lineTo(chartArea.right,y);ctx.stroke();ctx.fillText(label+' '+value+'%',chartArea.right-4,y-4);});ctx.restore();}};
   if(mode==='conversion')options.scales.y.suggestedMax=Math.max(PLAN.conv1,PLAN.conv24);
-  return {...config,plugins:[...(config.plugins||[]),plans],data:{labels:indexes.map(i=>config.data.labels[i]),datasets},options};
+  if(mode==='volume')options.layout={padding:{top:28}};
+  const termOverlay={id:'salesTerminations',afterDatasetsDraw:chart=>drawSalesBarLabels(chart,barPoints,true)};
+  return {...config,plugins:[...(config.plugins||[]),plans,...(mode==='volume'?[termOverlay]:[])],data:{labels:indexes.map(i=>config.data.labels[i]),datasets},options};
 }
 
 function renderDynVolume(){
   // Глобальные фильтры применяются ко всей истории, а годы графика выбираются
   // отдельно от периода таблицы. Изоляция по клику на ФИО также применяется.
-  const md={},ms={},groups={},agents={},groupSums={};
+  const md={},ms={},groups={},agents={},groupSums={},terminations={};
   filteredStatRows().forEach(r=>{
     if(!isPaidRow(r))return;
     if(isTechMop(r[COL.responsible]))return;
@@ -2963,8 +3090,12 @@ function renderDynVolume(){
     md[key]=(md[key]||0)+1;
     ms[key]=(ms[key]||0)+parseSum(r[COL.sum]);
     countGroup(groups,agents,key,r);
-    const group=Object.hasOwn(SERVICE_COLORS,r._group)?r._group:'Прочие услуги';
+    const group=saleGroup(r);
     if(!groupSums[key])groupSums[key]={};groupSums[key][group]=(groupSums[key][group]||0)+parseSum(r[COL.sum]);
+    if(isTerminatedSale(r)){
+      const terms=terminations[key]??={};
+      terms[group]=(terms[group]||0)+1;
+    }
   });
   // Средняя конверсия по месяцам: сделки #1-4 (по оплате) / встречи #1-4 (по созданию)
   const cMeet={},cDeal={};
@@ -3009,7 +3140,7 @@ function renderDynVolume(){
         yCost:{display:costs.some(d=>chartLineVisible(d.label)&&d.data.some(v=>v!==null)),position:'right',beginAtZero:true,grid:{display:false},ticks:{font:{size:10},color:'#475569',callback:v=>Math.round(v/1000)+' тыс.'},title:{display:true,text:'Стоимость, ₽',font:{size:9}}},
         x:{stacked:true,ticks:{font:{size:11},color:'#62635c',autoSkip:false,maxRotation:45},grid:{display:false}}
       }}
-  },keys,{groupSums,groups,costs}));
+  },keys,{groupSums,groups,costs,terminations}));
 }
 
 function renderDynConversion(){
@@ -3218,14 +3349,19 @@ const dailyLayers=[
   {id:'forecast',label:'Прогноз',color:'#477733',style:'line dashed'},
   {id:'agent',label:'С агентом',color:AGENT_LINE_COLOR,style:'line'},
   {id:'previous',label:'Прошлый месяц',color:'#79668b',style:'line dashed'},
+  {id:'terminations',label:'Расторжения',style:'hatch'},
   {id:'events',label:'События',color:'#526775',style:'marker'},
   {id:'weekends',label:'Выходные',color:'#f3d9d9',style:'shade'}
 ];
-const dailyLayerKey='opora_daily_layers_v1';
+const dailyLayerKey='opora_daily_layers_v2';
 function readDailyLayers(){
-  const defaults=[...dailyGroups,'cum','plan','forecast','events'];
+  const defaults=[...dailyGroups,'cum','plan','forecast','events','terminations'];
   try{
-    const saved=JSON.parse(localStorage.getItem(dailyLayerKey));
+    let saved=JSON.parse(localStorage.getItem(dailyLayerKey));
+    if(saved===null){
+      const previous=JSON.parse(localStorage.getItem('opora_daily_layers_v1'));
+      if(Array.isArray(previous))saved=[...previous,'terminations'];
+    }
     if(Array.isArray(saved)&&dailyGroups.some(id=>saved.includes(id)))return new Set(saved.filter(id=>dailyLayers.some(l=>l.id===id)));
   }catch{}
   return new Set(defaults);
@@ -3275,9 +3411,10 @@ function chartSalesIndex(groups,today){
   const days=new Map(),months=new Map(),years=new Map();
   const manualMops=periodMops.some(name=>!selectedMops.has(name));
   let first='';
-  function add(map,key,group,agent){
-    if(!map.has(key))map.set(key,{byGroup:{},total:0,agents:0});
+  function add(map,key,group,agent,terminated){
+    if(!map.has(key))map.set(key,{byGroup:{},total:0,agents:0,terminated:0,bflTerminated:0});
     const p=map.get(key);p.byGroup[group]=(p.byGroup[group]||0)+1;p.total++;if(agent)p.agents++;
+    if(terminated){p.terminated++;if(group==='БФЛ')p.bflTerminated++;}
   }
   for(const row of allRows){
     const name=row[COL.responsible];
@@ -3285,9 +3422,12 @@ function chartSalesIndex(groups,today){
     const date=parseDate(row[COL.datePaid]);if(!date)continue;
     const key=dateKey(date);if(key>today)continue;
     if(!first||key<first)first=key;
-    const group=Object.hasOwn(SERVICE_COLORS,row._group)?row._group:'Прочие услуги';
+    const group=saleGroup(row);
     if(!groups.has(group)||!matchesFilters(row)||(activeMop?name!==activeMop:manualMops&&!selectedMops.has(name)))continue;
-    add(days,key,group,row._agentId);add(months,key.slice(0,7),group,row._agentId);add(years,key.slice(0,4),group,row._agentId);
+    const terminated=isTerminatedSale(row);
+    add(days,key,group,row._agentId,terminated);
+    add(months,key.slice(0,7),group,row._agentId,terminated);
+    add(years,key.slice(0,4),group,row._agentId,terminated);
   }
   return {days,months,years,first};
 }
@@ -3308,7 +3448,7 @@ function buildDailyModel(grain=dailyGrain,now=new Date()){
   const today=dateKey(now),currentKey=today.slice(0,7),focus=dailyFocus(now,grain);
   const [year,month]=focus.split('-').map(Number);
   const groups=new Set(dailyGroups.filter(g=>dailyEnabled.has(g)&&(!segmentFilters.groups.size||segmentFilters.groups.has(g))));
-  const ix=chartSalesIndex(groups,today),empty={byGroup:{},total:0,agents:0};
+  const ix=chartSalesIndex(groups,today),empty={byGroup:{},total:0,agents:0,terminated:0,bflTerminated:0};
   const points=[],current=focus===currentKey,model={grain,focus,groups,points,current,events:[],hasAgents:extendedFeed(),hasPrevious:false,target:null};
   function point(key,base,extra){points.push({...empty,...base,key,index:points.length,...extra});}
   if(grain==='day'){
@@ -3384,7 +3524,7 @@ function dailySummary(model){
 }
 function availableDailyLayers(model){
   return dailyLayers.filter(({id})=>{
-    if(dailyGroups.includes(id))return true;
+    if(dailyGroups.includes(id)||id==='terminations')return true;
     if(id==='agent')return model.hasAgents;
     if(model.grain==='year')return false;
     if(id==='cum')return true;
@@ -3403,12 +3543,14 @@ function renderDailyControls(model){
   const legend=document.getElementById('daily-legend');
   legend.innerHTML=availableDailyLayers(model).map(l=>{
     const last=dailyGroups.includes(l.id)&&dailyEnabled.has(l.id)&&dailyGroups.filter(g=>dailyEnabled.has(g)).length===1;
-    return '<button type="button" class="'+l.style+'" data-layer="'+htmlText(l.id)+'" aria-pressed="'+dailyEnabled.has(l.id)+'"'+(last?' aria-disabled="true"':'')+'><i aria-hidden="true" style="--layer-color:'+l.color+'"></i>'+l.label+'</button>';
+    const swatch=l.id==='terminations'?TERMINATION_SWATCH:'<i aria-hidden="true" style="--layer-color:'+l.color+'"></i>';
+    return '<button type="button" class="'+l.style+'" data-layer="'+htmlText(l.id)+'" aria-pressed="'+dailyEnabled.has(l.id)+'"'+(last?' aria-disabled="true"':'')+'>'+swatch+l.label+'</button>';
   }).join('');
   legend.onclick=e=>{const b=e.target.closest('button[data-layer]');if(b)toggleDailyLayer(b.dataset.layer);};
 }
 function dailyTooltip(model,p){
   const lines=['Сделок: '+(p.observed?p.total:'-')];
+  if(p.observed&&p.total&&dailyEnabled.has('terminations'))lines.push(...terminationTooltip(p.total,p.terminated,p.bflTerminated));
   for(const g of model.groups)lines.push(dailyLayers.find(l=>l.id===g).label+': '+(p.observed?(p.byGroup[g]||0):'-'));
   lines.push('С агентом: '+(p.observed&&model.hasAgents?p.agents:'-'));
   if(model.grain!=='year'){
@@ -3437,27 +3579,28 @@ function dailyChartOverlay(model){
     },
     afterDatasetsDraw(chart){
       const {ctx,chartArea:a,scales:{x,y,y2}}=chart;
-      ctx.save();ctx.font='600 10px Inter, sans-serif';ctx.textAlign='center';ctx.textBaseline='bottom';ctx.fillStyle='#28465e';
-      for(const p of model.points)if(p.observed&&p.total)ctx.fillText(String(p.total),x.getPixelForValue(p.index),y.getPixelForValue(p.total)-2);
+      const showTerminations=dailyEnabled.has('terminations');
+      drawSalesBarLabels(chart,model.points,showTerminations);
       if(model.grain==='day'&&dailyEnabled.has('events')){
         const taken=[],width=a.width/model.points.length;
         const priority={met:0,gap:1,record:2,pause:3};
-        ctx.font='600 10px Inter, sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';
+        ctx.save();ctx.font='600 10px Inter, sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';
         for(const e of [...model.events].sort((a,b)=>priority[a.kind]-priority[b.kind])){
           const p=model.points[e.index],px=x.getPixelForValue(e.index),w=ctx.measureText(e.text).width+8;
           const yFact=y.getPixelForValue(p.total),py=e.kind==='met'&&y2?.options.display?y2.getPixelForValue(p.cum):yFact;
           const left=Math.max(a.left,Math.min(a.right-w,px-w/2));
-          const anchor=Math.min(py-14,yFact-(p.total?22:14));
+          const labelClearance=showTerminations&&p.terminated?11:0;
+          const anchor=Math.min(py-14,yFact-(p.total?22:14)-labelClearance);
           const candidates=[anchor,anchor-15,anchor-30,anchor+15,a.top-12,a.top+6];
           const cy=candidates.map(v=>Math.max(7,Math.min(a.bottom-7,v))).find(v=>!taken.some(b=>left<b.right+2&&left+w>b.left-2&&Math.abs(v-b.y)<14));
           ctx.fillStyle=styles[e.kind];ctx.beginPath();ctx.arc(px,py,e.kind==='met'?3.5:2,0,Math.PI*2);ctx.fill();
           if(cy===undefined||(e.kind==='pause'&&width<w&&e.index>0&&model.points[e.index-1].total===0))continue;
           taken.push({left,right:left+w,y:cy});
-          ctx.strokeStyle=styles[e.kind];ctx.lineWidth=.65;ctx.beginPath();ctx.moveTo(px,py-(p.total?12:2));ctx.lineTo(px,cy+5);ctx.stroke();
+          ctx.strokeStyle=styles[e.kind];ctx.lineWidth=.65;ctx.beginPath();ctx.moveTo(px,py-(p.total?12:2)-labelClearance);ctx.lineTo(px,cy+5);ctx.stroke();
           ctx.fillStyle='rgba(255,255,255,.94)';ctx.fillRect(left,cy-6,w,12);ctx.fillStyle=styles[e.kind];ctx.fillText(e.text,left+4,cy);
         }
+        ctx.restore();
       }
-      ctx.restore();
     }
   };
 }
@@ -3602,6 +3745,10 @@ function clearProtectedView(){
   document.querySelectorAll('.open').forEach(node=>node.classList.remove('open'));
   for(const id of ['rtbody','day-deals-wrap','day-meetings-wrap','zp-deals-tbody','zp-conv-detail','zp-detail-rows','zp-formula-table','zp-salary-stack','zp-stack-legend','zp-deal-summary','zp-calculation-note','zp-name','zp-total','zp-gap','zp-department-total','zp-sales-plan','goods-owner','goods-period','goods-body','tile-goods','id-result-body','access-list']){const node=document.getElementById(id);if(node)node.innerHTML='';}
   for(const [selector,markup] of protectedMarkup){const node=document.querySelector(selector);if(node){node.innerHTML=markup;node.removeAttribute('title');}}
+  const terminated=document.getElementById('terminated-sales');
+  if(terminated){terminated.hidden=true;terminated.textContent='';terminated.onclick=null;}
+  const salaryTerminated=document.getElementById('zp-terminated');
+  salaryTerminated.hidden=true;salaryTerminated.textContent='';
   document.querySelectorAll('#settings-panel input').forEach(node=>{node.value='';});
   for(const id of ['zp-prev','zp-next']){const node=document.getElementById(id);if(node)node.removeAttribute('title');}
   document.getElementById('zp-tab-deals').textContent='Сделки';
@@ -3798,9 +3945,13 @@ function renderSalaryCalculation(entry){
   document.getElementById('zp-gap').textContent=detail?(detail.gap?`+${fmt(detail.gap)} до плана`:'все составляющие на плане'):'';
   const avg=entry.d.deals?Math.round(entry.d.sum/entry.d.deals):null;
   const metrics=[['Сделки',entry.d.deals,params.deals,params.deals*.75,''],['Ср. чек',avg===null?null:Math.round(avg/1000),params.avgCheck==null?null:params.avgCheck/1000,rules.checkThreshold/1000,'тыс. ₽'],['OFBFL',entry.conv.conv1,params.conv1,rules.conv1Threshold,'%'],['AG/R/OP',entry.conv.conv24,params.conv24,rules.conv24Threshold,'%']];
-  document.getElementById('zp-detail-rows').innerHTML=metrics.map(([label,value,plan,threshold,unit])=>{
+  const terminated=entry.rows.filter(isTerminatedSale).length;
+  const summary=document.getElementById('zp-terminated');
+  summary.hidden=!terminated;
+  summary.textContent=terminated?'Расторгнуто '+terminated+' · '+terminationShare(terminated,entry.d.deals):'';
+  document.getElementById('zp-detail-rows').innerHTML=metrics.map(([label,value,plan,threshold,unit],index)=>{
     const cls=plan==null?'pn':conversionClass(value,plan,threshold),max=Math.max((plan||0)*1.5,value||0,1);
-    return `<div class="zp-metric ${cls}"><span>${label}</span><strong>${value===null?'-':fmt(value)} <small>/ ${plan==null?'–':fmt(plan)} ${unit}</small></strong>${rankingMeter(value,plan,max,cls,'deals')}</div>`;
+    return `<div class="zp-metric ${cls}"><span>${label}</span><strong>${value===null?'-':fmt(value)} <small>/ ${plan==null?'–':fmt(plan)} ${unit}</small></strong>${dealPlanProgress(value,plan,max,cls,index===0?terminated:0)}</div>`;
   }).join('');
   const salesPlan=managerSalesPlan(entry.name);
   document.getElementById('zp-sales-plan').textContent='Условия · '+(c?.personal?'личные':'шаблон')+' · Цель KPI · '+(c?.params?.deals??'не задана')+' сд. · План продаж · '+(salesPlan?.deals??'не задан');
@@ -3976,21 +4127,33 @@ function openPeriodModal(dateStr,y,m,day=null,agentOnly=false,allowedDates=null)
     const dp=parseDate(r[COL.datePaid]);
     return dp&&dp.getFullYear()===y&&(m===null||dp.getMonth()+1===m)&&(day===null||dp.getDate()===day)&&(!allowedDates||allowedDates.has(dateKey(dp)));
   });
+  renderDealList(dateStr,meetings,deals);
+}
+function openTerminatedDeals(sales,name=''){
+  const rows=sales.filter(isTerminatedSale);
+  if(!rows.length)return;
+  const period=document.getElementById('period-desc').textContent;
+  const title=['Расторгнутые сделки',name,period].filter(Boolean).join(' · ');
+  const summary='Расторгнуто '+rows.length+' из '+sales.length+' · '+terminationShare(rows.length,sales.length)+'. '+TERMINATION_BASIS+'.';
+  renderDealList(title,[],rows,summary);
+}
 
+function renderDealList(title,meetings,deals,terminationSummary=''){
   // ID встреч и сделок для проверки "в один день"
   const meetingIds=new Set(meetings.map(r=>r._dealId).filter(Boolean));
   const dealIds=new Set(deals.map(r=>r._dealId));
 
-  document.getElementById('day-modal-title').textContent=dateStr;
+  document.getElementById('day-modal-title').textContent=title;
+  document.getElementById('day-meetings-section').hidden=!!terminationSummary;
   document.getElementById('day-modal-sub').textContent=
-    `Встреч: ${meetings.length} · Сделок: ${deals.length}${deals.some(r=>meetingIds.has(r._dealId))?` · ⚡ ${deals.filter(d=>meetingIds.has(d._dealId)).length} встреча=сделка в один день`:''}`;
+    terminationSummary||`Встреч: ${meetings.length} · Сделок: ${deals.length}${deals.some(r=>meetingIds.has(r._dealId))?` · ⚡ ${deals.filter(d=>meetingIds.has(d._dealId)).length} встреча=сделка в один день`:''}`;
   document.getElementById('day-payment-note').textContent=paymentSnapshotNote();
 
   function renderTable(rows, isPaid){
     if(!rows.length) return `<div class="day-empty">Нет данных</div>`;
     return`<table class="day-table">
       <thead><tr>
-        <th>#</th><th>ID</th><th>Карточка CRM</th><th class="r">${isPaid?'Договор':'Сумма'}</th>${isPaid?'<th class="r">Оплачено / остаток</th>':''}<th>Менеджер</th><th></th>
+        <th>#</th><th>ID</th>${terminationSummary?'<th>Дата продажи</th>':''}<th>Карточка CRM</th><th class="r">${isPaid?'Договор':'Сумма'}</th>${isPaid?'<th class="r">Оплачено / остаток</th>':''}<th>Менеджер</th><th></th>
       </tr></thead>
       <tbody>${rows.map((r,i)=>{
         // день в день: встреча проведена и сделка оплачена в этот же день
@@ -4003,6 +4166,7 @@ function openPeriodModal(dateStr,y,m,day=null,agentOnly=false,allowedDates=null)
         return`<tr class="${isSameDay?'same-day':''}">
           <td style="color:var(--t3)">${i+1}</td>
           <td style="font-size:10px"><a href="${r[COL.dealLink]}" target="_blank" rel="noopener">${r[COL.id]||'-'}</a></td>
+          ${terminationSummary?'<td>'+htmlText(r[COL.datePaid])+'</td>':''}
           <td><a href="${r[COL.dealLink]}" target="_blank" rel="noopener">${htmlText((r[COL.clientName]||'-').trim())}</a></td>
           <td class="r">${sum}</td>
           ${isPaid?dealPaymentCell(r):''}
@@ -4109,7 +4273,7 @@ document.addEventListener('DOMContentLoaded',renderDirectionLabels);
     <div class="modal-header"><div class="modal-header-title"><div class="day-card-title" id="day-modal-title"></div><div class="day-card-sub" id="day-modal-sub"></div></div><button type="button" class="modal-close" aria-label="Закрыть">×</button></div>
 
     <div class="modal-body">
-    <div class="day-section">
+    <div class="day-section" id="day-meetings-section">
       <div class="day-section-title">Встречи (проведено)</div>
       <div id="day-meetings-wrap"></div>
     </div>
@@ -4257,7 +4421,7 @@ document.addEventListener('DOMContentLoaded',renderDirectionLabels);
   <div class="zp-card modal-frame" id="zp-card">
     <div class="zp-head modal-header">
       <div class="zp-av staff-avatar" id="zp-av"></div>
-      <div class="zp-identity"><div class="zp-name" id="zp-name"></div><div class="zp-period" id="zp-period"></div></div>
+      <div class="zp-identity"><div class="zp-name" id="zp-name"></div><div class="zp-period" id="zp-period"></div><div class="zp-period termination-count" id="zp-terminated" hidden></div></div>
       <div class="zp-pay"><div class="zp-pay-label">ЗП расчётная (ориентир) <span data-salary-eye></span></div><div class="zp-total"><span id="zp-total"></span></div><div class="zp-gap"><span id="zp-gap"></span></div><div class="compact-note"><span id="zp-department-total"></span></div></div>
       <div class="zp-navigation"><button type="button" class="modal-nav" id="zp-prev" aria-label="Предыдущий менеджер" onclick="navigateSalary(-1)">‹</button><button type="button" class="modal-nav" id="zp-next" aria-label="Следующий менеджер" onclick="navigateSalary(1)">›</button><button type="button" class="modal-close" aria-label="Закрыть">×</button></div>
     </div>
@@ -4312,7 +4476,7 @@ document.addEventListener('DOMContentLoaded',renderDirectionLabels);
 <script src="pulse-motivation.js?v=7d524e64592a5ac1" integrity="sha256-fVJOZFkqWsH//w60U2r4YMCd2QzSwzqLc1gQgnrK5/w="></script>
 <script src="pulse-plan-store.js?v=0640c7f38fc4e9be" integrity="sha256-BkDH84/E6b598g1q1IZCDTua2lvP1LqNW78kmt20sJY="></script>
 <script src="pulse-motivation-view.js?v=e08c88cbfc99ecfb" integrity="sha256-4IyIy/yZ7PtG6r/BzNoRkFM1s9T8tLalPe4YAumRG5k="></script>
-<script src="pulse-plans-view.js?v=4481e52185c6a913" integrity="sha256-RIHlIYXGqROiTmf1fI4/qXjetVundih0UTt1WE0ykEE="></script>
+<script src="pulse-plans-view.js?v=355e5a4b7be80c41" integrity="sha256-NV5aS3voDEEVKA9tBrhnIhRVcoIJniJM0/U/OUo4r18="></script>
 <script src="pulse-sheets.js?v=f13daf9dd0fa1c5d" integrity="sha256-8T2vndD6HF2HMwBet8fu4kRd36LZMtKPddvDieBVlK8="></script>
 <script src="pulse-presence.js?v=2dcd0a594076d6e7" integrity="sha256-Lc0KWUB21ue666wV0hrWZrdanlVA110Y5snGp1OUL3M="></script>
 <script src="pulse-access.js?v=c48184bb476126f8" integrity="sha256-xIGEu0dhJvggjjOgcVWJdIThUnlMuj8jGrDkN1PAxlQ="></script>

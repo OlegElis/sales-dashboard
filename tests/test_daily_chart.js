@@ -20,9 +20,15 @@ function business(a,compareLayout=false){
   const values=Object.fromEntries([...a.nodes].filter(([k])=>/^(m-|cd-|pn-|pp-|tile-|board-|rtbody$|forecast-caption$|daily-forecast-pill$|unit-cost-summary$|branch-table$)/.test(k)).map(([k,n])=>[k,[n.textContent,n.innerHTML,n.children.map(child=>child.innerHTML)]]));
   if(compareLayout){
     for(const id of ['tile-meetings','tile-meeting-bar','tile-deal-bar','tile-deal-count','tile-conversion-total','tile-conversions','tile-check-delta','tile-collected','tile-collected-sub','tile-collected-bar','tile-full-payments','tile-payroll-sub','tile-payroll-people','tile-agent-deals','tile-agent-share','tile-agent-conversion','tile-direct-conversion'])delete values[id];
-    // Only the presentation of compensation and the wording of conversion-window tooltips changed.
-    values.rtbody[2]=values.rtbody[2].map(html=>html.replace(/<span class="salary-private"><span>([^<]*)<\/span><\/span>/g,'$1').replaceAll(' data-salary-tip','')
-      .replace(/(?:Сглаженная конверсия за текущий \+ 2 предыдущих месяца|Конверсия за (?:true|3) мес\.)/g,'Конверсия за 3 месяца'));
+    // Keep the earlier business comparison, removing only the added presentation.
+    const normalizeRanking=html=>html.replace(/<span class="salary-private"><span>([^<]*)<\/span><\/span>/g,'$1').replaceAll(' data-salary-tip','')
+      .replace(/(?:Сглаженная конверсия за текущий \+ 2 предыдущих месяца|Конверсия за (?:true|3) мес\.)/g,'Конверсия за 3 месяца')
+      .replace(/(?:\n +)?<td class="r termination-cell">[^\n]*?<\/td>/g,'').replaceAll('colspan="9"','colspan="8"')
+      .replace(/<span class="deal-meter-wrap">(.*?)<span class="termination-count">−\d+<\/span><\/span>/g,'$1')
+      .replace(/<span class="termination-hatch" aria-hidden="true" style="--termination-share:[\d.]+%"><\/span>/g,'')
+      .replace(/ · расторгнуто \d+(?=")/g,'');
+    values.rtbody[1]=normalizeRanking(values.rtbody[1]);
+    values.rtbody[2]=values.rtbody[2].map(normalizeRanking);
   }
   return {values,numbers:a.json('capture'),history:a.json('myChart.data')};
 }
@@ -70,5 +76,6 @@ assert.match(element('daily-summary').innerHTML,/плана по выбранн�
 assert.ok(!run('myChartDaily.data.datasets.some(d=>d.layer==="plan")'));assert.doesNotMatch(element('daily-summary').innerHTML,/Выполнение/);
 run('segmentFilters.groups.clear();let storedLayers=null;localStorage.setItem=(_,v)=>{storedLayers=v};localStorage.getItem=()=>storedLayers;toggleDailyLayer("events");');
 assert.deepEqual(json('[...readDailyLayers()].sort()'),json('[...dailyEnabled].sort()'),'Layer selections survive storage round-trip');
-run('storedLayers="[null]";');assert.equal(run('readDailyLayers().size'),7);
+run('storedLayers="[null]";');
+assert.deepEqual(json('[...readDailyLayers()].sort()'),json('[...dailyGroups,"cum","plan","forecast","events","terminations"].sort()'));
 console.log('Daily chart: reference dashboard figures, November events, BFL 97/90, agents, prior month, forecasts, missing plans, all ticks, YTD, drill-down and independent layer persistence passed.');

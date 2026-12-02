@@ -493,17 +493,21 @@ function goodsTarget(keys,name,person){
 }
 function renderGoods(){
   const select=planEl('goods-owner'),person=select.value,rows=productPeriodRows(true).filter(r=>!person||r[COL.responsible]===person);
-  const facts=salesByProduct(rows),keys=productPlanMonths(),names=new Set([...productPlanNames(),...Object.keys(facts)]);
+  const facts=salesByProduct(rows),terminated=salesByProduct(rows.filter(isTerminatedSale));
+  const keys=productPlanMonths(),names=new Set([...productPlanNames(),...Object.keys(facts)]);
   for(const key of keys){
     const m=salesMonths[key];if(!m||m.archive&&!(person&&m.members[person]?.allocated))continue;
     const p=person?personSalesPlan(key,m,person):departmentPlan(key,m).plan;
     Object.keys(p?.products||{}).filter(n=>!isTrusteeDeposit(n)).forEach(n=>names.add(n));
   }
-  const cell=(v,t)=>'<td><b>'+fmt(v)+'</b><small> / '+(t==null?'–':fmt(t))+'</small></td>';
+  const cell=(v,t,count=0)=>{
+    const cls=conversionClass(v,t,t*.75),meter=dealPlanProgress(v,t,Math.max(v,t,1),cls,count)||terminationDelta(count);
+    return '<td><b>'+fmt(v)+'</b><small> / '+(t==null?'–':fmt(t))+'</small>'+(meter?'<span class="goods-deal-meter">'+meter+'</span>':'')+'</td>';
+  };
   planEl('goods-period').textContent=planEl('period-desc').textContent+' · '+fmt(rows.length)+' дог. · '+fmt(rows.reduce((s,r)=>s+parseSum(r[COL.sum]),0))+' ₽';
   planEl('goods-body').innerHTML=[...names].map(n=>({n,f:facts[n]||{total:0,separate:0,embedded:0},p:goodsTarget(keys,n,person)}))
     .sort((a,b)=>(a.n==='БФЛ'?-1:b.n==='БФЛ'?1:0)||b.f.total-a.f.total||a.n.localeCompare(b.n,'ru'))
-    .map(({n,f,p})=>'<tr><th>'+htmlText(n)+'</th>'+cell(f.total,p.total)+cell(f.separate,p.separate)+cell(f.embedded,p.embedded)+'</tr>').join('');
+    .map(({n,f,p})=>'<tr><th>'+htmlText(n)+'</th>'+['total','separate','embedded'].map(k=>cell(f[k],p[k],terminated[n]?.[k])).join('')+'</tr>').join('');
 }
 function openGoods(){
   if(!window.PulseAccess?.ready)return;

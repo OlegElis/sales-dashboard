@@ -88,6 +88,9 @@ run(reset+'render();');
 // Accepted per-person amounts are kept with the private, fixed-date test inputs.
 const expectedManagers=JSON.parse(fs.readFileSync(process.env.PULSE_STAFF_CONTROLS || 'out/cockpit/staff-controls.json', 'utf8')).rankingRows;
 const managers=json('capture.managers.map(r=>({...r,checks:managerCheckSummary(r.d.rows),parts:salaryParts(r.bd),collected:collectionTotal([r.name])}))');
+const rankingHeaders=[...element('ranking-head').innerHTML.matchAll(/<th\b[^>]*>(.*?)<\/th>/g)].map(([,label])=>label);
+assert.match(rankingHeaders[1],/^Сделки(?: |$)/);
+assert.equal(rankingHeaders[2],'Расторгнуто','Terminations follow deals in the ranking');
 for(const [name,deals,sameDay,meetings,all,bfl,other,conv1,conv24,zp,parts,collected] of expectedManagers){
  const m=managers.find(r=>r.name.startsWith(name));assert.ok(m,name);
  assert.deepEqual([m.d.deals,m.d.sameDayDeals,m.d.meetings,m.conv.conv1,m.conv.conv24],[deals,sameDay,meetings,conv1,conv24],name+' counts/conversion');
@@ -97,7 +100,10 @@ for(const [name,deals,sameDay,meetings,all,bfl,other,conv1,conv24,zp,parts,colle
  assert.equal(m.parts.reduce((sum,p)=>sum+p.amount,0),m.zp,name+' exact bar composition');
  assert.equal(Math.round(m.collected.value/1000),collected,name+' collections');
  const row=element('rtbody').children.find(r=>r.dataset.name===m.name);
- assert.equal((row.innerHTML.match(/<td[ >]/g)||[]).length,8);assert.match(row.innerHTML,/class="salary-number"/);
+ const cells=[...row.innerHTML.matchAll(/<td\b([^>]*)>/g)].map(([,attrs])=>attrs);
+ assert.equal(cells.length,9);
+ assert.match(cells[1],/\bdeals-cell\b/);assert.match(cells[2],/\btermination-cell\b/);
+ assert.match(row.innerHTML,/class="salary-number"/);
  assert.equal((row.innerHTML.match(/<i class="salary-/g)||[]).length,4);assert.match(row.innerHTML,/Сборы сотрудника, в том числе по старым договорам/);
  if(other===null)assert.doesNotMatch(row.innerHTML,/data-check="other"/);
 }
