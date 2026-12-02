@@ -3,6 +3,7 @@
 const fs=require('node:fs');
 const {defaults}=require('../pulse-payroll');
 const Store=require('../pulse-plan-store');
+const Motivation=require('../pulse-motivation');
 const labels={'Сделки, шт.':'deals','Средний чек, ₽':'avgCheck','Конверсия OFBFL, %':'conv1','Конверсия AG/R/OP, %':'conv24'};
 function migrate(grid,firstSalesMonth='2026-12'){
   const months=Object.create(null);
@@ -16,12 +17,13 @@ function migrate(grid,firstSalesMonth='2026-12'){
     return [key,{template:{...defaults,fallbackDeals:goals.deals},personal:{},historicalGoals:key<firstSalesMonth?goals:null}];
   }));
 }
+function migrateShared(grid){return Motivation.decodeShared(Store.records(grid));}
 if(require.main===module){
   const [source,destination]=process.argv.slice(2);
   if(!source||!destination)throw Error('Укажите JSON с данными листа «Параметры ЗП» и путь нового файла результата.');
   const data=JSON.parse(fs.readFileSync(source,'utf8'));
-  const months=migrate(Array.isArray(data)?data:data.salary);
+  const months=migrateShared(Array.isArray(data)?data:data.salary);
   fs.writeFileSync(destination,JSON.stringify(months),{flag:'wx',mode:0o600});
   console.log('Месячных шаблонов: '+Object.keys(months).length);
 }
-module.exports={migrate};
+module.exports={migrate,migrateShared};

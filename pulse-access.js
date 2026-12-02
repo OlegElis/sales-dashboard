@@ -158,12 +158,13 @@
        !root.confirm('Сохранить изменения в закрытой книге и записать их в историю?')))throw Error('Сохранение отменено.');
     return privatePayroll({action:'save',edits,expected,id,confirmBackup:expected==='initial'});
   };
-  state.saveConfig=async(title,base,next)=>{
+  state.saveConfigs=async changes=>{
     if(!state.ready||!state.admin||!state.user?.emailVerified||state.user.email?.toLowerCase()!==config.ownerEmail)throw Error('Для записи войдите как владелец таблицы.');
     if(!planStore||!root.PulseRelease)throw Error('Обновите страницу');
     root.PulseRelease.checkWriter(root.PulsePlanStore);
-    return planStore.save(title,base,next,name=>root.confirm('Разрешить Пульсу записать настройки в лист «'+name+'»? Перед первой записью рядом будет создана датированная копия.'));
+    return planStore.saveMany(changes,name=>root.confirm('Создать датированную копию рядом с листом «'+name+'»?')&&root.confirm('Сохранить изменения в листе «'+name+'»?'));
   };
+  state.saveConfig=async(title,base,next)=>(await state.saveConfigs([{title,base,next}]))[title];
   state.resume=signIn;
   state.checkToken=()=>state.mode==='preview'||!!reader?.checkToken();
   state.readSnapshot=async()=>{

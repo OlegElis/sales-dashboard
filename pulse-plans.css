@@ -45,3 +45,12 @@
 .plan-pay-score>strong{font-variant-numeric:tabular-nums}.plan-score{column-gap:19px;row-gap:9px}
 @media(max-width:899px){.plan-pane{flex:1}.plan-tabs{padding:4px 8px 0}.mot-table input[type=number]{min-width:55px;width:68px}}
 @media(max-width:600px){.mot-extra-grid{grid-template-columns:1fr}.mot-scenarios{gap:4px}.mot-scenario{padding:6px}.mot-scenario b{font-size:14px}.mot-table{min-width:490px}}
+
+.mot-field{text-align:left;min-width:76px}
+.mot-field>div{display:flex;align-items:center;gap:4px}
+.mot-table .mot-field input{flex:1 1 66px;min-width:0}
+.mot-field .mot-reset{flex:none}
+.plans-top:has(#plans-modes[hidden]):has(#plans-read-mode[hidden]) .modal-close{margin-left:auto}
+.mot-field small{display:block;color:#546476;font-size:10px;line-height:1.35;margin-top:3px;white-space:normal}
+.mot-reset{border:1px solid #c9d5df;border-radius:4px;background:white;color:#315b78;cursor:pointer;line-height:1;padding:3px 4px}
+.mot-reset:focus-visible{outline:2px solid #38668e}

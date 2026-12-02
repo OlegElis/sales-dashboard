@@ -134,7 +134,7 @@ async function toggle(included){
   await button({person:outsideRoster});await toggle(true);assert.equal(inPlan(outsideRoster),true);
   assert.equal(plan().members[outsideRoster].included,true);
 
-  run("window.PulseAccess.saveConfig=async(title,base,next)=>{if(title!=='Планы')throw Error('Unexpected sheet');return next};activeDay=null;activeMop=null;segmentFilters.products.clear();");
+  run("window.PulseAccess.saveConfigs=async changes=>{if(changes.length!==1||changes[0].title!=='Планы')throw Error('Unexpected sheets');return {'Планы':changes[0].next};};activeDay=null;activeMop=null;segmentFilters.products.clear();");
   await element('plans-save').emit('click');
   assert.equal(element('plans-status').textContent,'Сохранено');
   assert.deepEqual(json('capture.managers.map(r=>[r.name,r.zp,r.bd])'),previousSalary);

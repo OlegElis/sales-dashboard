@@ -18,7 +18,7 @@ function initFixture(user){
   const role=new URLSearchParams(location.search).get('role')==='reader'?'reader':'owner';
   const account={uid:role,email:role==='reader'?user.reader:user.owner,emailVerified:true,displayName:role==='reader'?user.name:'Владелец Тестовый',getIdToken:async()=>role};
   const auth={setPersistence:async()=>{},onAuthStateChanged(fn){change=fn;fn(null);},
-    async signInWithPopup(){await change(account);return {user:account,credential:{accessToken:'fixture-access'}};},
+    async signInWithPopup(){await change(account);return {user:account,credential:{accessToken:user.shared?'fixture-access-'+role:'fixture-access'}};},
     async signOut(){await change(null);}};
   account.reauthenticateWithPopup=()=>auth.signInWithPopup();
   window.firebase={initializeApp(){},auth:Object.assign(()=>auth,{Auth:{Persistence:{SESSION:'session'}},GoogleAuthProvider:class{addScope(){}setCustomParameters(){}}})};
@@ -26,14 +26,16 @@ function initFixture(user){
 }
 async function start(port=0,{privateService=true,loginOwner=ownerEmail}={}){
   const f=await fixture(),origins=[];
-  const payroll=handler(f.repo,async t=>f.identity(t),origins,()=>new Date(stamp));
+  const shared=privateService?null:require('./shared_plans_fixture').sharedBook(f);
+  const payroll=privateService&&handler(f.repo,async t=>f.identity(t),origins,()=>new Date(stamp));
   const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css','.json':'application/json'};
   const serve=(res,type,value,status=200)=>{res.writeHead(status,{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-store'});res.end(value);};
   const file=n=>fs.readFileSync(path.join(root,n),'utf8');
   const server=createServer(async(req,res)=>{
     try{
       const u=new URL(req.url,origins[0]),name=u.pathname.slice(1);
-      if(name==='payroll')return payroll(req,res);
+      if(name==='payroll'&&payroll)return payroll(req,res);
+      if(shared&&u.pathname.startsWith('/demo-sheets/'))return await shared.serve(req,res,u);
       if(name==='dashboard.html'){
         const html=file(name).replace(/<link[^>]+href="https:\/\/[^"]+"[^>]*>/g,'')
           .replace(/<script src="https:\/\/[^"]+"[^>]*><\/script>/g,'')
@@ -41,7 +43,7 @@ async function start(port=0,{privateService=true,loginOwner=ownerEmail}={}){
           .replace('<meta charset="UTF-8">','<meta charset="UTF-8"><script src="/demo-identity.js"></script>');
         return serve(res,mime['.html'],html);
       }
-      if(name==='demo-identity.js')return serve(res,mime['.js'],'('+initFixture.toString()+')('+JSON.stringify({reader:readerEmail,owner:loginOwner,name:names[0],stamp})+')');
+      if(name==='demo-identity.js')return serve(res,mime['.js'],'('+initFixture.toString()+')('+JSON.stringify({reader:readerEmail,owner:loginOwner,name:names[0],stamp,shared:!privateService})+')');
       if(name==='google-access-config.js'){
         const config={privatePayroll:true,payrollServiceUrl:privateService?origins[0]+'/payroll':'',sheetId:'public',dataSheet:'RawData_Pulse_B24',
           revisionSheet:'_Pulse_Revision',settingsSheet:'Настройки_Пульса',ownerEmail:loginOwner,pickerApiKey:'test-key'};
@@ -62,7 +64,16 @@ async function start(port=0,{privateService=true,loginOwner=ownerEmail}={}){
     }catch(e){return serve(res,'text/plain',e.message,500);}
   });
   await new Promise(resolve=>server.listen(port,'127.0.0.1',resolve));
-  const site='http://127.0.0.1:'+server.address().port;origins.push(site);return {site,server,f};
+  const site='http://127.0.0.1:'+server.address().port;origins.push(site);return {site,server,f,shared};
 }
-if(require.main===module)start(Number(process.argv[2])||0).then(({site})=>console.log(site+'/dashboard.html'));
-module.exports={start};
+function startShared(port=0){
+  const config={window:{}};
+  require('node:vm').runInNewContext(fs.readFileSync(path.join(root,'google-access-config.js'),'utf8'),config);
+  return start(port,{privateService:false,loginOwner:config.window.PULSE_GOOGLE_CONFIG.ownerEmail});
+}
+if(require.main===module){
+  const args=process.argv.slice(2),launch=args.includes('--shared')?startShared:start;
+  const port=Number(args.find(arg=>/^\d+$/.test(arg)))||0;
+  launch(port).then(({site})=>console.log(site+'/dashboard.html?role=owner'));
+}
+module.exports={start,startShared};

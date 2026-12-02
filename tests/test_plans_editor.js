@@ -28,11 +28,11 @@ assert.match(detail.innerHTML,/План по умолчанию \(как ран�
   assert.equal(run("editMonth('2027-01')!==draft"),true);
   await button({shift:'1'});await action('copy-previous');
   assert.equal(run("editMonth('2026-12').mode"),'managers');
-  run(`window.PulseAccess.saveConfig=async()=>{const e=Error('Google отказал в записи. Введённые значения остались в окне.');e.code='write-denied';throw e;};`);
+  run(`window.PulseAccess.saveConfigs=async()=>{const e=Error('Google отказал в записи. Введённые значения остались в окне.');e.code='write-denied';throw e;};`);
   await el('plans-save').emit('click');assert.match(el('plans-error').textContent,/отказал.*остались/);assert.equal(run('planEditor.dirty.size'),3);
   assert.equal(run("editMonth('2026-11').department.products.БФЛ.total"),17);
   assert.equal(el('plans-save').disabled,false);
-  run("window.PulseAccess.saveConfig=async(title,base,next)=>{if(title!=='Планы')throw Error('Sheet');return next;}");
+  run("window.PulseAccess.saveConfigs=async changes=>{if(changes.length!==2)throw Error('Оба листа ожидаются в одной записи');return Object.fromEntries(changes.map(c=>[c.title,c.next]));}");
   await el('plans-save').emit('click');assert.equal(el('plans-status').textContent,'Сохранено');assert.equal(run('planEditor.dirty.size'),0);
   assert.equal(run("salesMonths['2027-01'].department.products.БФЛ.total"),17);
   run('window.PulseAccess.admin=false;openPlans();');

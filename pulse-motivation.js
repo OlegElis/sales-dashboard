@@ -4,6 +4,8 @@
 })(typeof window==='undefined'?globalThis:window,function(Plans,Payroll){
   'use strict';
   const {defaults}=Payroll, firstSalesMonth='2026-12';
+  const targetLabels={deals:'Сделки, шт.',avgCheck:'Средний чек, ₽',conv1:'Конверсия OFBFL, %',conv24:'Конверсия AG/R/OP, %'};
+  const baseTargets=Object.freeze({deals:16,avgCheck:225000,conv1:25,conv24:65});
   const labels={
     salary:'Оклад', seniorityRate:'Надбавка за год', seniorityFrom:'Минимальный стаж, лет',yearDays:'Продолжительность года для стажа, дней',
     dealBase:'База за сделки',dealBelow:'Шаг ниже цели по сделкам',dealAbove:'Шаг выше цели по сделкам',dealFloor:'Минимум KPI сделок',dealAtZero:'KPI при нуле сделок',dealWarnGap:'Отставание по сделкам для красной подсветки',
@@ -42,11 +44,57 @@
     return m;
   }
   function effective(m,name){return {...m.template,...m.personal[name]};}
+  function sharedMonth(targets=baseTargets){return {template:{...defaults,...targets},personal:Object.create(null)};}
+  function validSharedField(k,v){
+    if(!Object.hasOwn(targetLabels,k))return k!=='fallbackDeals'&&validField(k,v);
+    return Number.isSafeInteger(v)&&(k.startsWith('conv')?v>=0&&v<=100:v>=1&&v<=1e9);
+  }
+  // The original four department rows are also the salary targets of the shared monthly template.
+  function decodeShared(rows,monthlyTargets={}){
+    const result=Object.create(null),seen=new Set(),targetCounts=new Map();
+    const byName=new Map(Object.entries({...labels,...targetLabels}).map(([k,label])=>[label,k]));
+    for(const [key,person,label,raw] of rows){
+      const id=JSON.stringify([key,person,label]);
+      if(seen.has(id)||!Plans.period.test(key)||!Plans.safeName(person))throw Error('Некорректная или повторная строка параметров ЗП за '+key);
+      seen.add(id);
+      const m=result[key]??=sharedMonth(monthlyTargets[key]);
+      const personal=person!=='Отдел'&&person!=='Шаблон';
+      const dest=personal?(m.personal[person]??={}):m.template;
+      if(personal&&label==='Личные условия'&&raw==='Да')continue;
+      const field=byName.get(label),target=Object.hasOwn(targetLabels,field);
+      if(!field||!personal&&target!==(person==='Отдел'))throw Error('Неизвестный показатель листа «Параметры ЗП»: '+label);
+      const value=typeof defaults[field]==='boolean'?(raw==='Да'?true:raw==='Нет'?false:null):Number(raw);
+      if(!validSharedField(field,value))throw Error('Некорректное значение в «Параметрах ЗП» за '+key+' · '+label);
+      dest[field]=value;
+      if(person==='Отдел')targetCounts.set(key,(targetCounts.get(key)||0)+1);
+    }
+    if([...targetCounts.values()].some(n=>n!==4))throw Error('В каждом месяце листа «Параметры ЗП» нужны четыре корректных параметра.');
+    return result;
+  }
+  function sharedRows(key,m){
+    const rows=[];
+    function add(person,field,v){
+      if(!validSharedField(field,v))throw Error('Проверьте параметр '+field+' за '+key);
+      rows.push([key,person,targetLabels[field]||labels[field],typeof v==='boolean'?(v?'Да':'Нет'):v]);
+    }
+    for(const k of Object.keys(targetLabels))add('Отдел',k,m.template[k]);
+    for(const k of Object.keys(defaults))if(m.template[k]!==defaults[k])add('Шаблон',k,m.template[k]);
+    for(const [name,fields] of Object.entries(m.personal).sort()){
+      if(!Plans.safeName(name)||name==='Отдел'||name==='Шаблон')throw Error('Некорректное имя сотрудника.');
+      rows.push([key,name,'Личные условия','Да']);
+      for(const [k,v] of Object.entries(fields))add(name,k,v);
+    }
+    return rows;
+  }
   function rulesForCopy(source,destination){
     const result=Plans.copy(source);result.historicalGoals=destination?.historicalGoals?{...destination.historicalGoals}:null;return result;
   }
   function goals(sales,m,name,included,department){
     if(!included)return null;
+    if(Object.hasOwn(m.template,'avgCheck')){
+      const rules=effective(m,name);
+      return Object.fromEntries(Object.keys(targetLabels).map(k=>[k,rules[k]]));
+    }
     if(m.historicalGoals)return {...m.historicalGoals};
     const own=Plans.personal(sales,name);
     if(!own&&sales.mode==='department'&&sales.archive){
@@ -118,5 +166,6 @@
     }
     Object.values(months).forEach(validate);return months;
   }
-  return {labels,defaults,firstSalesMonth,month,validField,validate,effective,rulesForCopy,goals,complete,estimate,departmentForecast,encode,decode};
+  return {labels,defaults,firstSalesMonth,month,validField,validate,effective,rulesForCopy,goals,complete,estimate,departmentForecast,encode,decode,
+    targetLabels,baseTargets,sharedMonth,validSharedField,decodeShared,sharedRows};
 });

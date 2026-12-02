@@ -4,7 +4,7 @@
   if(typeof module==='object'&&module.exports)module.exports=api;else root.PulsePlanStore=api;
 })(typeof window==='undefined'?globalThis:window,function(){
   'use strict';
-  const WRITER_VERSION='0b573f934af14da1';
+  const WRITER_VERSION='b564ef95c3a53e58';
   const SALES='Планы',PAY='Параметры ЗП',HEADER=['Месяц','Кому','Товар или показатель','Значение'];
   const OWNER='o017ev@gmail.com',MARK='pulseSettingsTable_v1',VERSION='pulseSettingsVersion_v1';
   function usesPrivatePayroll(config){
@@ -87,68 +87,95 @@
       }
       const sheets=await list(epoch);
       const titles=[SALES,PAY].filter(title=>sheets.some(s=>s.properties.title===title));
-      const [meta,old,...values]=await reader.batch([`'${c.revisionSheet}'!A1:G2`,`'${c.settingsSheet}'!A1:D2000`,...titles.map(range)],epoch);
+      const roster='Участники Пульса',readRoster=reader.user?.emailVerified&&reader.user.email?.toLowerCase()!==OWNER&&sheets.some(s=>s.properties.title===roster);
+      const ranges=[`'${c.revisionSheet}'!A1:G2`,`'${c.settingsSheet}'!A1:D2000`,...titles.map(range)];
+      if(readRoster)ranges.push("'Участники Пульса'!A:B");
+      const [meta,old,...values]=await reader.batch(ranges,epoch);
       const settings=Sheets.parseSettings(old);
       settings.plansGrid=records(values[titles.indexOf(SALES)]);
       settings.salaryGrid=records(values[titles.indexOf(PAY)]);
+      if(readRoster){
+        const members=values[titles.length]||[],email=reader.user.email.trim().toLowerCase();
+        if(members[0]?.[0]==='Google-адрес'&&members[0]?.[1]==='ФИО сотрудника'){
+          const names=new Set(members.slice(1).filter(row=>String(row[0]).trim().toLowerCase()===email).map(row=>String(row[1]||'').trim()).filter(Boolean));
+          if(names.size===1)settings.ownName=[...names][0];
+        }
+      }
       return {meta:Sheets.parseMeta(meta,c.dataSheet),settings};
     };
-    async function save(title,base,next,confirmFirst){
-      target(title);owner();if(usesPrivatePayroll(reader.config))throw Error('Используйте закрытую книгу ФОТ.');checkRows(base);checkRows(next);
-      const epoch=reader.epoch;
-      const sheets=await list(epoch,true),tab=sheets.find(x=>x.properties.title===title);
-      if(tab&&(!Number.isInteger(tab.properties.sheetId)||sheets.filter(s=>s.properties.sheetId===tab.properties.sheetId).length!==1)){
-        throw Error('Не удалось однозначно определить лист для записи.');
-      }
-      const grid=tab?(await reader.batch([range(title)],epoch))[0]:[];
-      const previous=records(grid);
-      const markers=tab?.developerMetadata||[],managed=markers.some(m=>m.metadataKey===MARK&&m.metadataValue===title);
-      if(managed&&same(previous,next))return next;
-      if(!same(previous,base))stale();
-      if(!managed&&(!confirmFirst||!await confirmFirst(title)))throw Error('Запись отменена. Введённые значения остались в окне.');
-      const ids=new Set(sheets.map(s=>s.properties.sheetId)),requests=[];
+    async function saveMany(changes,confirmFirst){
+      owner();if(usesPrivatePayroll(reader.config))throw Error('Используйте закрытую книгу ФОТ.');
+      const titles=changes.map(c=>c.title);
+      if(!titles.length||new Set(titles).size!==titles.length)throw Error('Проверьте список листов для сохранения.');
+      for(const {title,base,next} of changes){target(title);checkRows(base);checkRows(next);}
+      const epoch=reader.epoch,sheets=await list(epoch,true);
+      sheets.sort((a,b)=>a.properties.index-b.properties.index);
+      const existing=titles.filter(title=>sheets.some(s=>s.properties.title===title));
+      const grids=existing.length?await reader.batch(existing.map(range),epoch):[];
+      const ids=new Set(sheets.map(s=>s.properties.sheetId)),requests=[],backups=[];
       function newId(){let n;do{n=Math.floor(Math.random()*1e9)+1;}while(ids.has(n));ids.add(n);return n;}
-      const sheetId=tab?.properties.sheetId??newId();
-      const sourceIndex=tab?tab.properties.index:sheets.length;
-      if(!Number.isInteger(sourceIndex)||sourceIndex<0)throw Error('Google не подтвердил позицию листа. Обновите страницу');
-      if(!tab)requests.push({addSheet:{properties:{sheetId,title,index:sourceIndex,gridProperties:{columnCount:4,frozenRowCount:1}}}});
-      let backupId=null;
-      if(!managed){
-        const date=new Intl.DateTimeFormat('ru-RU',{timeZone:'Asia/Novosibirsk',day:'2-digit',month:'2-digit',year:'numeric'}).format(new Date());
-        const baseName=title+'_до_'+date;let backup=baseName,i=2;
-        while(sheets.some(s=>s.properties.title===backup))backup=baseName+'_'+i++;
-        backupId=newId();
-        requests.push({duplicateSheet:{sourceSheetId:sheetId,newSheetId:backupId,newSheetName:backup,insertSheetIndex:sourceIndex+1}});
+      for(const {title,base,next} of changes){
+        const tab=sheets.find(s=>s.properties.title===title);
+        if(tab&&(!Number.isInteger(tab.properties.sheetId)||sheets.filter(s=>s.properties.sheetId===tab.properties.sheetId).length!==1))throw Error('Не удалось однозначно определить лист для записи.');
+        const grid=grids[existing.indexOf(title)]||[],previous=records(grid);
+        const markers=tab?.developerMetadata||[],managed=markers.some(m=>m.metadataKey===MARK&&m.metadataValue===title);
+        if(managed&&same(previous,next))continue;
+        if(!same(previous,base))stale();
+        if(!managed&&(!confirmFirst||!await confirmFirst(title)))throw Error('Запись отменена. Введённые значения остались в окне.');
+        const sheetId=tab?.properties.sheetId??newId();
+        const sourceIndex=tab?sheets.indexOf(tab):sheets.length;
+        if(tab&&!Number.isInteger(tab.properties.index))throw Error('Google не подтвердил позицию листа. Обновите страницу');
+        if(!tab)requests.push({addSheet:{properties:{sheetId,title,index:sourceIndex,gridProperties:{columnCount:4,frozenRowCount:1}}}});
+        if(!tab)sheets.push({properties:{sheetId,title,index:sourceIndex}});
+        if(!managed){
+          const date=new Intl.DateTimeFormat('ru-RU',{timeZone:'Asia/Novosibirsk',day:'2-digit',month:'2-digit',year:'numeric'}).format(new Date());
+          const baseName=title+'_до_'+date;let backup=baseName,i=2;
+          while(sheets.some(s=>s.properties.title===backup))backup=baseName+'_'+i++;
+          const backupId=newId();
+          sheets.splice(sourceIndex+1,0,{properties:{sheetId:backupId,title:backup}});
+          backups.push({sheetId,backupId,title});
+          requests.push({duplicateSheet:{sourceSheetId:sheetId,newSheetId:backupId,newSheetName:backup,insertSheetIndex:sourceIndex+1}});
+        }
+        const generation=Math.max(0,...markers.filter(m=>m.metadataKey===VERSION).map(m=>Number(m.metadataValue)||0))+1;
+        // The same expected version produces the same unique metadata ID. A concurrent save fails atomically.
+        const marker=(metadataKey,metadataValue,metadataId)=>({createDeveloperMetadata:{developerMetadata:{metadataKey,metadataValue,metadataId,visibility:'DOCUMENT',location:{sheetId}}}});
+        const offset=title===SALES?1800000000:1900000000;
+        if(!managed)requests.push(marker(MARK,title,offset));
+        requests.push(marker(VERSION,String(generation),offset+generation));
+        const indexes=new Map(grid.slice(1).map((r,i)=>[id(r),i+1])),newRows=[];
+        if(!grid.length)requests.push({updateCells:{start:{sheetId,rowIndex:0,columnIndex:0},rows:[{values:HEADER.map(value)}],fields:'userEnteredValue'}});
+        const desired=new Map(next.map(r=>[id(r),r]));
+        for(const [key,i] of indexes){
+          if(!desired.has(key)&&grid[i][3]!=null&&grid[i][3]!=='')requests.push({updateCells:{start:{sheetId,rowIndex:i,columnIndex:3},rows:[{values:[value('')]}],fields:'userEnteredValue'}});
+        }
+        for(const row of next){
+          const i=indexes.get(id(row));
+          if(i===undefined)newRows.push({values:row.map(value)});
+          else if(grid[i][3]!==row[3])requests.push({updateCells:{start:{sheetId,rowIndex:i,columnIndex:3},rows:[{values:[value(row[3])]}],fields:'userEnteredValue'}});
+        }
+        if(newRows.length)requests.push({appendCells:{sheetId,rows:newRows,fields:'userEnteredValue'}});
       }
-      const generation=Math.max(0,...markers.filter(m=>m.metadataKey===VERSION).map(m=>Number(m.metadataValue)||0))+1;
-      // The same expected version produces the same unique metadata ID. A concurrent save fails atomically.
-      const marker=(metadataKey,metadataValue,metadataId)=>({createDeveloperMetadata:{developerMetadata:{metadataKey,metadataValue,metadataId,visibility:'DOCUMENT',location:{sheetId}}}});
-      const offset=title===SALES?1800000000:1900000000;
-      if(!managed)requests.push(marker(MARK,title,offset));
-      requests.push(marker(VERSION,String(generation),offset+generation));
-      const indexes=new Map(grid.slice(1).map((r,i)=>[id(r),i+1])),newRows=[];
-      if(!grid.length)requests.push({updateCells:{start:{sheetId,rowIndex:0,columnIndex:0},rows:[{values:HEADER.map(value)}],fields:'userEnteredValue'}});
-      const desired=new Map(next.map(r=>[id(r),r]));
-      for(const [key,i] of indexes){
-        if(!desired.has(key)&&grid[i][3]!=null&&grid[i][3]!=='')requests.push({updateCells:{start:{sheetId,rowIndex:i,columnIndex:3},rows:[{values:[value('')]}],fields:'userEnteredValue'}});
-      }
-      for(const row of next){
-        const i=indexes.get(id(row));
-        if(i===undefined)newRows.push({values:row.map(value)});
-        else if(grid[i][3]!==row[3])requests.push({updateCells:{start:{sheetId,rowIndex:i,columnIndex:3},rows:[{values:[value(row[3])]}],fields:'userEnteredValue'}});
-      }
-      if(newRows.length)requests.push({appendCells:{sheetId,rows:newRows,fields:'userEnteredValue'}});
-      await request(':batchUpdate','POST',{requests},epoch,true);
-      if(backupId!==null){
+      if(requests.length)await request(':batchUpdate','POST',{requests},epoch,true);
+      if(backups.length){
         const updated=await list(epoch,true);
-        const source=updated.find(s=>s.properties.sheetId===sheetId),backup=updated.find(s=>s.properties.sheetId===backupId);
-        if(!source||!backup||backup.properties.index!==source.properties.index+1)throw Error('Google принял запись. Проверьте в книге порядок вкладок: резервная копия должна стоять сразу справа от «'+title+'».');
+        for(const {sheetId,backupId,title} of backups){
+          const source=updated.find(s=>s.properties.sheetId===sheetId),backup=updated.find(s=>s.properties.sheetId===backupId);
+          if(!source||!backup||backup.properties.index!==source.properties.index+1)throw Error('Google принял запись. Проверьте копию справа от «'+title+'».');
+        }
       }
-      const verified=records((await reader.batch([range(title)],epoch))[0]);
-      if(!same(verified,next))throw Error('Google вернул другие значения при проверке. Введённые значения остались в окне.');
-      return verified;
+      const result={};
+      const verified=requests.length?await reader.batch(titles.map(range),epoch):grids;
+      changes.forEach(({title,next},i)=>{
+        result[title]=records(verified[i]);
+        if(!same(result[title],next))throw Error('Google вернул другие значения при проверке. Введённые значения остались в окне.');
+      });
+      return result;
     }
-    return {save};
+    async function save(title,base,next,confirmFirst){
+      target(title);
+      return (await saveMany([{title,base,next}],confirmFirst))[title];
+    }
+    return {save,saveMany};
   }
   return {SALES,PAY,HEADER,MARK,VERSION,WRITER_VERSION,records,checkRows,same,usesPrivatePayroll,attach};
 });

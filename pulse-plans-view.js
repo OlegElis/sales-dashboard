@@ -1,7 +1,7 @@
 // The editor holds uncommitted changes in memory, including when Sheets refuses a write.
 'use strict';
 function privatePayrollEnabled(){return window.PulsePlanStore?.usesPrivatePayroll(window.PULSE_GOOGLE_CONFIG)===true;}
-const planEditor={key:'',name:'Отдел',tab:'sales',motivation:{},drafts:{},base:[],payVersion:null,requestId:null,dirty:new Set(),saving:false};
+const planEditor={key:'',name:'Отдел',tab:'sales',motivation:{},drafts:{},base:[],salaryBase:[],salesDirty:new Set(),payDirty:new Set(),payVersion:null,requestId:null,dirty:new Set(),saving:false};
 const planEl=id=>document.getElementById(id);
 let rosterRows;
 const planEventsByMonth=new Map(),activityByPeriod=new Map();
@@ -141,7 +141,7 @@ function editMonth(key=planEditor.key){return planEditor.drafts[key]??=PulsePlan
 const planCalendar=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Novosibirsk',year:'numeric',month:'2-digit'});
 function legacyPlanView(key,m){
   const historic=key<planCalendar.format(new Date());
-  if(!m.archive&&(historic||salesMonths[key]||planEditor.dirty.has(key)))return null;
+  if(!m.archive&&(historic||salesMonths[key]||planEditor.salesDirty.has(key)))return null;
   const [year,month]=key.split('-').map(Number);
   return {historic,source:m.archive||{plan:legacyPlan(year,month),defaults:{...settings.planDefault},products:settings.productPlans[key]||{}},
     label:historic?'Архивный план':'План по умолчанию (как раньше)'};
@@ -161,7 +161,12 @@ function useEditedConversions(m,before,after){
   for(const key of ['conv1','conv24'])if(before[key]!==after[key])delete m.factConversions[key];
   if(!Object.keys(m.factConversions).length)delete m.factConversions;
 }
-function planMark(){planEditor.requestId=null;planEditor.dirty.add(planEditor.key);planEl('plans-error').textContent='';planEl('plans-fact-note').textContent='';planEl('plans-resume').hidden=true;}
+function planMark(kind='sales',key=planEditor.key){
+  planEditor.requestId=null;planEditor.dirty.add(key);
+  if(kind!=='motivation')planEditor.salesDirty.add(key);
+  if(kind!=='sales')planEditor.payDirty.add(key);
+  planEl('plans-error').textContent='';planEl('plans-fact-note').textContent='';planEl('plans-resume').hidden=true;
+}
 function planAvatar(n,size,state){
   const dept=n==='Отдел',color=dept?{bg:'#e5edf7',tc:'#315b88'}:getMopColor(n);
   return '<span class="plan-avatar staff-avatar '+state+'" style="--avatar:'+size+'px;background:'+color.bg+';color:'+color.tc+'">'+(dept?'ОП':staffAvatarContent(n))+'</span>';
@@ -177,7 +182,7 @@ function editRights(){return payrollOwner()&&!payrollView?.unavailable&&!planEdi
 function clearPlanEditor(){
   if(planEl('plans-forward'))planEl('plans-forward').hidden=true;
   if(planEl('plans-resume'))planEl('plans-resume').hidden=true;
-  planEditor.drafts={};planEditor.motivation={};planEditor.tab='sales';planEditor.payVersion=null;planEditor.requestId=null;planEditor.dirty.clear();planEditor.base=[];planEditor.name='Отдел';planEditor.key='';planEditor.saving=false;
+  planEditor.drafts={};planEditor.motivation={};planEditor.tab='sales';planEditor.payVersion=null;planEditor.requestId=null;planEditor.dirty.clear();planEditor.salesDirty.clear();planEditor.payDirty.clear();planEditor.base=[];planEditor.salaryBase=[];planEditor.name='Отдел';planEditor.key='';planEditor.saving=false;
   for(const id of ['plans-list','plans-detail','plans-score','plans-error','plans-fact-note','plans-status','plans-period']){const node=planEl(id);if(node)node.textContent='';}
 }
 function clearPlansProtectedView(){
@@ -188,20 +193,23 @@ function openPlans(){
   const fromSettings=planEl('settings-panel').classList.contains('open');
   clearPlanEditor();closeSettings();if(fromSettings)planEl('settings-button').focus();
   planEditor.key=monthKey(activeYear,singlePeriodMonth()?[...activeMonths][0]:new Date().getMonth()+1);
-  planEditor.base=salesGrid;planEditor.payVersion=payrollView?.version||null;renderPlanEditor();openPulseModal('plans-dialog');
+  planEditor.base=salesGrid;planEditor.salaryBase=salaryGrid;planEditor.payVersion=payrollView?.version||null;renderPlanEditor();openPulseModal('plans-dialog');
 }
 function renderPlanEditor(keepFields=false){
-  const personalPayroll=privatePayrollEnabled();
-  planEl('plans-salary-eye').hidden=!personalPayroll||!!payrollView?.unavailable;
+  planEl('plans-salary-eye').hidden=!!payrollView?.unavailable;
   if(payrollView?.unavailable){
     planEl('plans-list').textContent='';planEl('plans-score').textContent='';planEl('plans-detail').textContent='Закрытая книга планов и мотивации пока не подключена.';
     for(const id of ['plans-modes','plans-read-mode','plans-footer-actions','plans-add-person','plans-save','plan-tabs'])planEl(id).hidden=true;
     planEl('plans-status').textContent='Данные недоступны';return;
   }
-  planEl('plan-tabs').hidden=!personalPayroll;
-  const m=editMonth(),names=planRoster(planEditor.key,m),all=['Отдел',...names],selected=planEditor.name,owner=payrollOwner();
+  planEl('plan-tabs').hidden=false;
+  for(const tab of planEl('plan-tabs').querySelectorAll('button'))tab.setAttribute('aria-pressed',String(tab.dataset.planTab===planEditor.tab));
+  const m=editMonth(),roster=planRoster(planEditor.key,m),sharedKpi=planEditor.tab==='motivation'&&!privatePayrollEnabled();
+  const names=sharedKpi?[...new Set([...roster,...allMops,...Object.keys(editorMotivation().personal),sharedEmployeeName])]
+    .filter(n=>n&&!isTechMop(n)&&n!=='Не указан').sort((a,b)=>a.localeCompare(b,'ru')):roster;
+  const all=['Отдел',...names],selected=planEditor.name,owner=payrollOwner();
   if(!all.includes(selected))planEditor.name='Отдел';
-  const dept=departmentPlan(planEditor.key,m,names),current=planEditor.name,isDept=current==='Отдел',canEdit=editRights(),p=isDept?(m.mode==='department'?m.department:m.template):personSalesPlan(planEditor.key,m,current);
+  const dept=departmentPlan(planEditor.key,m,roster),current=planEditor.name,isDept=current==='Отдел',canEdit=editRights(),p=isDept?(m.mode==='department'?m.department:m.template):personSalesPlan(planEditor.key,m,current);
   const legacy=legacyPlanView(planEditor.key,m);
   const fmtAvg=t=>t.avgCheck===null?'–':boardNumber(t.avgCheck/1000,1),period=new Date(planEditor.key+'-15T12:00:00');
   planEl('plans-period').textContent=period.toLocaleDateString('ru-RU',{month:'long',year:'numeric'}).replace(/ г\.$/,'');
@@ -223,7 +231,7 @@ function renderPlanEditor(keepFields=false){
   planEl('plans-status').textContent=payrollView?.unavailable?'Закрытая книга ФОТ не подключена':owner?(planEditor.saving?'Сохраняем…':planEditor.dirty.size?'Есть несохранённые изменения':'Сохранено'):'Только просмотр';
   const state=planStatus(m,current),isPersonal=state==='личный',enabled=canEdit&&(isDept||isPersonal),included=isDept||planIncluded(planEditor.key,m,current);
   const fill=planEl('plans-fill-facts');
-  fill.disabled=!canEdit||!included;
+  fill.hidden=false;fill.disabled=!canEdit||!included;
   fill.title=isDept?'Заполнить план отдела и планы включённых менеджеров':included?'Заполнить только план '+shortMopName(current):'Сначала включите менеджера в план месяца';
   const action=(id,label)=>'<button type="button" class="plan-action" data-action="'+id+'">'+label+'</button>';
   const visiblePlan=p||PulsePlans.blank(),t=isDept&&m.mode==='managers'?PulsePlans.sum(m.template):p?PulsePlans.sum(p):null;
@@ -255,8 +263,12 @@ function renderPlanEditor(keepFields=false){
         (pending&&names.some(n=>planIncluded(planEditor.key,m,n)&&!m.members[n]?.allocated)?action('remainder','Разложить остаток поровну между теми, у кого не задан'):'')+'</div>':'')+'</div>';
   }
   const detail=planEl('plans-detail');
-  if(personalPayroll&&planEditor.tab==='motivation'){
+  if(planEditor.tab==='motivation'){
     if(legacy&&!keepFields)showLegacyPlan(m,names,legacy);
+    if(sharedKpi){
+      planEl('plans-modes').hidden=true;planEl('plans-read-mode').hidden=true;
+      planEl('plans-add-person').hidden=true;planEl('plans-fill-facts').hidden=true;
+    }
     renderMotivationEditor(m,names,keepFields);return;
   }
   if(keepFields){
@@ -270,7 +282,7 @@ function renderPlanEditor(keepFields=false){
     const distribution=detail.querySelector('.plan-dist');if(distribution)distribution.outerHTML=dist;
   }else detail.innerHTML=head+controls+(p||isDept?table+metrics+dist:'<p class="plan-empty">'+(included?'Индивидуальный план не задан.':'Сотрудник исключён из плана месяца.')+'</p>');
   if(legacy)showLegacyPlan(m,names,legacy);
-  if(personalPayroll)renderMotivationEditor(m,names,false);
+  if(privatePayrollEnabled())renderMotivationEditor(m,names,false);
 }
 function showLegacyPlan(m,names,legacy){
   const old=legacy.source.plan,n=planEditor.name,isDept=n==='Отдел',qty=isDept?old.total:old.deals,owner=editRights();
@@ -294,9 +306,28 @@ function showLegacyPlan(m,names,legacy){
     '<div class="plan-dist"><b>'+legacy.label+'</b><p>OFBFL '+old.conv1+'% · AG/R/OP '+old.conv24+'%</p><p>'+(products.length?products.map(([p,v])=>htmlText(p)+' '+v+' шт.').join(' · '):'Планы по отдельным товарам за месяц не задавались.')+'</p></div>'+
     (owner?'<button class="plan-action archive-activate" data-action="activate">Задать товарный план на этот месяц</button>':'');
 }
-function planOperation(fn){
+function planOperation(fn,mark=true){
   if(!editRights())return;
-  try{const note=fn();planMark();if(typeof note==='string')planEl('plans-fact-note').textContent=note;renderPlanEditor();}catch(e){planEl('plans-error').textContent=e.message;}
+  try{const note=fn();if(mark)planMark();if(typeof note==='string')planEl('plans-fact-note').textContent=note;renderPlanEditor();}catch(e){planEl('plans-error').textContent=e.message;}
+}
+function copyPlanMonth(from,to){
+  const copySales=privatePayrollEnabled()||!!salesMonths[from]||planEditor.salesDirty.has(from);
+  if(copySales)planEditor.drafts[to]=PulsePlans.copy(editMonth(from));
+  const source=editorMotivation(from);
+  planEditor.motivation[to]=privatePayrollEnabled()?PulseMotivation.rulesForCopy(source,editorMotivation(to)):PulsePlans.copy(source);
+  planMark(copySales?'both':'motivation',to);
+}
+function sharedPlanChanges(){
+  const changes=[];
+  function append(title,base,keys,encode){
+    if(!keys.size)return;
+    const next=base.filter(row=>!keys.has(row[0]));
+    for(const key of keys)next.push(...encode(key));
+    if(!PulsePlanStore.same(base,next))changes.push({title,base,next});
+  }
+  append('Планы',planEditor.base,planEditor.salesDirty,key=>PulsePlans.encode({[key]:editMonth(key)}));
+  append('Параметры ЗП',planEditor.salaryBase,planEditor.payDirty,key=>PulseMotivation.sharedRows(key,editorMotivation(key)));
+  return changes;
 }
 function editPlanTarget(m){
   if(planEditor.name==='Отдел')return m.mode==='department'?m.department:m.template;
@@ -330,7 +361,9 @@ function editorHasInvalid(){return !!planEl('plans-detail').querySelector('[aria
 function planNavigate(key){
   if(planEditor.saving||!PulsePlans.period.test(key))return;
   if(editorHasInvalid()&&!confirm('Отбросить неверное значение поля?'))return;
-  planEditor.key=key;planEditor.name='Отдел';planEl('plans-error').textContent='';planEl('plans-fact-note').textContent='';renderPlanEditor();
+  planEditor.key=key;
+  planEditor.name=planEditor.tab==='motivation'&&!payrollOwner()&&sharedEmployeeName?sharedEmployeeName:'Отдел';
+  planEl('plans-error').textContent='';planEl('plans-fact-note').textContent='';renderPlanEditor();
 }
 function installPlans(){
   const dialog=planEl('plans-dialog'),detail=planEl('plans-detail');
@@ -341,11 +374,25 @@ function installPlans(){
   dialog.addEventListener('click',e=>{
     const b=e.target.closest('button');if(!b)return;
     const m=editMonth(),n=planEditor.name,names=planRoster(planEditor.key,m);
-    if(b.dataset.planTab){if(!privatePayrollEnabled()||editorHasInvalid())return;planEditor.tab=b.dataset.planTab;renderPlanEditor();return;}
-    if(b.dataset.payMode&&privatePayrollEnabled()&&editRights()&&n!=='Отдел'){
-      const pay=editorMotivation();if(b.dataset.payMode==='personal'){pay.personal[n]??={};}
+    if(b.dataset.planTab){
+      if(editorHasInvalid())return;
+      planEditor.tab=b.dataset.planTab;
+      if(planEditor.tab==='motivation'&&!payrollOwner()&&!privatePayrollEnabled()&&planEditor.name==='Отдел'&&sharedEmployeeName)planEditor.name=sharedEmployeeName;
+      renderPlanEditor();return;
+    }
+    if(b.dataset.resetMotField&&editRights()&&planEditor.tab==='motivation'){
+      const fields=editorMotivation().personal[n];
+      if(fields&&Object.hasOwn(fields,b.dataset.resetMotField)){
+        delete fields[b.dataset.resetMotField];planMark('motivation');renderPlanEditor();
+      }
+      return;
+    }
+    if(b.dataset.payMode&&planEditor.tab==='motivation'&&editRights()&&n!=='Отдел'){
+      const pay=editorMotivation();
+      if((b.dataset.payMode==='personal')===Object.hasOwn(pay.personal,n))return;
+      if(b.dataset.payMode==='personal'){pay.personal[n]={};}
       else if(Object.hasOwn(pay.personal,n)){if(Object.keys(pay.personal[n]).length&&!confirm('Вернуть условия менеджера к шаблону месяца?'))return;delete pay.personal[n];}
-      planMark();renderPlanEditor();return;
+      planMark('motivation');renderPlanEditor();return;
     }
     if(b.dataset.shift){planNavigate(relativeMonth(planEditor.key,Number(b.dataset.shift)));return;}
     if(b.dataset.person){if(editorHasInvalid()||b.dataset.person!=='Отдел'&&!canSeeSalary(b.dataset.person))return;planEditor.name=b.dataset.person;renderPlanEditor();return;}
@@ -363,25 +410,18 @@ function installPlans(){
     }
     if(action==='copy-previous'){
       const source=relativeMonth(planEditor.key,-1);
-      if(!salesMonths[source]&&!planEditor.dirty.has(source)){planEl('plans-error').textContent='За прошлый месяц план ещё не задан.';return;}
-      planOperation(()=>{
-        planEditor.drafts[planEditor.key]=PulsePlans.copy(editMonth(source));
-        if(privatePayrollEnabled())planEditor.motivation[planEditor.key]=PulseMotivation.rulesForCopy(editorMotivation(source),editorMotivation());
-      });return;
+      if(!salesMonths[source]&&!motivationMonths[source]&&!planEditor.dirty.has(source)){planEl('plans-error').textContent='За прошлый месяц план ещё не задан.';return;}
+      planOperation(()=>copyPlanMonth(source,planEditor.key),false);return;
     }
     if(action==='forward'){planEl('plans-forward').hidden=false;planEl('plans-through').min=relativeMonth(planEditor.key,1);planEl('plans-through').value=relativeMonth(planEditor.key,1);return;}
     if(action==='copy-through'){
       const until=planEl('plans-through').value;if(!PulsePlans.period.test(until)||until<=planEditor.key){planEl('plans-error').textContent='Выберите месяц после текущего.';return;}
       const keys=[];for(let k=relativeMonth(planEditor.key,1);k<=until;k=relativeMonth(k,1))keys.push(k);
-      if(keys.some(k=>salesMonths[k]||planEditor.dirty.has(k))&&!confirm('Заменить существующие планы до '+until+' в черновике?'))return;
+      if(keys.some(k=>salesMonths[k]||motivationMonths[k]||planEditor.dirty.has(k))&&!confirm('Заменить существующие планы до '+until+' в черновике?'))return;
       planOperation(()=>{
-        for(const k of keys){
-          planEditor.drafts[k]=PulsePlans.copy(m);
-          if(privatePayrollEnabled())planEditor.motivation[k]=PulseMotivation.rulesForCopy(editorMotivation(),editorMotivation(k));
-          planEditor.dirty.add(k);
-        }
+        for(const k of keys)copyPlanMonth(planEditor.key,k);
         planEl('plans-forward').hidden=true;
-      });return;
+      },false);return;
     }
     planOperation(()=>{
       if(action==='personal'){
@@ -411,17 +451,20 @@ function installPlans(){
     if(!editRights()||!planEditor.dirty.size||editorHasInvalid())return;
     const version=window.PulseAccess.version;
     try{
-      const all={...salesMonths};for(const k of planEditor.dirty)all[k]=editMonth(k);
-      const rows=PulsePlans.encode(all);
       planEditor.saving=true;renderPlanEditor();
-      let written;
       if(privatePayrollEnabled()){
         const edits=Object.fromEntries([...planEditor.dirty].map(k=>[k,{sales:editMonth(k),motivation:editorMotivation(k)}]));
         const result=await saveMotivationChanges(edits);if(version!==window.PulseAccess.version)return;
-        receivePayView(result);planEditor.payVersion=result.version;planEditor.requestId=null;written=result.plansGrid;
-      }else written=await saveConfigRows('Планы',planEditor.base,rows);
-      if(version!==window.PulseAccess.version)return;
-      loadSalesGrid(written);planEditor.base=written;planEditor.dirty.clear();planEl('plans-error').textContent='';render({preserveMops:true});
+        receivePayView(result);planEditor.payVersion=result.version;planEditor.requestId=null;loadSalesGrid(result.plansGrid);
+      }else{
+        const changes=sharedPlanChanges();
+        const result=changes.length?await saveSharedRows(changes):{};
+        if(version!==window.PulseAccess.version)return;
+        if(result['Планы'])loadSalesGrid(result['Планы']);
+        if(result['Параметры ЗП'])loadSharedPayroll(result['Параметры ЗП']);
+      }
+      planEditor.base=salesGrid;planEditor.salaryBase=salaryGrid;planEditor.dirty.clear();planEditor.salesDirty.clear();planEditor.payDirty.clear();
+      planEl('plans-error').textContent='';render({preserveMops:true});
     }catch(e){if(version===window.PulseAccess.version){planEl('plans-error').textContent=e.message;planEl('plans-resume').hidden=e.code!=='expired';}}
     finally{if(version===window.PulseAccess.version){planEditor.saving=false;renderPlanEditor();}}
   });
