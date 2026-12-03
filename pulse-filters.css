@@ -57,7 +57,9 @@
 .filter-section-count { padding: 1px 5px; border-radius: 4px; background: #d7e9ff; color: #174b8a; font-weight: 600; }
 
 .filter-values { display: flex; flex-direction: column; gap: 6px; min-width: 0; min-height: 0; }
-#filter-value-search { width: 100%; min-height: 34px; padding: 6px 8px; border: 1px solid #d5dfeb; border-radius: 6px; background: #fff; color: #1d2b3c; font: inherit; }
+.filter-value-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
+.filter-value-toolbar :is(input,select) { min-width: 0; min-height: 34px; padding: 6px 8px; border: 1px solid #d5dfeb; border-radius: 6px; background: #fff; color: #1d2b3c; font: inherit; }
+#filter-value-search { width: 100%; }
 #filter-value-search::placeholder { color: #5b687a; }
 .filter-value-list { min-height: 0; max-height: 280px; overflow: auto; }
 .filter-option { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: start; gap: 7px; padding: 6px 8px; border-radius: 5px; color: #25364b; cursor: pointer; }
@@ -73,7 +75,7 @@
 .filter-action { flex: none; padding: 5px 8px; border: 1px solid #d5dfeb; border-radius: 6px; background: #fff; color: #174b8a; font: inherit; cursor: pointer; }
 .filter-action:enabled:hover { background: #f0f6ff; }
 .filter-agent-scope .filter-action[aria-pressed="true"] { background: #e8f2ff; border-color: #5b92d1; color: #174b8a; }
-.filter-panel-body :is(button,input):focus-visible { outline: 2px solid #3478c8; outline-offset: -2px; }
+.filter-panel-body :is(button,input,select):focus-visible { outline: 2px solid #3478c8; outline-offset: -2px; }
 
 @media screen and (max-width: 979px) {
   .filter-panel-body { position: fixed; top: auto; right: 8px; bottom: 8px; max-height: min(530px, calc(100dvh - 16px)); }
@@ -83,4 +85,5 @@
   .filter-panel-body { left: 8px; width: auto; }
   .filter-columns { gap: 8px; }
   .filter-sections { padding-right: 6px; }
+  .filter-value-toolbar { grid-template-columns: minmax(0, 1fr); }
 }

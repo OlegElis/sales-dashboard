@@ -2,14 +2,14 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="pulse-build" content="da2048f22bebd4ec">
+<meta name="pulse-build" content="fbf674a248dc0963">
 <meta name="pulse-writer" content="b564ef95c3a53e58">
 <script src="pulse-release.js?v=1e7c0e32c7402031" integrity="sha256-HnwOMsdAIDGRZTLZq421zv2Lcgj92TDv9Cc1ripDy4M="></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Пульс отдела продаж - ГК ОПОРА</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23fff'/%3E%3Cpolyline points='0,32 10,32 18,10 26,54 34,18 40,42 48,32 64,32' stroke='%23A32D2D' stroke-width='5' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap&v=da2048f22bebd4ec" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap&v=fbf674a248dc0963" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js?v=4.4.1"></script>
 <style>
 :root{--bg:#f5f4f0;--surface:#fff;--s2:#f0ede8;--border:rgba(0,0,0,0.08);--border2:rgba(0,0,0,0.15);--text:#1a1a18;--t2:#6b6a65;--t3:#9b9a95;--green:#3B6D11;--gbg:#EAF3DE;--amber:#854F0B;--abg:#FAEEDA;--aborder:#FAC775;--red:#A32D2D;--rbg:#FCEBEB;--blue:#185FA5;--bbg:#E6F1FB;--r:12px;--rs:8px;}
@@ -769,7 +769,7 @@ body.auth-locked{overflow:hidden}
 <link rel="stylesheet" href="pulse-indicators.css?v=029237d1be8392a9" integrity="sha256-ApI30b6DkqkpkX8wM/MFmKz8Xqi6qpjlon45CZiLk9w=">
 <link rel="stylesheet" href="pulse-terminations.css?v=827bcfc357c20f36" integrity="sha256-gnvPw1fCDza8xr7nBvvlY+xDcqJ1SN2ASSpbe0j7Cws=">
 <link rel="stylesheet" href="pulse-month-navigation.css?v=2e7e527e6e44f07b" integrity="sha256-Ln5Sfm5E8HsAukXZ7z9ASFipASzszHMLwuD5np5QCnI=">
-<link rel="stylesheet" href="pulse-filters.css?v=e8acfdbac11a50a8" integrity="sha256-6Kz9usEaUKg9SpiyIBPkTKGq4rVb6AyFlFa4pH+/OqU=">
+<link rel="stylesheet" href="pulse-filters.css?v=f75a52be55fe0ef2" integrity="sha256-91pSvlX+DvLhoB7t2wQaw0S1A3y6Com1VQQDZFbrhqE=">
 <link rel="stylesheet" href="pulse-acquisition.css?v=3728a4c70a4f63cd" integrity="sha256-NyikxwpPY81M/J4V8DlK8+debxwUQmSzP48SE4m1i1Y=">
 <link rel="stylesheet" href="modal-frame.css?v=6e2767f1391c0888" integrity="sha256-bidn8TkcCIiU+K1uz6C4bUlk/AHbOZcoL2C5Bd6ks4U=">
 <link rel="stylesheet" href="pulse-login.css?v=504e55674ecb4620" integrity="sha256-UE5VZ07LRiDMA7/4Q5QwyCrq52LzJTmauwBKvo0UI3I=">
@@ -1187,7 +1187,13 @@ function sourceSignature(meta){return JSON.stringify([meta[16],meta[17],String(m
             <div class="filter-columns">
               <div class="filter-sections" id="filter-sections" role="group" aria-label="Разделы фильтров"></div>
               <div class="filter-values" id="filter-values">
-                <input type="search" id="filter-value-search" autocomplete="off" placeholder="Найти в «менеджерах»" aria-label="Найти в «менеджерах»">
+                <div class="filter-value-toolbar">
+                  <input type="search" id="filter-value-search" autocomplete="off" placeholder="Найти в «менеджерах»" aria-label="Найти в «менеджерах»">
+                  <select id="filter-value-sort" aria-label="Сортировка значений">
+                    <option value="count">По сделкам ↓</option>
+                    <option value="name">По алфавиту</option>
+                  </select>
+                </div>
                 <div class="filter-agent-scope" id="filter-agent-scope" hidden>
                   <button type="button" class="filter-action" id="filter-agent-with" data-agent-scope="with" disabled>С агентом</button>
                   <button type="button" class="filter-action" id="filter-agent-without" data-agent-scope="without" disabled>Без агента</button>
@@ -1554,10 +1560,14 @@ function renderFilterValues(extended){
   const options=filterOptions(key,extended),counts=filterDealCounts(key);
   const list=document.getElementById('filter-value-list'),scroll=list.scrollTop;
   const focus=document.activeElement,focusedValue=focus?.dataset?.segment===key?focus.value:undefined;
+  const sortByCount=document.getElementById('filter-value-sort').value!=='name';
   const rows=options.map(([value,label])=>{
     const id=String(value??''),count=counts.get(id)||0;
     return {id,label,count};
-  }).sort((a,b)=>Number(a.count===0)-Number(b.count===0));
+  }).sort((a,b)=>{
+    const order=sortByCount?b.count-a.count:Number(a.count===0)-Number(b.count===0);
+    return order||a.label.localeCompare(b.label,'ru');
+  });
   let replacement;
   list.replaceChildren(...rows.map(({id,label,count})=>{
     const row=document.createElement('label');
@@ -1611,6 +1621,11 @@ document.getElementById('filter-panel').addEventListener('toggle',event=>{
 });
 const segmentFilterHost=document.getElementById('segment-filters');
 segmentFilterHost.onchange=event=>{
+  if(event.target.id==='filter-value-sort'){
+    document.getElementById('filter-value-list').scrollTop=0;
+    renderFilterValues(extendedFeed());
+    return;
+  }
   const {segment}=event.target.dataset;
   if(!segment)return;
   const {checked,value}=event.target;
@@ -2334,8 +2349,32 @@ function heartbeatPlanTip(target,plan,items,key,todayKey,today){
   }
   return key<todayKey?label+' · факт '+boardNumber(actual/days,1)+' в день':label;
 }
+function heartbeatOverview(months,grain,now,todayKey){
+  const items=new Map(),byMonth=new Map(),byYear=grain==='year';
+  for(const {y,m} of months){
+    const month=monthKey(y,m),key=byYear?String(y):month;
+    if(!items.has(key))items.set(key,{key,label:byYear?key:MONTHS_RU[m-1].slice(0,3),
+      value:0,terminated:0,future:new Date(y,m-1,1)>now,today:false});
+    const item=items.get(key);
+    if(month===todayKey)item.today=true;
+    byMonth.set(month,item);
+  }
+  for(const row of filteredStatRows()){
+    const name=row[COL.responsible];
+    if(!isPaidRow(row)||isTechMop(name)||(activeMop?name!==activeMop:!selectedMops.has(name)))continue;
+    const date=parseDate(row[COL.datePaid]);
+    if(!date)continue;
+    const item=byMonth.get(monthKey(date.getFullYear(),date.getMonth()+1));
+    if(!item)continue;
+    item.value++;
+    if(isTerminatedSale(row))item.terminated++;
+  }
+  return [...items.values()];
+}
 function heartbeatModel(){
-  const now=new Date(),single=singlePeriodMonth(),months=periodMonths(),todayKey=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
+  const now=new Date(),single=singlePeriodMonth(),months=periodMonths(),todayKey=monthKey(now.getFullYear(),now.getMonth()+1);
+  const yearOverview=periodYears().length>1||currentReportPeriod(now).unit==='all';
+  const grain=single?'day':yearOverview?'year':'month';
   let plan=null,strongThreshold=null,items,waiting=false,planTip=null;
   if(single){
     const {y,m}=months[0],count=daysInMonth(y,m),series=monthSalesSeries(y,m),key=y+'-'+String(m).padStart(2,'0');
@@ -2356,15 +2395,8 @@ function heartbeatModel(){
         return paid&&paid>=start&&paid<=now;
       });
     }
-  }else{
-    items=months.map(({y,m})=>{
-      const key=monthKey(y,m),series=monthSalesSeries(y,m);
-      return {key,label:MONTHS_RU[m-1].slice(0,3)+(periodYears().length>1?' '+String(y).slice(2):''),
-        value:Object.values(series.dailyDeals).reduce((a,b)=>a+b,0),
-        terminated:Object.values(series.dailyTerminations).reduce((a,b)=>a+b,0),future:new Date(y,m-1,1)>now,today:key===todayKey};
-    });
-  }
-  return {single,items,plan,strongThreshold,waiting,planTip};
+  }else items=heartbeatOverview(months,grain,now,todayKey);
+  return {single,grain,items,plan,strongThreshold,waiting,planTip};
 }
 const PULSE_BASE=40,PULSE_PEAK=26,PULSE_HEIGHT=50;
 function dealCountText(count){
@@ -2436,25 +2468,30 @@ function renderHeartbeat(){
   renderMonthNavigation();
   const calendar=document.getElementById('heartbeat-calendar');calendar.classList.toggle('month-mode',!model.single);
   document.getElementById('heartbeat-tip').hidden=true;
-  const months=document.getElementById('heartbeat-months');months.innerHTML='';
+  const periods=document.getElementById('heartbeat-months');periods.innerHTML='';
   if(!model.single){
-    months.style.gridTemplateColumns='repeat('+model.items.length+',minmax(0,1fr))';
+    periods.style.gridTemplateColumns='repeat('+model.items.length+',minmax(0,1fr))';
     model.items.forEach(item=>{
       const cell=document.createElement('button');cell.type='button';cell.className='dbtn'+(item.today?' today':'')+(item.future?' future':'');cell.disabled=item.future;
       cell.innerHTML='<span class="dbtn-num">'+htmlText(item.label)+'</span>';
-      cell.title=item.key+': '+(item.terminated?'продано '+item.value+', расторгнуто '+item.terminated:item.value+' сделок');
-      cell.onclick=()=>selectReportMonth(...item.key.split('-').map(Number));months.appendChild(cell);
+      const [y,m]=item.key.split('-').map(Number);
+      const period=model.grain==='year'?y+' год':MONTHS_RU[m-1]+' '+y;
+      cell.title=period+': '+(item.terminated?'продано '+item.value+', расторгнуто '+item.terminated:dealCountText(item.value));
+      cell.setAttribute('aria-label',cell.title);
+      cell.onclick=model.grain==='year'?()=>selectWholeYear(y):()=>selectReportMonth(y,m);
+      periods.appendChild(cell);
     });
   }
   host.innerHTML='';
   if(!model.items.length||!document.createElementNS)return;
   const ar=host.getBoundingClientRect();
-  const cells=[...(model.single?document.getElementById('day-btns'):months).children].map(cell=>{const r=cell.getBoundingClientRect();return {l:r.left-ar.left,c:r.left-ar.left+r.width/2,r:r.right-ar.left,w:r.width};});
+  const cells=[...(model.single?document.getElementById('day-btns'):periods).children].map(cell=>{const r=cell.getBoundingClientRect();return {l:r.left-ar.left,c:r.left-ar.left+r.width/2,r:r.right-ar.left,w:r.width};});
   if(cells.length!==model.items.length||!ar.width)return;
   const NS='http://www.w3.org/2000/svg',svg=document.createElementNS(NS,'svg');
   const g=heartbeatGeometry(model,cells);
   const planLine=g.planY===null?null:{x1:g.startX,x2:g.endX,y1:g.planY,y2:g.planY};
-  host.appendChild(svg);svg.setAttribute('viewBox','0 0 '+ar.width+' '+PULSE_HEIGHT);svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('role','img');svg.setAttribute('aria-label','Пульс продаж: '+(model.single?'по дням':'по месяцам'));
+  const scope={day:'по дням',month:'по месяцам',year:'по годам'}[model.grain];
+  host.appendChild(svg);svg.setAttribute('viewBox','0 0 '+ar.width+' '+PULSE_HEIGHT);svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('role','img');svg.setAttribute('aria-label','Пульс продаж: '+scope);
   function add(tag,attrs,parent=svg){
     const node=document.createElementNS(NS,tag);
     for(const [key,value] of Object.entries(attrs))node.setAttribute(key,value);

@@ -170,7 +170,7 @@ assert.equal(preset(firstYear,'Прошлый год').disabled,true);
 const business = `({capture,scoreboardState,dealsAdjusted,dealsForecast,
   history:myChart.data,daily:myChartDaily.data,dailyPoints:buildDailyModel().points,
   ranking:document.getElementById('rtbody').children.map(row=>row.innerHTML),
-  terminated:heartbeatModel().items.map(item=>item.terminated),
+  pulse:heartbeatModel().items.map(({key,value,terminated})=>({key,value,terminated})),
   terminationTile:document.getElementById('terminated-sales').textContent})`;
 const yearMonths = Array.from({length:12},(_,i)=>i+1);
 const scenarios = [
@@ -189,7 +189,13 @@ for(const {label,footer=label,years,months,choose} of scenarios){
   baseline.run(setup+oldRange+(years.length>1||!months.length?'dailyGrain="month";':'')+'render()');
   current.run(setup+choose);
   const actual = current.json(business);
-  assert.deepEqual(actual,baseline.json(business),label+' amounts, payroll, ranking, charts and terminations');
+  const expected=baseline.json(business);
+  if(years.length>1)expected.pulse=years.map(year=>{
+    const months=expected.pulse.filter(item=>item.key.startsWith(year+'-'));
+    return {key:String(year),value:months.reduce((sum,item)=>sum+item.value,0),
+      terminated:months.reduce((sum,item)=>sum+item.terminated,0)};
+  });
+  assert.deepEqual(actual,expected,label+' amounts, payroll, ranking, charts and terminations');
   const ordered=months.length?[...months].sort((a,b)=>a-b):yearMonths;
   const range=years.flatMap(y=>ordered.map(m=>({y,m})));
   assert.deepEqual(current.json('periodMonths()'),range,label+' computed months');
@@ -202,6 +208,6 @@ for(const {label,footer=label,years,months,choose} of scenarios){
   assert.deepEqual(current.json('periodMonths()'),range,label+' remains selected after opening the picker');
   console.log(label,JSON.stringify({deals:actual.capture.totalDeals,sumRUB:actual.capture.totalSum,
     plan:actual.scoreboardState.visualPlan,forecast:actual.dealsForecast,
-    terminations:actual.terminated.reduce((sum,n)=>sum+n,0),payrollDifferenceRUB:0}));
+    terminations:actual.pulse.reduce((sum,item)=>sum+item.terminated,0),payrollDifferenceRUB:0}));
 }
 console.log('Period picker: presets, annual chart scales, accurate labels and exact pre-change results, future limits, filtered counts and shared navigation');

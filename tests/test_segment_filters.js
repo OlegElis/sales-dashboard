@@ -46,6 +46,8 @@ const scenarios = [
 for(const [label,filters] of scenarios){
   for(const app of [current,reference])renderScope(app,filters);
   const before=reference.json(business),after=json(business);
+  assert.equal(after.pulse.grain,'day');
+  before.pulse.grain='day';
   const changes=Object.keys(before).filter(key=>!isDeepStrictEqual(before[key],after[key]));
   assert.deepEqual(changes,[],label+' matches the previous report');
   assert.ok(after.capture.totalDeals>0&&after.capture.totalDeals<106);
@@ -54,6 +56,9 @@ for(const [label,filters] of scenarios){
 
 const menu=element('filter-panel'),host=element('segment-filters'),input=element('filter-value-search');
 const list=element('filter-value-list');
+const sort=element('filter-value-sort');
+sort.id='filter-value-sort';
+const sortBy=value=>{sort.value=value;host.onchange({target:sort});};
 const open=()=>{menu.open=true;menu.listeners.toggle[0]({currentTarget:menu});};
 const click=dataset=>host.onclick({target:{closest:()=>({dataset})}});
 const section=key=>click({filterSection:key});
@@ -75,6 +80,8 @@ assert.deepEqual([...sections().matchAll(/data-filter-section="([a-z]+)"/g)].map
 assert.match(sections(),/data-filter-section="managers" aria-pressed="true"/);
 assert.equal(input.placeholder,'Найти в «менеджерах»');
 const otherManagerCount=count(choice(secondManager));
+const dealsOrder=list.children.map(count);
+assert.deepEqual(dealsOrder,[...dealsOrder].sort((a,b)=>b-a),'Default order uses numeric counts');
 const order=list.children.map(row=>count(row)>0);
 assert.deepEqual(order,[...order].sort((a,b)=>Number(b)-Number(a)),'Zero counts follow positive counts');
 const zero=list.children.find(row=>count(row)===0);
@@ -89,6 +96,19 @@ assert.equal(count(choice(secondManager)),otherManagerCount,'The manager section
 assert.equal(element('filters-label').textContent,'Фильтры (1)');
 assert.match(sections(),/data-filter-section="managers"[^>]+><span>Менеджеры<\/span><span class="filter-section-count">1/);
 assert.match(element('selected-filter-chips').innerHTML,/data-chip-key="managers"[^>]+><span class="filter-chip-label">Менеджеры: /);
+const byDeals=list.children.map(row=>row.children[0].value);
+sortBy('name');
+const alphabetical=list.children.map(row=>({label:row.children[1].textContent,hasDeals:count(row)>0}));
+assert.deepEqual(alphabetical.map(row=>row.hasDeals),order);
+for(const hasDeals of [true,false]){
+  const labels=alphabetical.filter(row=>row.hasDeals===hasDeals).map(row=>row.label);
+  assert.deepEqual(labels,[...labels].sort((a,b)=>a.localeCompare(b,'ru')));
+}
+assert.equal(choice(manager).children[0].checked,true,'Sorting preserves the active selection');
+assert.equal(element('filters-label').textContent,'Фильтры (1)');
+assert.equal(menu.open,true);
+sortBy('count');
+assert.deepEqual(list.children.map(row=>row.children[0].value),byDeals);
 
 section('groups');
 checkValue('БФЛ',true);
@@ -114,11 +134,15 @@ input.id='filter-value-search';input.value=label.toLocaleUpperCase('ru');
 host.oninput({target:input});
 assert.equal(list.children,items,'Search only changes visibility of the existing choices');
 assert.ok(!choice(manager).hidden&&list.children.some(row=>row.hidden));
+sortBy('name');
+assert.equal(input.value,label.toLocaleUpperCase('ru'),'Sorting preserves the search');
+assert.ok(!choice(manager).hidden&&list.children.some(row=>row.hidden));
 input.value='нет такого менеджера';host.oninput({target:input});
 assert.equal(element('filter-no-matches').hidden,false);
 assert.ok(list.children.every(row=>row.hidden));
 menu.open=false;open();
 assert.equal(input.value,'');
+assert.equal(sort.value,'name','Reopening preserves the sort');
 assert.match(sections(),/data-filter-section="managers" aria-pressed="true"/);
 section('groups');menu.open=false;open();
 assert.match(sections(),/data-filter-section="groups" aria-pressed="true"/,'Reopening restores the last section');
