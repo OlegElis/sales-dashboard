@@ -11,6 +11,65 @@ dialog.modal-shell::backdrop{background:rgba(0,0,0,.45);backdrop-filter:blur(2px
 .modal-shell .modal-body{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:16px 20px;scroll-behavior:auto}
 .modal-body table{border-collapse:separate;border-spacing:0}.modal-body thead th{position:sticky;top:-16px;z-index:2;background:var(--s2)}
 .modal-body .day-section,.modal-body .zp-deals-table-wrap{overflow:visible}
+.modal-shell .modal-frame:has(#chart-day-detail:not([hidden])){max-width:780px}
+.modal-frame:has(#chart-day-detail:not([hidden])) .modal-header .day-card-title{font-size:20px}
+.chart-day-metrics{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;
+  margin:0;
+}
+.chart-day-metrics > div{padding:10px 12px;border:1px solid #dfe8f3;border-radius:8px;background:#f3f7fc}
+.chart-day-metrics dt{font-size:12px;color:#465b73}
+.chart-day-metrics dd{margin:4px 0 0;font-size:20px;font-weight:650;color:#172e47;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.chart-day-groups{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:6px;
+  margin:10px 0 14px;
+  padding:0;
+  list-style:none;
+}
+.chart-day-groups li{display:flex;align-items:center;gap:6px;padding:4px 7px;border-radius:5px;background:#f0f3f7;font-size:12px;color:#364d64}
+.chart-day-groups i{width:9px;height:9px;border-radius:2px}
+.chart-day-groups li.chart-day-terminated{background:#fcecec;color:#9e3734}
+.chart-day-managers{display:grid;gap:10px}
+.chart-day-manager{overflow:hidden;border:1px solid #dfe6ee;border-radius:8px}
+.chart-day-manager-head{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:4px 12px;
+  padding:9px 12px;
+  background:#f6f8fb;
+}
+.chart-day-manager-head h3{margin:0;color:#213951;font-size:14px;font-weight:650}
+.chart-day-manager-head > span{font-size:12px;color:#465b73;font-variant-numeric:tabular-nums}
+.chart-day-contracts{margin:0;padding:0;list-style:none}
+.chart-day-contract{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) max-content;
+  align-items:start;
+  gap:8px 14px;
+  padding:9px 12px;
+  font-size:13px;
+}
+.chart-day-contract + .chart-day-contract{border-top:1px solid #e8edf3}
+.chart-day-client{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 8px;overflow-wrap:anywhere}
+.chart-day-client a{color:#18598f;font-weight:600;text-decoration:none}
+.chart-day-client a:is(:hover,:focus-visible){text-decoration:underline}
+.chart-day-client span,.chart-day-products{color:#566a7e;font-size:11px}
+.chart-day-client span.chart-day-terminated{color:#9e3734}
+.chart-day-service{margin-top:3px;color:#273d54;overflow-wrap:anywhere}
+.chart-day-products{margin-top:2px;overflow-wrap:anywhere}
+.chart-day-contract-amount{color:#172e47;font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:480px){
+  .chart-day-metrics dd{font-size:17px}
+  .chart-day-contract{column-gap:8px;padding-inline:9px}
+  .chart-day-manager-head{padding-inline:9px}
+}
 .modal-subhead{padding:0 20px;flex:none;border-bottom:1px solid var(--border)}
 .modal-help-nav{display:flex;gap:6px;flex-wrap:wrap;padding:10px 20px;border-bottom:1px solid var(--border);flex:none}
 .modal-help-nav a{color:var(--blue);text-decoration:none;font-size:11px;padding:4px 6px;border:1px solid var(--border);border-radius:6px}.modal-body .help-h{scroll-margin-top:16px}

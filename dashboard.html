@@ -2,14 +2,14 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="pulse-build" content="1dda5940297421a9">
+<meta name="pulse-build" content="5191419109a5c5b7">
 <meta name="pulse-writer" content="b564ef95c3a53e58">
 <script src="pulse-release.js?v=1e7c0e32c7402031" integrity="sha256-HnwOMsdAIDGRZTLZq421zv2Lcgj92TDv9Cc1ripDy4M="></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Пульс отдела продаж - ГК ОПОРА</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23fff'/%3E%3Cpolyline points='0,32 10,32 18,10 26,54 34,18 40,42 48,32 64,32' stroke='%23A32D2D' stroke-width='5' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap&v=1dda5940297421a9" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap&v=5191419109a5c5b7" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js?v=4.4.1"></script>
 <style>
 :root{--bg:#f5f4f0;--surface:#fff;--s2:#f0ede8;--border:rgba(0,0,0,0.08);--border2:rgba(0,0,0,0.15);--text:#1a1a18;--t2:#6b6a65;--t3:#9b9a95;--green:#3B6D11;--gbg:#EAF3DE;--amber:#854F0B;--abg:#FAEEDA;--aborder:#FAC775;--red:#A32D2D;--rbg:#FCEBEB;--blue:#185FA5;--bbg:#E6F1FB;--r:12px;--rs:8px;}
@@ -771,7 +771,7 @@ body.auth-locked{overflow:hidden}
 <link rel="stylesheet" href="pulse-month-navigation.css?v=2e7e527e6e44f07b" integrity="sha256-Ln5Sfm5E8HsAukXZ7z9ASFipASzszHMLwuD5np5QCnI=">
 <link rel="stylesheet" href="pulse-filters.css?v=f75a52be55fe0ef2" integrity="sha256-91pSvlX+DvLhoB7t2wQaw0S1A3y6Com1VQQDZFbrhqE=">
 <link rel="stylesheet" href="pulse-acquisition.css?v=3728a4c70a4f63cd" integrity="sha256-NyikxwpPY81M/J4V8DlK8+debxwUQmSzP48SE4m1i1Y=">
-<link rel="stylesheet" href="modal-frame.css?v=6e2767f1391c0888" integrity="sha256-bidn8TkcCIiU+K1uz6C4bUlk/AHbOZcoL2C5Bd6ks4U=">
+<link rel="stylesheet" href="modal-frame.css?v=6bb332d601f5d35c" integrity="sha256-a7My1gH101zonR1m26Zp0OW240/oK6jeD1qQM5swcno=">
 <link rel="stylesheet" href="pulse-login.css?v=504e55674ecb4620" integrity="sha256-UE5VZ07LRiDMA7/4Q5QwyCrq52LzJTmauwBKvo0UI3I=">
 <link rel="stylesheet" href="pulse-plans.css?v=e3d74cff61d724ea" integrity="sha256-49dM/2HXJOptBIVsNRiODTzYwtUHMIfBdfAZGDO/pmw=">
 <script src="modal-frame.js?v=f5b832c94b18881e" defer integrity="sha256-9bgyyUsYiB4v2HyUPzt8zQe1YL+g8SFBjbIXuQQxP+4="></script>
@@ -1315,7 +1315,7 @@ function sourceSignature(meta){return JSON.stringify([meta[16],meta[17],String(m
       <div id="daily-summary" class="daily-summary"></div>
       <div id="daily-legend" class="daily-layers" role="group" aria-label="Слои графика"></div>
       <div class="daily-chart-frame">
-        <canvas id="dailyChart" role="img" aria-labelledby="daily-grain-title daily-title" aria-describedby="daily-summary"></canvas>
+        <canvas id="dailyChart" tabindex="-1" role="img" aria-labelledby="daily-grain-title daily-title" aria-describedby="daily-summary"></canvas>
       </div>
     </section>
 
@@ -3754,8 +3754,8 @@ function dailyGroupPlan(key,groups){
   const counts=Object.entries(targets).filter(([n,v])=>groups.has(dailyGroupForProduct(n))&&Number.isSafeInteger(v));
   return counts.length?counts.reduce((s,[,v])=>s+v,0):null;
 }
-function chartSalesIndex(groups,today){
-  const days=new Map(),months=new Map(),years=new Map();
+function chartSalesIndex(groups,today,detailMonth=null){
+  const days=new Map(),months=new Map(),years=new Map(),dealsByDay=new Map();
   const manualMops=periodMops.some(name=>!selectedMops.has(name));
   let first='';
   function add(map,key,group,agent,terminated){
@@ -3771,12 +3771,16 @@ function chartSalesIndex(groups,today){
     if(!first||key<first)first=key;
     const group=saleGroup(row);
     if(!groups.has(group)||!matchesFilters(row)||(activeMop?name!==activeMop:manualMops&&!selectedMops.has(name)))continue;
-    const terminated=isTerminatedSale(row);
+    const terminated=isTerminatedSale(row),month=key.slice(0,7);
     add(days,key,group,row._agentId,terminated);
-    add(months,key.slice(0,7),group,row._agentId,terminated);
+    add(months,month,group,row._agentId,terminated);
     add(years,key.slice(0,4),group,row._agentId,terminated);
+    if(month===detailMonth){
+      if(!dealsByDay.has(key))dealsByDay.set(key,[]);
+      dealsByDay.get(key).push(row);
+    }
   }
-  return {days,months,years,first};
+  return {days,months,years,first,dealsByDay};
 }
 function dailyEvents(points,target){
   const past=points.filter(p=>p.observed),events=[];
@@ -3796,7 +3800,7 @@ function buildDailyModel(grain=dailyGrain,now=new Date()){
   const today=dateKey(now),currentKey=today.slice(0,7),focus=dailyFocus(now,grain);
   const [year,month]=focus.split('-').map(Number);
   const groups=new Set(dailyGroups.filter(g=>dailyEnabled.has(g)&&(!segmentFilters.groups.size||segmentFilters.groups.has(g))));
-  const ix=chartSalesIndex(groups,today),empty={byGroup:{},total:0,agents:0,terminated:0,bflTerminated:0};
+  const ix=chartSalesIndex(groups,today,grain==='day'?focus:null),empty={byGroup:{},total:0,agents:0,terminated:0,bflTerminated:0};
   const points=[],current=focus===currentKey,model={grain,focus,groups,points,current,events:[],hasAgents:extendedFeed(),hasPrevious:false,target:null};
   function point(key,base,extra){points.push({...empty,...base,key,index:points.length,...extra});}
   if(grain==='day'){
@@ -3817,7 +3821,7 @@ function buildDailyModel(grain=dailyGrain,now=new Date()){
     }
     const pace=monthPace(cum,elapsed,n);
     for(const p of points)p.forecast=current&&p.index+1>=elapsed?Math.round(pace.rate*(p.index+1)):null;
-    Object.assign(model,{title:MONTHS_RU[month-1]+' '+year,target,total:cum,elapsed,pace,hasPrevious:points.some(p=>p.previous!==null),events:dailyEvents(points,target)});
+    Object.assign(model,{title:MONTHS_RU[month-1]+' '+year,target,total:cum,elapsed,pace,hasPrevious:points.some(p=>p.previous!==null),events:dailyEvents(points,target),dealsByDay:ix.dealsByDay});
   }else if(grain==='month'){
     const keys=unitMonthKeys(focus,12,true),plans=new Map();
     const plan=k=>{if(!plans.has(k))plans.set(k,dailyGroupPlan(k,groups));return plans.get(k);};
@@ -3844,12 +3848,15 @@ function buildDailyModel(grain=dailyGrain,now=new Date()){
 }
 function selectDailyPoint(model,i){
   const p=model.points[i];if(!p?.selectable)return;
-  const [y,m,d]=p.key.split('-').map(Number);
-  if(model.grain==='day'&&singlePeriodMonth())return selectReportDay(d);
+  if(model.grain==='day'){
+    if(p.observed&&p.total)renderChartDayCard(p,model.dealsByDay.get(p.key));
+    return;
+  }
+  const [y,m]=p.key.split('-').map(Number);
   const period={unit:m?'month':'year',year:y,value:m};
   if(!reportPeriodAvailable(period,new Date()))return;
   dailyGrain=model.grain==='year'?'month':'day';saveGrains();
-  applyReportPeriod(period,d??null);
+  applyReportPeriod(period);
 }
 
 
@@ -4096,7 +4103,7 @@ function clearProtectedView(){
   document.querySelectorAll('dialog[open]').forEach(node=>node.close());
   document.querySelectorAll('.cockpit-menu[open]').forEach(node=>{node.open=false;});
   document.querySelectorAll('.open').forEach(node=>node.classList.remove('open'));
-  for(const id of ['rtbody','day-deals-wrap','day-meetings-wrap','zp-deals-tbody','zp-conv-detail','zp-detail-rows','zp-formula-table','zp-salary-stack','zp-stack-legend','zp-deal-summary','zp-calculation-note','zp-name','zp-total','zp-gap','zp-department-total','zp-sales-plan','goods-owner','goods-period','goods-body','tile-goods','id-result-body','access-list']){const node=document.getElementById(id);if(node)node.innerHTML='';}
+  for(const id of ['rtbody','day-deals-wrap','day-meetings-wrap','chart-day-detail','zp-deals-tbody','zp-conv-detail','zp-detail-rows','zp-formula-table','zp-salary-stack','zp-stack-legend','zp-deal-summary','zp-calculation-note','zp-name','zp-total','zp-gap','zp-department-total','zp-sales-plan','goods-owner','goods-period','goods-body','tile-goods','id-result-body','access-list']){const node=document.getElementById(id);if(node)node.innerHTML='';}
   for(const [selector,markup] of protectedMarkup){const node=document.querySelector(selector);if(node){node.innerHTML=markup;node.removeAttribute('title');}}
   const terminated=document.getElementById('terminated-sales');
   if(terminated){terminated.hidden=true;terminated.textContent='';terminated.onclick=null;}
@@ -4493,12 +4500,63 @@ function openTerminatedDeals(sales,name=''){
   renderDealList(title,[],rows,summary);
 }
 
+function renderChartDayCard(point,deals){
+  const people=new Map(),money=value=>value.toLocaleString('ru-RU',{maximumFractionDigits:2})+' ₽';
+  let total=0;
+  for(const row of deals){
+    const name=row[COL.responsible],amount=parseSum(row[COL.sum]);
+    if(!people.has(name))people.set(name,{name,deals:[],amount:0});
+    const person=people.get(name);
+    person.deals.push(row);
+    person.amount+=amount;
+    total+=amount;
+  }
+  const groups=dailyGroups.filter(group=>point.byGroup[group]).map(group=>
+    `<li><i style="background:${SERVICE_COLORS[group]}" aria-hidden="true"></i>${htmlText(group)} <b>${point.byGroup[group]}</b></li>`);
+  if(point.terminated)groups.push(`<li class="chart-day-terminated">Расторгнуто <b>${point.terminated}</b></li>`);
+  const managers=[...people.values()].sort((a,b)=>b.deals.length-a.deals.length||a.name.localeCompare(b.name,'ru'));
+  function contract(row){
+    const id=htmlText(row[COL.id]),service=row._service||saleGroup(row),products=row._products||[];
+    const showProducts=products.length&&(products.length>1||products[0]!==service);
+    const label=htmlText(row[COL.clientName]||'Сделка '+row[COL.id]);
+    const amount=row[COL.sum]?money(parseSum(row[COL.sum])):'-';
+    return `<li class="chart-day-contract" data-chart-deal="${id}">
+      <div>
+        <div class="chart-day-client"><a href="${htmlText(row[COL.dealLink])}" target="_blank" rel="noopener">${label}</a><span>#${id}</span>${isTerminatedSale(row)?'<span class="chart-day-terminated">Расторгнута</span>':''}</div>
+        <div class="chart-day-service">${htmlText(service)}</div>
+        ${showProducts?`<div class="chart-day-products">${products.map(htmlText).join(' · ')}</div>`:''}
+      </div>
+      <strong class="chart-day-contract-amount">${amount}</strong>
+    </li>`;
+  }
+  const detail=document.getElementById('chart-day-detail');
+  detail.innerHTML=`<dl class="chart-day-metrics" aria-label="Итоги столбика">
+    <div><dt>Сделки</dt><dd id="chart-day-deals">${deals.length}</dd></div>
+    <div><dt>Сумма договоров</dt><dd id="chart-day-amount">${money(total)}</dd></div>
+  </dl>
+  <ul class="chart-day-groups" aria-label="Состав сделок">${groups.join('')}</ul>
+  <div class="chart-day-managers">${managers.map(person=>`<section class="chart-day-manager">
+    <div class="chart-day-manager-head"><h3>${htmlText(person.name)}</h3><span>${dealCountText(person.deals.length)} · ${money(person.amount)}</span></div>
+    <ul class="chart-day-contracts">${person.deals.map(contract).join('')}</ul>
+  </section>`).join('')}</div>`;
+  detail.hidden=false;
+  document.getElementById('day-modal-title').textContent=point.fullDate;
+  document.getElementById('day-modal-sub').textContent='Сделки на графике «По дням»';
+  document.getElementById('day-meetings-section').hidden=true;
+  document.getElementById('day-deals-section').hidden=true;
+  document.getElementById('dailyChart').focus({preventScroll:true});
+  openPulseModal('day-overlay');
+}
+
 function renderDealList(title,meetings,deals,terminationSummary=''){
   // ID встреч и сделок для проверки "в один день"
   const meetingIds=new Set(meetings.map(r=>r._dealId).filter(Boolean));
   const dealIds=new Set(deals.map(r=>r._dealId));
 
   document.getElementById('day-modal-title').textContent=title;
+  const chartDetail=document.getElementById('chart-day-detail');
+  chartDetail.hidden=true;chartDetail.innerHTML='';
+  document.getElementById('day-deals-section').hidden=false;
   document.getElementById('day-meetings-section').hidden=!!terminationSummary;
   document.getElementById('day-modal-sub').textContent=
     terminationSummary||`Встреч: ${meetings.length} · Сделок: ${deals.length}${deals.some(r=>meetingIds.has(r._dealId))?` · ⚡ ${deals.filter(d=>meetingIds.has(d._dealId)).length} встреча=сделка в один день`:''}`;
@@ -4628,11 +4686,12 @@ document.addEventListener('DOMContentLoaded',renderDirectionLabels);
     <div class="modal-header"><div class="modal-header-title"><div class="day-card-title" id="day-modal-title"></div><div class="day-card-sub" id="day-modal-sub"></div></div><button type="button" class="modal-close" aria-label="Закрыть">×</button></div>
 
     <div class="modal-body">
+    <div id="chart-day-detail" hidden></div>
     <div class="day-section" id="day-meetings-section">
       <div class="day-section-title">Встречи (проведено)</div>
       <div id="day-meetings-wrap"></div>
     </div>
-    <div class="day-section">
+    <div class="day-section" id="day-deals-section">
       <div class="day-section-title">Сделки</div>
       <div class="day-payment-note" id="day-payment-note"></div>
       <div id="day-deals-wrap"></div>

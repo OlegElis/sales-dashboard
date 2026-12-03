@@ -83,6 +83,20 @@ async function main() {
       });
       await page.mouse.move(point.x,point.y);
       await page.waitForFunction(()=>myChartDaily.tooltip.body?.some(body=>body.lines.some(line=>line.includes('БФЛ 1, прочие 0'))));
+      const dayCard=page.locator('#chart-day-detail');
+      assert.ok(await dayCard.isHidden());
+      await page.mouse.click(point.x,point.y);
+      await dayCard.waitFor();
+      assert.equal(await page.locator('#day-modal-title').innerText(),'17 ноября 2026');
+      assert.equal(await dayCard.locator('[data-chart-deal]').count(),5);
+      assert.equal(await dayCard.locator('#chart-day-deals').innerText(),'5');
+      assert.ok(await dayCard.locator('.chart-day-manager h3').count()>0);
+      assert.ok(await dayCard.locator('.chart-day-contract .chart-day-terminated').isVisible());
+      assert.equal(await page.evaluate(()=>activeDay),null);
+      await shot('day-detail','#day-overlay .modal-frame');
+      await page.keyboard.press('Escape');
+      await dayCard.waitFor({state:'hidden'});
+      assert.ok(await page.locator('#dailyChart').evaluate(canvas=>canvas===document.activeElement));
       await page.mouse.move(0,0);
       await shot('november-days','.daily-panel');
       await chip.click();
@@ -93,6 +107,7 @@ async function main() {
       await chip.click();
       await shot('tile','.stats-strip .stat-cell:first-child');
       await tile.click();
+      assert.ok(await dayCard.isHidden());
       assert.equal(await page.locator('#day-deals-wrap tbody tr').count(),1);
       assert.match(await page.locator('#day-deals-wrap tbody').innerText(),/17\.11\.2026/);
       assert.ok(await page.locator('#day-meetings-section').isHidden());
