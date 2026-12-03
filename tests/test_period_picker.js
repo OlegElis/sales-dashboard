@@ -16,12 +16,14 @@ const app = dashboard(html,cut);
 const {run,json,element} = app;
 const selected = () => json('({period:currentReportPeriod(),months:[...activeMonths],day:activeDay})');
 const choices = () => element('period-options').children;
-const open = () => run('document.getElementById("month-picker").open=true;openPeriodPicker()');
+const open = (target=app) => target.run('document.getElementById("month-picker").open=true;openPeriodPicker()');
 const close = () => run('document.getElementById("month-picker").open=false');
 const tab = name => run('browsePeriodTab('+JSON.stringify(name)+')');
 
 assert.doesNotMatch(html.match(/<nav class="cockpit-controls[^>]*>[\s\S]*?<\/nav>/)[0],/month-picker|period-desc/);
-assert.match(html,/<summary class="month-nav-current" id="month-nav-open"/);
+const trigger=html.match(/<summary class="month-nav-current" id="month-nav-open"[^>]*>[\s\S]*?<\/summary>/)?.[0];
+assert.ok(trigger);
+assert.doesNotMatch(trigger,/▾|month-nav-caret/);
 assert.match(html,/id="whole-month"[^>]+aria-label="Весь месяц"/);
 run(setup+'selectReportMonth(2026,11)');
 open();
@@ -104,9 +106,7 @@ assert.deepEqual(february.element('period-options').children.map(button=>button.
 february.run('applyReportPeriod({unit:"quarter",year:2026,value:1});shiftReportPeriod(-1)');
 assert.equal(february.element('month-nav-title').textContent,'4 кв. 2025');
 
-function openPreset(app,name){
-  app.element('month-picker').open=true;
-  app.run('openPeriodPicker()');
+function preset(app,name){
   const presets=app.element('period-presets').children;
   assert.equal(presets.length,6);
   const button=presets.find(button=>button.textContent===name);
@@ -123,16 +123,22 @@ const scaleGroups=['daily-grains','period-grains'].map(id=>{
   quick.element(id).querySelectorAll=()=>buttons;
   return buttons;
 });
-quick.run(setup+'selectReportMonth(2026,11)');
-for(const [name,label,months] of [
-  ['Этот месяц','Ноябрь 2026',[11]],['Прошлый месяц','Октябрь 2026',[10]],
-  ['Этот квартал','4 кв. 2026',[10,11]],['Прошлый квартал','3 кв. 2026',[7,8,9]],
-  ['Этот год','2026 год',[]],['Прошлый год','2025 год',[]],
+quick.run(setup+'selectReportMonth(2026,11,17)');
+open(quick);
+assert.equal(preset(quick,'Этот месяц').getAttribute('aria-pressed'),'false');
+for(const [name,label,months,tab,year] of [
+  ['Этот месяц','Ноябрь 2026',[11],'month',2026],['Прошлый месяц','Октябрь 2026',[10],'month',2026],
+  ['Этот квартал','4 кв. 2026',[10,11],'quarter',2026],['Прошлый квартал','3 кв. 2026',[7,8,9],'quarter',2026],
+  ['Этот год','2026 год',[],'year',2026],['Прошлый год','2025 год',[],'year',2025],
 ]){
-  openPreset(quick,name).onclick();
-  assert.equal(quick.element('month-picker').open,false,name+' applies in one click');
+  preset(quick,name).onclick();
+  assert.equal(quick.element('month-picker').open,true,name+' applies while the picker remains open');
+  assert.equal(preset(quick,name).getAttribute('aria-pressed'),'true');
+  assert.equal(quick.element('period-tab-'+tab).getAttribute('aria-selected'),'true');
+  assert.equal(quick.element('period-picker-year').textContent,year);
   assert.equal(quick.element('period-desc').textContent,label);
   assert.deepEqual(quick.json('[...activeMonths]'),months);
+  assert.equal(quick.run('activeDay'),null);
 }
 function checkScale(grain,hideDay){
   assert.equal(quick.run('buildDailyModel().grain'),grain);
@@ -152,12 +158,14 @@ quick.run('selectReportMonth(2026,11);setDailyGrain("day")');checkScale('day',fa
 quick.run('selectWholeYear(2026);activeMonths=new Set([1,2,3,4,5,6,7,8,9,10,11,12]);render()');checkScale('month',true);
 
 const january=dashboard(html,'2026-01-10T12:00:00+07:00');
-openPreset(january,'Прошлый месяц').onclick();
+open(january);
+preset(january,'Прошлый месяц').onclick();
 assert.equal(january.element('period-desc').textContent,'Декабрь 2025');
-openPreset(january,'Прошлый квартал').onclick();
+preset(january,'Прошлый квартал').onclick();
 assert.equal(january.element('period-desc').textContent,'4 кв. 2025');
 const firstYear=dashboard(html,'2021-01-10T12:00:00+07:00');
-assert.equal(openPreset(firstYear,'Прошлый год').disabled,true);
+open(firstYear);
+assert.equal(preset(firstYear,'Прошлый год').disabled,true);
 
 const business = `({capture,scoreboardState,dealsAdjusted,dealsForecast,
   history:myChart.data,daily:myChartDaily.data,dailyPoints:buildDailyModel().points,

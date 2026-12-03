@@ -8,11 +8,19 @@ assert.match(html,/aria-label="Предыдущий месяц" onclick="shiftRe
 assert.match(html,/aria-label="Следующий месяц" onclick="shiftReportPeriod\(1\)"/);
 assert.match(html,/id="whole-month" onclick="selectWholeMonth\(\)" aria-label="Весь месяц"/);
 assert.doesNotMatch(html,/id="heartbeat-plan(?:-primary|-detail)?"/);
-const app = dashboard(html,'2026-12-02T12:00:00+07:00');
+const app = dashboard(html,'2026-12-03T12:00:00+07:00');
 const {run,json,element} = app;
 const selected=()=>json('({years:periodYears(),months:[...activeMonths],day:activeDay})');
 const label=()=>[element('month-nav-title').textContent,element('month-nav-detail').textContent];
 const choose=(year,month)=>run('selectReportMonth('+year+','+month+')');
+
+run('render()');
+assert.deepEqual(selected(),{years:[2026],months:[12],day:null});
+assert.deepEqual(label(),['Декабрь','2026']);
+assert.equal(element('whole-month').hidden,true);
+const today=element('day-btns').children[2];
+assert.match(today.className,/\btoday\b/);
+assert.equal(today.getAttribute('aria-pressed'),'false');
 
 choose(2026,1);
 assert.deepEqual(label(),['Январь','2026']);

@@ -2,14 +2,14 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="pulse-build" content="eba499085a66ae90">
+<meta name="pulse-build" content="921f2d71f3cde889">
 <meta name="pulse-writer" content="b564ef95c3a53e58">
 <script src="pulse-release.js?v=1e7c0e32c7402031" integrity="sha256-HnwOMsdAIDGRZTLZq421zv2Lcgj92TDv9Cc1ripDy4M="></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Пульс отдела продаж - ГК ОПОРА</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23fff'/%3E%3Cpolyline points='0,32 10,32 18,10 26,54 34,18 40,42 48,32 64,32' stroke='%23A32D2D' stroke-width='5' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap&v=eba499085a66ae90" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap&v=921f2d71f3cde889" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js?v=4.4.1"></script>
 <style>
 :root{--bg:#f5f4f0;--surface:#fff;--s2:#f0ede8;--border:rgba(0,0,0,0.08);--border2:rgba(0,0,0,0.15);--text:#1a1a18;--t2:#6b6a65;--t3:#9b9a95;--green:#3B6D11;--gbg:#EAF3DE;--amber:#854F0B;--abg:#FAEEDA;--aborder:#FAC775;--red:#A32D2D;--rbg:#FCEBEB;--blue:#185FA5;--bbg:#E6F1FB;--r:12px;--rs:8px;}
@@ -792,7 +792,7 @@ body.auth-locked{overflow:hidden}
 </style>
 <link rel="stylesheet" href="pulse-indicators.css?v=029237d1be8392a9" integrity="sha256-ApI30b6DkqkpkX8wM/MFmKz8Xqi6qpjlon45CZiLk9w=">
 <link rel="stylesheet" href="pulse-terminations.css?v=827bcfc357c20f36" integrity="sha256-gnvPw1fCDza8xr7nBvvlY+xDcqJ1SN2ASSpbe0j7Cws=">
-<link rel="stylesheet" href="pulse-month-navigation.css?v=fbbf2b8baf07f54a" integrity="sha256-+78ri68H9Up7lkTE8V9IPHzzlT2+EP13WFC4nFAQZrI=">
+<link rel="stylesheet" href="pulse-month-navigation.css?v=2e7e527e6e44f07b" integrity="sha256-Ln5Sfm5E8HsAukXZ7z9ASFipASzszHMLwuD5np5QCnI=">
 <link rel="stylesheet" href="pulse-acquisition.css?v=3728a4c70a4f63cd" integrity="sha256-NyikxwpPY81M/J4V8DlK8+debxwUQmSzP48SE4m1i1Y=">
 <link rel="stylesheet" href="modal-frame.css?v=6e2767f1391c0888" integrity="sha256-bidn8TkcCIiU+K1uz6C4bUlk/AHbOZcoL2C5Bd6ks4U=">
 <link rel="stylesheet" href="pulse-login.css?v=504e55674ecb4620" integrity="sha256-UE5VZ07LRiDMA7/4Q5QwyCrq52LzJTmauwBKvo0UI3I=">
@@ -1224,7 +1224,7 @@ function sourceSignature(meta){return JSON.stringify([meta[16],meta[17],String(m
         <button type="button" class="month-nav-arrow" id="month-nav-prev" aria-label="Предыдущий месяц" onclick="shiftReportPeriod(-1)" disabled>‹</button>
         <details class="cockpit-menu" id="month-picker">
           <summary class="month-nav-current" id="month-nav-open" aria-label="Выбрать период" aria-controls="period-popup">
-            <span class="month-nav-heading"><span class="month-nav-title" id="month-nav-title"></span><span class="month-nav-caret" aria-hidden="true">▾</span></span>
+            <span class="month-nav-title" id="month-nav-title"></span>
             <span class="month-nav-detail" id="month-nav-detail"></span>
           </summary>
           <div class="period-menu" id="period-popup">
@@ -1839,7 +1839,7 @@ function unitCostDatasets(keys){
 // Ориентиры по году (для графика): скорр. план и прогноз итога
 let dealsAdjusted=null, dealsForecast=null;
 const _initNow=new Date();
-let activeYear=_initNow.getFullYear(),activeMonths=new Set([_initNow.getMonth()+1]),activeDay=_initNow.getDate();
+let activeYear=_initNow.getFullYear(),activeMonths=new Set([_initNow.getMonth()+1]),activeDay=null;
 let activeYears=new Set();
 // В первом месяце квартала набор месяцев совпадает с выбором одного месяца.
 let activePeriodUnit='month';
@@ -2038,7 +2038,7 @@ function reportPeriodLabel({unit,year,value,months,years},long=false){
   }
   return MONTHS_RU[value-1]+' '+year;
 }
-function applyReportPeriod(period,day=null){
+function applyReportPeriod(period,day=null,{keepPickerOpen=false}={}){
   const now=new Date();
   if(!reportPeriodAvailable(period,now))return;
   activePeriodUnit=period.unit;
@@ -2047,7 +2047,15 @@ function applyReportPeriod(period,day=null){
   activeMonths=new Set(reportPeriodMonths(period,now));
   activeDay=day;
   const picker=document.getElementById('month-picker');
-  if(picker.open){picker.open=false;document.getElementById('month-nav-open').focus();}
+  if(picker.open){
+    if(keepPickerOpen){
+      periodPickerTab=period.unit;
+      periodPickerYear=period.year;
+    }else{
+      picker.open=false;
+      document.getElementById('month-nav-open').focus();
+    }
+  }
   buildDayBtns();render();
 }
 function selectAllYears(){applyReportPeriod({unit:'all',year:getAvailableYears().at(-1)});}
@@ -2120,20 +2128,25 @@ function renderPeriodPicker(){
   document.getElementById('period-picker-year').textContent=year;
   document.getElementById('period-year-prev').disabled=year<=years[0];
   document.getElementById('period-year-next').disabled=year>=years.at(-1);
-  const options=document.getElementById('period-options');
+  const options=document.getElementById('period-options'),presets=document.getElementById('period-presets');
   options.innerHTML='';options.dataset.tab=tab;
   function choice(period,title,detail='',host=options){
+    const isPreset=host===presets,index=host.children.length;
     const button=document.createElement('button');button.type='button';button.className='period-choice';
     if(detail)button.innerHTML='<strong>'+htmlText(title)+'</strong><span>'+htmlText(detail)+'</span>';
     else button.textContent=title;
     button.disabled=!reportPeriodAvailable(period,now);
     const samePeriod=period.unit===current.unit&&period.year===current.year&&period.value===current.value;
-    button.setAttribute('aria-pressed',String(samePeriod&&(host===options||activeDay===null)));
-    button.onclick=()=>applyReportPeriod(period);
+    button.setAttribute('aria-pressed',String(samePeriod&&(!isPreset||activeDay===null)));
+    button.onclick=()=>{
+      applyReportPeriod(period,null,{keepPickerOpen:isPreset});
+      // The render replaces each preset button. Keep keyboard focus on the same choice.
+      if(isPreset)host.children[index]?.focus({preventScroll:true});
+    };
     host.appendChild(button);
     return button;
   }
-  const presets=document.getElementById('period-presets'),month=now.getMonth()+1;
+  const month=now.getMonth()+1;
   presets.innerHTML='';
   for(const [label,unit,step] of PERIOD_PRESETS){
     const recent={unit,year:now.getFullYear(),value:unit==='month'?month:unit==='quarter'?quarterOf(month):undefined};

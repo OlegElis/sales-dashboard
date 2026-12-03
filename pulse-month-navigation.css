@@ -34,8 +34,6 @@
   white-space: nowrap;
 }
 
-.month-nav-heading { display: flex; align-items: center; gap: 4px; }
-.month-nav-caret { color: #c9d6ea; font-size: 9px; line-height: 1; }
 .month-nav-detail:empty { display: none; }
 .month-nav > .month-nav-reset { color: #c9d6ea; font-size: 14px; padding-inline: 6px; border-right: 1px solid #4a6390; }
 
