@@ -162,6 +162,34 @@ async function main() {
       assert.equal(await tile.isHidden(),true);
       assert.equal(await page.locator('.pulse-termination').count(),0);
       assert.deepEqual(await readPulseHeight(),december);
+
+      const periodTrigger=page.locator('#month-nav-open');
+      const periodPopup=page.locator('#period-popup');
+      const allYears=page.locator('#all-years');
+      const pulseLabels=page.locator('#heartbeat-area .pulse-termination-label');
+      await periodTrigger.click();
+      await page.locator('#period-tab-year').click();
+      await allYears.click();
+      assert.ok(await periodPopup.isVisible());
+      assert.equal(await allYears.getAttribute('aria-pressed'),'true');
+      assert.equal(await page.locator('#month-nav-title').innerText(),'Все годы');
+      assert.deepEqual(await pulseLabels.allTextContents(),['−1','−6','−90','−33']);
+      assert.equal(await page.locator('.pulse-comet').isVisible(),false);
+      await page.emulateMedia({reducedMotion:'no-preference'});
+      const sweep=page.locator('#heartbeat-area .pulse-sweep');
+      assert.ok(await sweep.isVisible());
+      assert.equal(await sweep.evaluate(el=>getComputedStyle(el).animationName),'pulseSweep');
+      await page.keyboard.press('Escape');
+      assert.ok(await periodPopup.isHidden());
+      await shot('pulse-all-years','.cockpit-header');
+
+      await periodTrigger.click();
+      await page.locator('#period-options').getByText('2026',{exact:true}).click();
+      assert.ok(await periodPopup.isVisible());
+      assert.deepEqual(await pulseLabels.allTextContents(),['−7','−8','−8','−1','−1','−4','−2','−1','−1']);
+      await page.locator('#board-deals').click();
+      assert.ok(await periodPopup.isHidden());
+      await shot('pulse-months','.cockpit-header');
       assert.deepEqual(errors,[]);
       console.log('TERMINATION_BROWSER '+JSON.stringify({width,rankOverflow:geometry.overflow,rankWidth:geometry.width,decemberDips:8,consoleErrors:errors.length}));
       await context.close();

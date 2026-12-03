@@ -9,6 +9,7 @@ class Element {
   append(...nodes){this.children.push(...nodes);}
   replaceChildren(...nodes){this.children=nodes;}
   showModal(){this.open=true;} close(){this.open=false;}
+  focus(){}
   addEventListener(){} setAttribute(){} removeAttribute(){}
   querySelector(){return new Element();} querySelectorAll(){return [];}
   getContext(){return {};} getBoundingClientRect(){return {width:1200,height:800,top:0,bottom:800};}

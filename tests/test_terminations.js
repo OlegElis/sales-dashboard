@@ -157,6 +157,22 @@ assert.ok(ranking().every(n=>n===0));
 assert.equal(pulseHeight(),decemberHeight,'December 2025 and June 2026 use the same height');
 assert.equal(run(`(()=>{const model=heartbeatModel(),cells=model.items.map((_,i)=>({l:i*24,c:i*24+10,r:i*24+20,w:20}));return heartbeatGeometry(model,cells).dips.length;})()`),0);
 
+for(const [select,counts] of [
+  ['selectWholeYear(2026)',[...janOct,novemberTerminated.length]],
+  ['selectAllYears()',years.map(([,count])=>count)],
+]){
+  run(select);
+  const [svg,comet]=element('heartbeat-area').children;
+  const dips=svg.children.filter(node=>node.getAttribute('class')==='pulse-termination');
+  const labels=svg.children.filter(node=>node.getAttribute('class')==='pulse-termination-label');
+  const expected=counts.filter(Boolean).map(count=>'−'+count);
+  assert.deepEqual(labels.map(node=>node.textContent),expected,select);
+  assert.equal(dips.length,expected.length);
+  assert.equal(pulseHeight(),decemberHeight);
+  for(const dip of dips)assert.ok(decodeURIComponent(comet.style.maskImage).includes(dip.getAttribute('d').slice(1)),
+    'The moving pulse follows each overview dip');
+}
+
 // The cap starts at the topmost segment even if the contract belongs to the lower segment.
 const paint = json(`(()=>{
   const operations=[],ctx={save(){},restore(){},beginPath(){},clip(){},rect(){},moveTo(){},lineTo(){},stroke(){operations.push(['stroke',this.strokeStyle]);},
