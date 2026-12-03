@@ -60,7 +60,8 @@ for(const [name,setup] of scenarios){
   assert.deepEqual(fresh.json('capture'),old.json('capture'),name+' unchanged calculations and payroll breakdown');
   assert.deepEqual(fresh.json('myChart.data'),old.json('myChart.data'),name+' history points');
   assert.deepEqual(dailyFacts(fresh),dailyFacts(old),name+' factual daily points');
-  for(const [id,node] of old.nodes)if(/^(m-|pp-|pn-|cd-|period-desc|forecast-caption)/.test(id)){
+  // The actual period labels are checked by test_period_picker.js.
+  for(const [id,node] of old.nodes)if(/^(m-|pp-|pn-|cd-|forecast-caption)/.test(id)){
     assert.equal(fresh.element(id).textContent,node.textContent,name+' '+id);assert.equal(fresh.element(id).innerHTML,node.innerHTML,name+' '+id+' markup');
   }
 }

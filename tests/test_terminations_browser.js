@@ -42,8 +42,7 @@ async function main() {
       await tile.waitFor();
       await page.evaluate(()=>document.fonts.ready);
       const select=async(year,month)=>page.evaluate(([y,m])=>{
-        activeYear=y;activeYears.clear();activeMonths=new Set([m]);activeDay=null;activeMop=null;
-        dailyGrain='day';buildYearBtns();buildMonthBtns();render();
+        activeMop=null;dailyGrain='day';selectReportMonth(y,m);
       },[year,month]);
       const shot=async(name,selector)=>{
         if(!output)return;

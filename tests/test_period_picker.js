@@ -1,0 +1,143 @@
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const {execFileSync} = require('node:child_process');
+const {dashboard} = require('./dashboard_fixture');
+const store = require('../pulse-plan-store');
+const sheets = require('../pulse-sheets');
+
+const html = fs.readFileSync('dashboard.html','utf8');
+const previous = name => execFileSync('git',['show','4ac4459:'+name],{encoding:'utf8'});
+const cut = '2026-11-28T21:00:00+07:00';
+const controls = JSON.parse(fs.readFileSync('out/motivation-20261130/controls.json','utf8'));
+const config = {...sheets.parseSettings(controls.settings),plansGrid:store.records(controls.sales),salaryGrid:store.records(controls.salary)};
+const setup = 'receiveSharedSettings('+JSON.stringify(config)+');periodMops=[];selectedMops=new Set(allMops);';
+const app = dashboard(html,cut);
+const {run,json,element} = app;
+const selected = () => json('({period:currentReportPeriod(),months:[...activeMonths],day:activeDay})');
+const choices = () => element('period-options').children;
+const open = () => run('document.getElementById("month-picker").open=true;openPeriodPicker()');
+const close = () => run('document.getElementById("month-picker").open=false');
+const tab = name => run('browsePeriodTab('+JSON.stringify(name)+')');
+
+assert.doesNotMatch(html.match(/<nav class="cockpit-controls[^>]*>[\s\S]*?<\/nav>/)[0],/month-picker|period-desc/);
+assert.match(html,/<summary class="month-nav-current" id="month-nav-open"/);
+assert.match(html,/id="whole-month"[^>]+aria-label="Весь месяц"/);
+run(setup+'selectReportMonth(2026,11)');
+open();
+assert.equal(element('period-tab-month').getAttribute('aria-selected'),'true');
+assert.equal(element('period-picker-year').textContent,2026);
+assert.equal(element('period-year-next').disabled,true);
+assert.equal(choices().length,12);
+assert.equal(choices()[10].getAttribute('aria-pressed'),'true');
+assert.equal(choices()[11].disabled,true);
+choices()[11].onclick();
+assert.equal(selected().period.value,11);
+assert.equal(element('month-picker').open,true);
+run('browsePeriodYear(-1)');
+assert.equal(element('period-picker-year').textContent,2025);
+assert.equal(choices()[11].disabled,false);
+assert.equal(selected().period.year,2026);
+close();open();
+assert.equal(element('period-picker-year').textContent,2026);
+
+tab('quarter');
+assert.equal(choices().length,4);
+assert.match(choices()[3].innerHTML,/окт-ноя · 235 сделок/);
+choices()[3].onclick();
+assert.deepEqual(selected(),{period:{unit:'quarter',year:2026,value:4},months:[10,11],day:null});
+assert.equal(element('month-picker').open,false);
+assert.equal(element('month-nav-next').disabled,true);
+open();
+assert.equal(element('period-tab-quarter').getAttribute('aria-selected'),'true');
+assert.equal(element('period-current').textContent,'4 квартал 2026 · 235 сделок');
+assert.equal(choices()[3].getAttribute('aria-pressed'),'true');
+run('segmentFilters.groups.add("БФЛ");render()');
+assert.ok(run('scoreboardState.totalDeals')<235);
+assert.match(choices()[3].innerHTML,new RegExp('окт-ноя · '+run('dealCountText(scoreboardState.totalDeals)')));
+run('segmentFilters.groups.clear();render()');
+
+tab('year');
+assert.equal(element('period-year-picker').hidden,true);
+assert.equal(choices().length,6);
+assert.match(choices().at(-1).innerHTML,/1139 сделок · по ноябрь/);
+choices().at(-1).onclick();
+assert.equal(element('period-desc').textContent,'2026 год');
+assert.equal(element('month-picker').open,false);
+run('shiftReportPeriod(-1)');
+assert.equal(element('period-desc').textContent,'2025 год');
+run('shiftReportPeriod(1)');
+assert.equal(element('period-desc').textContent,'2026 год');
+open();run('selectAllYears()');
+assert.equal(element('period-desc').textContent,'Все годы');
+assert.equal(element('month-nav-prev').disabled,true);
+assert.equal(element('month-nav-next').disabled,true);
+run('shiftReportPeriod(-1);shiftReportPeriod(1)');
+assert.equal(selected().period.unit,'all');
+assert.deepEqual(json('periodYears()'),[2021,2022,2023,2024,2025,2026]);
+
+run('selectReportMonth(2026,10);activeMonths=new Set([7,9]);render()');
+assert.equal(element('month-nav-title').textContent,'Июл, Сен 2026');
+const customQuarter=selected();
+open();
+assert.equal(element('period-tab-quarter').getAttribute('aria-selected'),'true');
+assert.ok(choices().every(button=>button.getAttribute('aria-pressed')==='false'));
+close();
+assert.deepEqual(selected(),customQuarter,'Browsing a quarter preserves the selected months');
+assert.equal(element('month-nav-prev').disabled,true);
+assert.equal(element('month-nav-next').disabled,true);
+run('activeYears=new Set([2021,2024]);activeMonths.clear();render()');
+assert.equal(element('month-nav-title').textContent,'2021, 2024 годы');
+assert.deepEqual(json('periodYears()'),[2021,2024]);
+
+const october = dashboard(html,'2026-10-12T12:00:00+07:00');
+october.run('applyReportPeriod({unit:"quarter",year:2026,value:4})');
+assert.equal(october.run('singlePeriodMonth()'),true,'The data has exactly one month in the current quarter');
+assert.equal(october.element('month-nav-title').textContent,'4 кв. 2026');
+october.run('shiftReportPeriod(-1)');
+assert.deepEqual(october.json('[...activeMonths]'),[7,8,9]);
+october.run('shiftReportPeriod(1)');
+assert.deepEqual(october.json('[...activeMonths]'),[10]);
+const february = dashboard(html,'2026-02-10T12:00:00+07:00');
+february.run('browsePeriodTab("quarter")');
+assert.deepEqual(february.element('period-options').children.map(button=>button.disabled),[false,true,true,true]);
+february.run('applyReportPeriod({unit:"quarter",year:2026,value:1});shiftReportPeriod(-1)');
+assert.equal(february.element('month-nav-title').textContent,'4 кв. 2025');
+
+const business = `({capture,scoreboardState,dealsAdjusted,dealsForecast,
+  history:myChart.data,daily:myChartDaily.data,dailyPoints:buildDailyModel().points,
+  ranking:document.getElementById('rtbody').children.map(row=>row.innerHTML),
+  terminated:heartbeatModel().items.map(item=>item.terminated),
+  terminationTile:document.getElementById('terminated-sales').textContent})`;
+const yearMonths = Array.from({length:12},(_,i)=>i+1);
+const scenarios = [
+  {label:'Ноябрь 2026',years:[2026],months:[11],choose:'selectReportMonth(2026,11)'},
+  {label:'4 кв. 2026',footer:'4 квартал 2026',years:[2026],months:[10,11],choose:'applyReportPeriod({unit:"quarter",year:2026,value:4})'},
+  {label:'2026 год',years:[2026],months:[],choose:'selectWholeYear(2026)'},
+  {label:'Все годы',years:[2021,2022,2023,2024,2025,2026],months:[],choose:'selectAllYears()'},
+  {label:'Сен, Ноя 2026',years:[2026],months:[11,9],choose:'selectReportMonth(2026,11);activeMonths=new Set([11,9]);render()'},
+];
+for(const {label,footer=label,years,months,choose} of scenarios){
+  const baseline = dashboard(previous('dashboard.html'),cut,{asset:previous});
+  const current = dashboard(html,cut);
+  const activeYears=years.length===1?[]:years;
+  const oldRange='activeYear='+years.at(-1)+';activeYears=new Set('+JSON.stringify(activeYears)+');activeMonths=new Set('+JSON.stringify(months)+');activeDay=null;';
+  baseline.run(setup+oldRange+(years.length>1?'dailyGrain="month";':'')+'render()');
+  current.run(setup+choose);
+  const actual = current.json(business);
+  assert.deepEqual(actual,baseline.json(business),label+' amounts, payroll, ranking, charts and terminations');
+  const ordered=months.length?[...months].sort((a,b)=>a-b):yearMonths;
+  const range=years.flatMap(y=>ordered.map(m=>({y,m})));
+  assert.deepEqual(current.json('periodMonths()'),range,label+' computed months');
+  const visibleLabel=['month-nav-title','month-nav-detail'].map(id=>current.element(id).textContent).filter(Boolean).join(' ');
+  assert.equal(visibleLabel,label);
+  assert.equal(current.element('period-desc').textContent,label);
+  assert.equal(Number(current.element('board-deals').textContent),actual.capture.totalDeals);
+  current.run('openPeriodPicker()');
+  assert.equal(current.element('period-current').textContent,footer+' · '+current.run('dealCountText(scoreboardState.totalDeals)'));
+  assert.deepEqual(current.json('periodMonths()'),range,label+' remains selected after opening the picker');
+  console.log(label,JSON.stringify({deals:actual.capture.totalDeals,sumRUB:actual.capture.totalSum,
+    plan:actual.scoreboardState.visualPlan,forecast:actual.dealsForecast,
+    terminations:actual.terminated.reduce((sum,n)=>sum+n,0),payrollDifferenceRUB:0}));
+}
+console.log('Period picker: accurate labels and exact pre-change results, future limits, filtered counts and shared navigation');

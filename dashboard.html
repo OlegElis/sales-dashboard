@@ -2,14 +2,14 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="pulse-build" content="01afb58862fe8163">
+<meta name="pulse-build" content="2d24ae28efa4b8e5">
 <meta name="pulse-writer" content="b564ef95c3a53e58">
 <script src="pulse-release.js?v=1e7c0e32c7402031" integrity="sha256-HnwOMsdAIDGRZTLZq421zv2Lcgj92TDv9Cc1ripDy4M="></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Пульс отдела продаж - ГК ОПОРА</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23fff'/%3E%3Cpolyline points='0,32 10,32 18,10 26,54 34,18 40,42 48,32 64,32' stroke='%23A32D2D' stroke-width='5' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap&v=01afb58862fe8163" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap&v=2d24ae28efa4b8e5" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js?v=4.4.1"></script>
 <style>
 :root{--bg:#f5f4f0;--surface:#fff;--s2:#f0ede8;--border:rgba(0,0,0,0.08);--border2:rgba(0,0,0,0.15);--text:#1a1a18;--t2:#6b6a65;--t3:#9b9a95;--green:#3B6D11;--gbg:#EAF3DE;--amber:#854F0B;--abg:#FAEEDA;--aborder:#FAC775;--red:#A32D2D;--rbg:#FCEBEB;--blue:#185FA5;--bbg:#E6F1FB;--r:12px;--rs:8px;}
@@ -469,10 +469,7 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-h
 }
 .combined-period .period-heading{display:flex;align-items:center;justify-content:space-between;font-weight:600;font-size:13px;margin-bottom:7px}
 .combined-period .period-heading:not(:first-child){margin-top:14px}
-.combined-period #year-label{font-size:11px;color:var(--t2);font-weight:400}
-.combined-period #year-btns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:0}
 .period-menu,.filter-panel-body{position:absolute;top:calc(100% + 7px);right:0;background:white;border:1px solid var(--border2);border-radius:10px;box-shadow:0 10px 30px #0002;padding:12px;z-index:60;}
-.period-menu{width:265px;}.period-menu .month-btns{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;}.period-menu small{display:block;margin-top:9px;font-size:11px;color:var(--t2);}.period-menu #all-months{width:100%;margin-bottom:7px;}
 .filter-panel-body{width:650px;max-width:calc(100vw - 36px);}
 .cockpit .segment-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;}
 .cockpit .segment-filters summary{font-size:12px;}
@@ -725,14 +722,13 @@ header.cockpit-header:has(.cockpit-menu[open]){overflow:visible}
 .cockpit-header .sb-btn.sb-chev::after{width:5px;height:5px;border-width:0 1.5px 1.5px 0;margin-left:1px;flex:none}
 .cockpit-header .sb-sep{flex:none;height:20px;margin:0 3px}
 .cockpit-header #auth-logout{background:#F1EFE8;color:#1a1a18;border-color:#f1efe8}
-#period-desc{display:block;max-width:clamp(110px,16vw,250px);overflow:hidden;text-overflow:ellipsis}
 #heartbeat-calendar{position:relative;display:flex;align-items:flex-end;gap:8px}
 .heartbeat-column{flex:1;min-width:0}
 #heartbeat-tip{position:absolute;z-index:2;bottom:calc(100% - 10px);transform:translateX(-50%);background:#0b1421;color:#fff;border:1px solid #40536b;border-radius:6px;padding:4px 7px;white-space:nowrap;font:500 11px Inter,sans-serif;pointer-events:none}
 @media screen and (min-width:980px) and (max-width:1240px){
   .sb-row1,.sb-title-wrap{gap:5px}.cockpit-header .scoreboard-title{font-size:13px;letter-spacing:.065em}.sb-live{padding:1px 4px}.cockpit-header .cockpit-controls{gap:4px}
   .cockpit-header .sb-btn{padding:0 7px;gap:5px}.cockpit-header .sb-sep{margin:0 1px}
-  #period-desc{max-width:130px}.sb-row2{column-gap:12px}.scoreboard-grid{column-gap:12px;padding-right:12px}
+  .sb-row2{column-gap:12px}.scoreboard-grid{column-gap:12px;padding-right:12px}
   #day-btns{gap:1.5px}.dbtn-num,.month-nav-title,.month-nav-arrow{font-size:10px}.dbtn-dow,.month-nav-detail{font-size:9px}
   .scoreboard-grid{column-gap:8px}.sb-sub{font-size:10px}
 }
@@ -796,7 +792,7 @@ body.auth-locked{overflow:hidden}
 </style>
 <link rel="stylesheet" href="pulse-indicators.css?v=029237d1be8392a9" integrity="sha256-ApI30b6DkqkpkX8wM/MFmKz8Xqi6qpjlon45CZiLk9w=">
 <link rel="stylesheet" href="pulse-terminations.css?v=827bcfc357c20f36" integrity="sha256-gnvPw1fCDza8xr7nBvvlY+xDcqJ1SN2ASSpbe0j7Cws=">
-<link rel="stylesheet" href="pulse-month-navigation.css?v=7cb01f99217191cd" integrity="sha256-fLAfmSFxkc3RC5FsqMnjLOfKSHsn3H/fbJZHmYUgyoM=">
+<link rel="stylesheet" href="pulse-month-navigation.css?v=27561433ff0d4178" integrity="sha256-J1YUM/8NQXi/fko/TTl3w9CZhWk3mkrq4/2Kh2RWei8=">
 <link rel="stylesheet" href="pulse-acquisition.css?v=3728a4c70a4f63cd" integrity="sha256-NyikxwpPY81M/J4V8DlK8+debxwUQmSzP48SE4m1i1Y=">
 <link rel="stylesheet" href="modal-frame.css?v=6e2767f1391c0888" integrity="sha256-bidn8TkcCIiU+K1uz6C4bUlk/AHbOZcoL2C5Bd6ks4U=">
 <link rel="stylesheet" href="pulse-login.css?v=504e55674ecb4620" integrity="sha256-UE5VZ07LRiDMA7/4Q5QwyCrq52LzJTmauwBKvo0UI3I=">
@@ -1201,7 +1197,6 @@ function sourceSignature(meta){return JSON.stringify([meta[16],meta[17],String(m
     <div class="cockpit-source"><span id="sdot" class="dot loading"></span><span id="stxt">Загрузка...</span><span id="supd" hidden></span></div>
     </div>
   <nav class="cockpit-controls no-print" aria-label="Период и управление">
-    <details class="cockpit-menu" id="month-picker"><summary class="sb-btn sb-chev" aria-label="Выбрать период"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M16 3v4M8 3v4M4 11h16"/></svg><span id="period-desc">Период</span></summary><div class="period-menu combined-period"><div class="period-heading">Годы <span id="year-label"></span></div><button type="button" class="mbtn" id="all-years" onclick="selectAllYears()">Все годы</button><div id="year-btns" class="month-btns"></div><div class="period-heading">Месяцы</div><button type="button" class="mbtn" id="all-months" onclick="selectWholeYear()">Весь год</button><div id="month-btns" class="month-btns"></div></div></details>
     <details class="cockpit-menu" id="filter-panel"><summary class="sb-btn sb-chev"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v2.2a2 2 0 0 1-.6 1.4L15 12v7l-6 2v-8.5L4.5 7.6A2 2 0 0 1 4 6.2z"/></svg><span id="filters-label">Фильтры (0)</span></summary><div class="filter-panel-body"><div class="segment-filters" id="segment-filters" aria-label="Фильтры статистики"></div></div></details>
     <span class="sb-sep" aria-hidden="true"></span>
     <button class="sb-btn" id="plans-button" onclick="openPlans()" type="button" hidden>Планы</button>
@@ -1225,13 +1220,35 @@ function sourceSignature(meta){return JSON.stringify([meta[16],meta[17],String(m
         <div class="days-row"><div id="day-btns"></div></div>
       </div>
       <div id="heartbeat-tip" class="no-print" role="tooltip" hidden></div>
-      <nav class="month-nav no-print" id="month-nav" aria-label="Навигация по месяцам">
-        <button type="button" class="month-nav-arrow" id="month-nav-prev" aria-label="Предыдущий месяц" onclick="shiftReportMonth(-1)" disabled>‹</button>
-        <button type="button" class="month-nav-current" id="whole-month" onclick="selectWholeMonth()" disabled>
-          <span class="month-nav-title" id="month-nav-title"></span><span class="month-nav-detail" id="month-nav-detail"></span>
-        </button>
-        <button type="button" class="month-nav-arrow" id="month-nav-next" aria-label="Следующий месяц" onclick="shiftReportMonth(1)" disabled>›</button>
+      <nav class="month-nav no-print" id="month-nav" aria-label="Период отчёта">
+        <button type="button" class="month-nav-arrow" id="month-nav-prev" aria-label="Предыдущий месяц" onclick="shiftReportPeriod(-1)" disabled>‹</button>
+        <details class="cockpit-menu" id="month-picker">
+          <summary class="month-nav-current" id="month-nav-open" aria-label="Выбрать период" aria-controls="period-popup">
+            <span class="month-nav-heading"><span class="month-nav-title" id="month-nav-title"></span><span class="month-nav-caret" aria-hidden="true">▾</span></span>
+            <span class="month-nav-detail" id="month-nav-detail"></span>
+          </summary>
+          <div class="period-menu" id="period-popup">
+            <div class="period-tabs" role="tablist" aria-label="Тип периода">
+              <button type="button" id="period-tab-month" role="tab" aria-controls="period-tabpanel" onclick="browsePeriodTab('month')">Месяц</button>
+              <button type="button" id="period-tab-quarter" role="tab" aria-controls="period-tabpanel" onclick="browsePeriodTab('quarter')">Квартал</button>
+              <button type="button" id="period-tab-year" role="tab" aria-controls="period-tabpanel" onclick="browsePeriodTab('year')">Год</button>
+            </div>
+            <div id="period-tabpanel" role="tabpanel">
+              <div class="period-year-picker" id="period-year-picker">
+                <button type="button" id="period-year-prev" aria-label="Предыдущий год выбора" onclick="browsePeriodYear(-1)">‹</button>
+                <strong id="period-picker-year"></strong>
+                <button type="button" id="period-year-next" aria-label="Следующий год выбора" onclick="browsePeriodYear(1)">›</button>
+              </div>
+              <div id="period-options" class="period-options"></div>
+              <button type="button" class="period-choice period-all" id="all-years" onclick="selectAllYears()" hidden>Все годы</button>
+            </div>
+            <div class="period-current" id="period-current"></div>
+          </div>
+        </details>
+        <button type="button" class="month-nav-reset" id="whole-month" onclick="selectWholeMonth()" aria-label="Весь месяц" title="Весь месяц" hidden>×</button>
+        <button type="button" class="month-nav-arrow" id="month-nav-next" aria-label="Следующий месяц" onclick="shiftReportPeriod(1)" disabled>›</button>
       </nav>
+      <span id="period-desc" hidden></span>
     </div>
   </div>
   <div class="header-selection no-print" id="header-selection"><div id="selected-filter-chips" class="selected-filter-chips no-print"></div><div class="segment-note" id="segment-note"></div></div>
@@ -1480,6 +1497,11 @@ function renderSelectedFilterChips(){
   document.getElementById('selected-filter-chips').onclick=e=>{const b=e.target.closest('[data-chip-key]');if(!b)return;segmentFilters[b.dataset.chipKey].delete(b.dataset.chipValue);applySegmentFilters();};
 }
 document.addEventListener('click',event=>{document.querySelectorAll('.cockpit-menu[open]').forEach(menu=>{if(!menu.contains(event.target))menu.open=false;});},true);
+document.addEventListener('keydown',event=>{
+  if(event.key!=='Escape')return;
+  const menu=document.querySelector('.cockpit-menu[open]');
+  if(menu){event.preventDefault();menu.open=false;menu.querySelector('summary')?.focus();}
+});
 function closeSegmentFiltersOutside(event){
   document.querySelectorAll('#segment-filters details[open]').forEach(menu=>{
     if(!menu.contains(event.target))menu.open=false;
@@ -1810,19 +1832,13 @@ let dealsAdjusted=null, dealsForecast=null;
 const _initNow=new Date();
 let activeYear=_initNow.getFullYear(),activeMonths=new Set([_initNow.getMonth()+1]),activeDay=_initNow.getDate();
 let activeYears=new Set();
+// В первом месяце квартала набор месяцев совпадает с выбором одного месяца.
+let activePeriodUnit='month';
 function periodYears(){return activeYears.size?[...activeYears].sort((a,b)=>a-b):[activeYear];}
 function singlePeriodMonth(){return periodYears().length===1&&activeMonths.size===1;}
 function yearInPeriod(year){return periodYears().includes(year);}
 function periodMonths(){return periodYears().flatMap(y=>(activeMonths.size?[...activeMonths]:Array.from({length:12},(_,i)=>i+1)).sort((a,b)=>a-b).map(m=>({y,m})));}
 function periodMeetingsCovered(){return periodYears().every(y=>meetingsCovered(y,activeMonths.size?activeMonths:[1,2,3,4,5,6,7,8,9,10,11,12]));}
-function selectPeriodYears(years){
-  const valid=[...new Set(years)].filter(y=>getAvailableYears().includes(y));if(!valid.length)return;
-  activeYears=new Set(valid);activeYear=Math.max(...valid);activeMonths.clear();activeDay=null;
-  if(valid.length>1){dailyGrain='month';saveGrains();}
-  buildYearBtns();buildMonthBtns();buildDayBtns();updatePeriodDesc();render();
-}
-function togglePeriodYear(year){const years=new Set(periodYears());years.has(year)?years.delete(year):years.add(year);selectPeriodYears([...years]);}
-function selectAllYears(){selectPeriodYears(getAvailableYears());}
 let myChart=null;
 
 const MONTHS_RU=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
@@ -1964,102 +1980,164 @@ function getAvailableYears(){
   return years;
 }
 
-function buildYearBtns(){
-  const years=periodYears(),all=years.length===getAvailableYears().length;
-  document.getElementById('year-label').textContent=all?'Все годы':years.length===1?years[0]:years.join(', ');
-  document.getElementById('all-years').classList.toggle('active',all);
-  const wrap=document.getElementById('year-btns');
-  wrap.innerHTML='';
-  getAvailableYears().forEach(y=>{
-    const btn=document.createElement('button');btn.type='button';
-    btn.className='ybtn'+(years.includes(y)?' active':'');
-    btn.setAttribute('aria-pressed',String(years.includes(y)));
-    btn.textContent=y;
-    btn.onclick=()=>togglePeriodYear(y);
-    wrap.appendChild(btn);
-  });
-}
-
-function updatePeriodDesc(){
-  const el=document.getElementById('period-desc');
-  if(!el)return;
-  const years=periodYears(),y=years.join(', ');
-  const ms=[...activeMonths].sort((a,b)=>a-b);
-  let text;
-  if(ms.length===0){
-    text=y+(years.length===1?' · весь год':' · все месяцы');
-  }else if(ms.length===1){
-    text=MONTHS_RU[ms[0]-1]+' '+y;
-  }else{
-    const consec=ms.every((m,i)=>i===0||m===ms[i-1]+1);
-    if(consec){
-      text=MONTHS_RU[ms[0]-1].slice(0,3)+' - '+MONTHS_RU[ms[ms.length-1]-1].slice(0,3)+' '+y;
-    }else{
-      text=ms.map(m=>MONTHS_RU[m-1].slice(0,3)).join(', ')+' '+y;
+const PERIOD_TABS=['month','quarter','year'];
+const quarterOf=month=>Math.ceil(month/3);
+function currentReportPeriod(now=new Date()){
+  const years=periodYears(),year=years.at(-1),months=[...activeMonths].sort((a,b)=>a-b);
+  const wholeYear=!months.length||months.length===12&&months.every((m,i)=>m===i+1);
+  if(wholeYear&&(years.length>1||activePeriodUnit==='all'&&activeYears.size)){
+    const available=getAvailableYears();
+    if(years.length===available.length&&years.every((y,i)=>y===available[i]))return {unit:'all',year};
+  }
+  if(years.length===1){
+    if(wholeYear)return {unit:'year',year};
+    if(months.length>1||activePeriodUnit==='quarter'){
+      const quarter={unit:'quarter',year,value:quarterOf(months[0])};
+      const expected=reportPeriodMonths(quarter,now);
+      if(months.length===expected.length&&months.every((m,i)=>m===expected[i]))return quarter;
     }
+    if(months.length===1)return {unit:'month',year,value:months[0]};
   }
-  el.textContent=text;el.title=text;
+  return {unit:'custom',year,years,months:wholeYear?[]:months};
+}
+function reportPeriodAvailable(period,now){
+  if(!period||!getAvailableYears().includes(period.year))return false;
+  const {unit,year,value}=period;
+  const maxMonth=year===now.getFullYear()?now.getMonth()+1:12;
+  if(unit==='month')return value>=1&&value<=maxMonth;
+  if(unit==='quarter')return value>=1&&value<=quarterOf(maxMonth);
+  return unit==='year'||unit==='all';
+}
+function reportPeriodMonths(period,now){
+  const {unit,year,value}=period;
+  if(unit==='month')return [value];
+  if(unit!=='quarter')return [];
+  const first=value*3-2,last=year===now.getFullYear()?now.getMonth()+1:12;
+  return [first,first+1,first+2].filter(m=>m<=last);
+}
+function reportPeriodLabel({unit,year,value,months,years},long=false){
+  if(unit==='all')return 'Все годы';
+  if(unit==='year')return year+' год';
+  if(unit==='quarter')return value+(long?' квартал ':' кв. ')+year;
+  if(unit==='custom'){
+    const yearList=years.join(', ');
+    return months.length?months.map(m=>MONTHS_RU[m-1].slice(0,3)).join(', ')+' '+yearList:yearList+' годы';
+  }
+  return MONTHS_RU[value-1]+' '+year;
+}
+function applyReportPeriod(period,day=null){
+  const now=new Date();
+  if(!reportPeriodAvailable(period,now))return;
+  activePeriodUnit=period.unit;
+  activeYear=period.year;
+  activeYears=new Set(period.unit==='all'?getAvailableYears():[]);
+  activeMonths=new Set(reportPeriodMonths(period,now));
+  activeDay=day;
+  if(period.unit==='all'){dailyGrain='month';saveGrains();}
+  const picker=document.getElementById('month-picker');
+  if(picker.open){picker.open=false;document.getElementById('month-nav-open').focus();}
+  buildDayBtns();render();
+}
+function selectAllYears(){applyReportPeriod({unit:'all',year:getAvailableYears().at(-1)});}
+function selectWholeYear(year=activeYear){applyReportPeriod({unit:'year',year});}
+function selectReportMonth(year,value,day=null){applyReportPeriod({unit:'month',year,value},day);}
+function selectWholeMonth(){activeDay=null;buildDayBtns();render();document.getElementById('month-nav-open').focus();}
+function adjacentReportPeriod(period,step){
+  const {unit,year,value}=period;
+  if(unit==='all'||unit==='custom')return null;
+  if(unit==='year')return {unit,year:year+step};
+  const offset=unit==='quarter'?3:1,first=unit==='quarter'?value*3-2:value;
+  const [nextYear,month]=relativeMonth(monthKey(year,first),step*offset).split('-').map(Number);
+  return {unit,year:nextYear,value:unit==='quarter'?quarterOf(month):month};
+}
+function shiftReportPeriod(step){const period=adjacentReportPeriod(currentReportPeriod(),step);if(period)applyReportPeriod(period);}
+function renderMonthNavigation(){
+  const now=new Date(),period=currentReportPeriod(now),{unit,year,value}=period;
+  const label=reportPeriodLabel(period),daySelected=unit==='month'&&activeDay!==null;
+  document.getElementById('period-desc').textContent=label;
+  document.getElementById('month-nav-title').textContent=daySelected?activeDay+' '+MONTHS_RU_GEN[value-1]:unit==='month'?MONTHS_RU[value-1]:label;
+  document.getElementById('month-nav-detail').textContent=unit==='month'&&!daySelected?String(year):'';
+  document.getElementById('whole-month').hidden=!daySelected;
+  document.getElementById('month-nav-open').title=label;
+  const noun={month:'месяц',quarter:'квартал',year:'год'}[unit]||'период';
+  for(const [id,step,label] of [['month-nav-prev',-1,'Предыдущий'],['month-nav-next',1,'Следующий']]){
+    const button=document.getElementById(id);
+    button.disabled=!reportPeriodAvailable(adjacentReportPeriod(period,step),now);
+    button.setAttribute('aria-label',label+' '+noun);
+  }
 }
 
-function selectWholeYear(){activeMonths=new Set();activeDay=null;buildMonthBtns();buildDayBtns();render();document.getElementById('month-picker').open=false;}
-function selectWholeMonth(){activeDay=null;buildDayBtns();render();}
-function selectReportMonth(y,m){
-  activeYears.clear();activeYear=y;activeMonths=new Set([m]);activeDay=null;
-  buildYearBtns();buildMonthBtns();render();
-}
-function monthNavigation(){
-  const months=periodMonths(),first=months[0],last=months.at(-1),now=new Date();
-  const previous=relativeMonth(monthKey(first.y,first.m),-1);
-  const next=relativeMonth(monthKey(last.y,last.m),1);
-  const years=first.y===last.y?String(first.y):first.y+'-'+last.y;
-  const daySelected=singlePeriodMonth()&&activeDay!==null;
-  let title=first.m===last.m?MONTHS_RU[first.m-1]:MONTHS_RU[first.m-1].slice(0,3)+'-'+MONTHS_RU[last.m-1].slice(0,3);
-  let detail=years;
-  if(daySelected){
-    title=activeDay+' '+MONTHS_RU_GEN[first.m-1];detail='весь месяц ×';
-  }else if(!activeMonths.size||activeMonths.size===12){
-    title=first.y===last.y?years+' год':years;detail='';
+// Вкладка и год просмотра живут только внутри открытого окна.
+let periodPickerTab='month',periodPickerYear=activeYear;
+function openPeriodPicker(){
+  const period=currentReportPeriod();
+  periodPickerTab=period.unit==='all'?'year':period.unit;
+  if(period.unit==='custom'){
+    const {years,months}=period;
+    const sameQuarter=years.length===1&&months.length>0&&months.every(m=>quarterOf(m)===quarterOf(months[0]));
+    periodPickerTab=sameQuarter?'quarter':'year';
   }
-  return {title,detail,daySelected,previous:previous>=monthKey(getAvailableYears()[0],1)?previous:null,
-    next:next<=monthKey(now.getFullYear(),now.getMonth()+1)?next:null};
+  periodPickerYear=period.year;
+  renderPeriodPicker();
 }
-function shiftReportMonth(step){
-  const key=monthNavigation()[step<0?'previous':'next'];
-  if(!key)return;
-  selectReportMonth(...key.split('-').map(Number));
+function browsePeriodTab(tab){periodPickerTab=tab;renderPeriodPicker();}
+function browsePeriodYear(step){
+  const year=periodPickerYear+step;
+  if(!getAvailableYears().includes(year))return;
+  periodPickerYear=year;renderPeriodPicker();
 }
-function renderMonthNavigation(){
-  const {title,detail,daySelected,previous,next}=monthNavigation();
-  document.getElementById('month-nav-title').textContent=title;
-  document.getElementById('month-nav-detail').textContent=detail;
-  document.getElementById('month-nav-prev').disabled=!previous;
-  document.getElementById('month-nav-next').disabled=!next;
-  const center=document.getElementById('whole-month');
-  center.disabled=!daySelected;
-  center.title=daySelected?'С начала месяца по доступную дату':document.getElementById('period-desc').textContent;
-}
-function buildMonthBtns(){
-  const wrap=document.getElementById('month-btns');
-  wrap.innerHTML='';
-  const today=new Date();
-  const maxM=12; // показываем все месяцы, будущие просто без данных
-  for(let m=1;m<=maxM;m++){
-    const btn=document.createElement('button');btn.type='button';
-    btn.className='mbtn'+(activeMonths.has(m)?' active':'');
-    btn.setAttribute('aria-pressed',String(activeMonths.has(m)));
-    btn.textContent=MONTHS_RU[m-1].slice(0,3);
-    btn.onclick=()=>{
-      if(activeMonths.has(m))activeMonths.delete(m);else activeMonths.add(m);
-      // Смена месяца сбрасывает выбранный день: иначе прошлый месяц обрезается
-      // до сегодняшнего числа. Текущий месяц всё равно ограничится autoDay.
-      activeDay=null;
-      buildMonthBtns();buildDayBtns();render();
-    };
-    wrap.appendChild(btn);
+function periodDealCounts(now){
+  const totals=new Map();
+  for(const row of filteredStatRows()){
+    const name=row[COL.responsible];
+    if(!name||isTechMop(name)||!isPaidRow(row))continue;
+    const day=parseDate(row[COL.datePaid]);
+    if(!day||day>now)continue;
+    const key=monthKey(day.getFullYear(),day.getMonth()+1);
+    totals.set(key,(totals.get(key)||0)+1);
   }
-  document.getElementById('all-months').classList.toggle('active',activeMonths.size===0);
-  updatePeriodDesc();
+  return totals;
 }
+function renderPeriodPicker(){
+  const now=new Date(),years=getAvailableYears(),current=currentReportPeriod(now),tab=periodPickerTab,year=periodPickerYear;
+  const totals=tab==='month'?null:periodDealCounts(now);
+  const total=(y,months)=>months.reduce((sum,m)=>sum+(totals.get(monthKey(y,m))||0),0);
+  for(const key of PERIOD_TABS)document.getElementById('period-tab-'+key).setAttribute('aria-selected',String(key===tab));
+  document.getElementById('period-tabpanel').setAttribute('aria-labelledby','period-tab-'+tab);
+  document.getElementById('period-year-picker').hidden=tab==='year';
+  document.getElementById('period-picker-year').textContent=year;
+  document.getElementById('period-year-prev').disabled=year<=years[0];
+  document.getElementById('period-year-next').disabled=year>=years.at(-1);
+  const options=document.getElementById('period-options');
+  options.innerHTML='';options.dataset.tab=tab;
+  function choice(period,title,detail=''){
+    const button=document.createElement('button');button.type='button';button.className='period-choice';
+    button.innerHTML=detail?'<strong>'+htmlText(title)+'</strong><span>'+htmlText(detail)+'</span>':htmlText(title);
+    button.disabled=!reportPeriodAvailable(period,now);
+    button.setAttribute('aria-pressed',String(period.unit===current.unit&&period.year===current.year&&period.value===current.value));
+    button.onclick=()=>applyReportPeriod(period);
+    options.appendChild(button);
+  }
+  if(tab==='month')MONTHS_RU.forEach((name,i)=>choice({unit:'month',year,value:i+1},name));
+  if(tab==='quarter')for(let q=1;q<=4;q++){
+    const period={unit:'quarter',year,value:q},first=q*3-2,months=reportPeriodMonths(period,now);
+    const end=months.at(-1)??first+2;
+    const startName=MONTHS_RU[first-1].slice(0,3).toLowerCase(),endName=MONTHS_RU[end-1].slice(0,3).toLowerCase();
+    const range=first===end?startName:startName+'-'+endName;
+    choice(period,q+' квартал',range+(months.length?' · '+dealCountText(total(year,months)):''));
+  }
+  if(tab==='year')for(const y of years){
+    const thisYear=y===now.getFullYear(),last=thisYear?now.getMonth()+1:12;
+    const months=Array.from({length:last},(_,i)=>i+1);
+    const through=thisYear?' · по '+MONTHS_RU[last-1].toLowerCase():'';
+    choice({unit:'year',year:y},String(y),dealCountText(total(y,months))+through);
+  }
+  const all=document.getElementById('all-years');
+  all.hidden=tab!=='year';all.setAttribute('aria-pressed',String(current.unit==='all'));
+  const label=current.unit==='month'&&activeDay!==null?activeDay+' '+MONTHS_RU_GEN[current.value-1]+' '+current.year:reportPeriodLabel(current,true);
+  document.getElementById('period-current').textContent=label+' · '+dealCountText(scoreboardState?.totalDeals??0);
+}
+document.getElementById('month-picker').addEventListener('toggle',event=>{if(event.currentTarget.open)openPeriodPicker();});
 
 function monthSalesSeries(y,m){
   const dailyDeals={},dailySum={},dailyGroups={},dailyAgents={},dailyTerminations={};
@@ -2125,11 +2203,14 @@ function heartbeatModel(){
   return {single,items,plan,strongThreshold,waiting,planTip};
 }
 const PULSE_BASE=40,PULSE_PEAK=26,PULSE_HEIGHT=50;
-function daySalesTip(day,month,count,terminated=0){
-  if(terminated)return day+' '+MONTHS_RU_GEN[month-1]+': продано '+count+', расторгнуто '+terminated;
+function dealCountText(count){
   const last=count%10,ends=count%100;
   const word=ends>=11&&ends<=14?'сделок':last===1?'сделка':last>=2&&last<=4?'сделки':'сделок';
-  return day+' '+MONTHS_RU_GEN[month-1]+': '+count+' '+word;
+  return count+' '+word;
+}
+function daySalesTip(day,month,count,terminated=0){
+  const date=day+' '+MONTHS_RU_GEN[month-1]+': ';
+  return date+(terminated?'продано '+count+', расторгнуто '+terminated:dealCountText(count));
 }
 function bindHeartbeatTip(node,tip){
   node.setAttribute('aria-label',tip);
@@ -2273,7 +2354,7 @@ function renderHeartbeat(){
 let heartbeatResizeFrame=null;
 window.addEventListener('resize',()=>{if(window.PulseAccess&&!window.PulseAccess.ready)return;if(heartbeatResizeFrame!==null&&typeof cancelAnimationFrame==='function')cancelAnimationFrame(heartbeatResizeFrame);heartbeatResizeFrame=requestAnimationFrame(()=>{heartbeatResizeFrame=null;if(window.PulseAccess&&!window.PulseAccess.ready)return;renderHeartbeat();});});
 
-function selectReportDay(day){activeDay=activeDay===day?null:day;buildDayBtns();render();}
+function selectReportDay(day){activePeriodUnit='month';activeDay=activeDay===day?null:day;buildDayBtns();render();}
 function buildDayBtns(){
   const wrap=document.getElementById('day-btns');
   wrap.innerHTML='';
@@ -2961,6 +3042,7 @@ function render({preserveMops=false}={}){
   buildDayBtns();
   renderChart();
   renderHeartbeat();
+  if(document.getElementById('month-picker').open)renderPeriodPicker();
 }
 
 let myChartDaily=null;
@@ -3549,9 +3631,10 @@ function selectDailyPoint(model,i){
   const p=model.points[i];if(!p?.selectable)return;
   const [y,m,d]=p.key.split('-').map(Number);
   if(model.grain==='day'&&singlePeriodMonth())return selectReportDay(d);
-  activeYear=y;activeYears=new Set([y]);activeMonths=m?new Set([m]):new Set();activeDay=d??null;
+  const period={unit:m?'month':'year',year:y,value:m};
+  if(!reportPeriodAvailable(period,new Date()))return;
   dailyGrain=model.grain==='year'?'month':'day';saveGrains();
-  buildYearBtns();buildMonthBtns();buildDayBtns();render();
+  applyReportPeriod(period,d??null);
 }
 
 
@@ -3748,7 +3831,7 @@ document.addEventListener('keydown',e=>{ if(e.key==='Escape')closeSettings(); })
 async function init(preserveSelection=false){
   if(!window.PulseAccess?.ready)return;
   renderDirectionLabels();
-  buildYearBtns();buildMonthBtns();buildDayBtns();
+  buildDayBtns();
   const accessVersion=window.PulseAccess.version;
   try{
     document.getElementById('stxt').textContent='Загрузка...';
@@ -3779,7 +3862,7 @@ async function init(preserveSelection=false){
 const protectedMarkup=new Map();
 function rememberProtectedMarkup(){
   if(protectedMarkup.size)return;
-  for(const selector of ['#page-grid','.scoreboard-grid','#heartbeat-area','#heartbeat-months','#day-btns','#segment-filters','#selected-filter-chips','#segment-note','#board-stamp','#unit-cost-method','#dyn-legend','#dyn-year-btns','#day-modal-title','#day-modal-sub','#day-payment-note','#zp-period','#zp-av','#zp-payment-note','#id-result-sub']){
+  for(const selector of ['#page-grid','.scoreboard-grid','#heartbeat-area','#heartbeat-months','#day-btns','#period-options','#period-current','#segment-filters','#selected-filter-chips','#segment-note','#board-stamp','#unit-cost-method','#dyn-legend','#dyn-year-btns','#day-modal-title','#day-modal-sub','#day-payment-note','#zp-period','#zp-av','#zp-payment-note','#id-result-sub']){
     const node=document.querySelector(selector);if(node)protectedMarkup.set(selector,node.innerHTML);
   }
 }
@@ -3793,6 +3876,7 @@ function clearProtectedView(){
   myChart?.destroy();myChart=null;myChartDaily?.destroy();myChartDaily=null;
   settings={planDefault:{...PLAN_DEFAULT},planMonths:{},productPlans:{},startDates:{...START_DATES_DEFAULT}};applyPlanToGlobals(settings.planDefault);
   document.querySelectorAll('dialog[open]').forEach(node=>node.close());
+  document.querySelectorAll('.cockpit-menu[open]').forEach(node=>{node.open=false;});
   document.querySelectorAll('.open').forEach(node=>node.classList.remove('open'));
   for(const id of ['rtbody','day-deals-wrap','day-meetings-wrap','zp-deals-tbody','zp-conv-detail','zp-detail-rows','zp-formula-table','zp-salary-stack','zp-stack-legend','zp-deal-summary','zp-calculation-note','zp-name','zp-total','zp-gap','zp-department-total','zp-sales-plan','goods-owner','goods-period','goods-body','tile-goods','id-result-body','access-list']){const node=document.getElementById(id);if(node)node.innerHTML='';}
   for(const [selector,markup] of protectedMarkup){const node=document.querySelector(selector);if(node){node.innerHTML=markup;node.removeAttribute('title');}}

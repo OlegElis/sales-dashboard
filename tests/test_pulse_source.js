@@ -100,12 +100,11 @@ run('activeYear=2025;activeMonths=new Set([10]);render();');assert.equal(element
 const expectedYears=Array.from({length:new Date().getFullYear()-2020},(_,i)=>2021+i);
 assert.deepEqual(Array.from(run('getAvailableYears()')),expectedYears);
 ctx.input=withMeta([2021,2022,2023].map(y=>row('deal',y,{date:y+'-02-03'})));
-run('allRows=adaptPulseRows(input);buildYearBtns();buildChartYearBtns();');
-assert.deepEqual(element('year-btns').children.map(b=>b.textContent),expectedYears);
+run('allRows=adaptPulseRows(input);browsePeriodTab("year");buildChartYearBtns();');
+assert.deepEqual(element('period-options').children.map(b=>Number(b.innerHTML.match(/<strong>(\d+)<\/strong>/)[1])),expectedYears);
 assert.deepEqual(element('dyn-year-btns').children.map(b=>b.textContent),['12 мес.','Все',...expectedYears.map(String)]);
-element('year-btns').children.find(b=>b.textContent===2021).onclick();
-assert.deepEqual(Array.from(run('periodYears()')),[2021,2025]);
-element('year-btns').children.find(b=>b.textContent===2025).onclick();
+element('period-options').children[0].onclick();
+assert.deepEqual(Array.from(run('periodYears()')),[2021]);
 assert.equal(run('activeYear'),2021);
 assert.equal(run('activeMonths.size'),0);
 assert.equal(run('activeDay'),null);
@@ -544,18 +543,18 @@ console.log('Manager average checks: total/BFL/other, restructuring, embedded pr
 // Chips and the explanatory note occupy the header, not a new row under it.
 const header=html.match(/<header class="hdr cockpit-header">([\s\S]*?)<\/header>/)[1];
 for(const id of ['selected-filter-chips','segment-note']){assert.ok(header.includes('id="'+id+'"'));assert.equal((html.match(new RegExp('id="'+id+'"','g'))||[]).length,1);}
-// Several years select all their months, preserve gaps, and can return to one year.
+// Calculations still accept a legacy multi-year range and preserve its gaps.
 ctx.multiInput=withMeta([row('deal',801,{date:'2021-02-03',amount:100}),row('deal',802,{date:'2024-02-29',amount:200}),row('deal',803,{date:'2026-02-03',amount:300}),row('meeting',901,{date:'2026-02-03'})]);
-run('allRows=adaptPulseRows(multiInput);selectPeriodYears([2021,2024]);');
+const legacyYears='activeYears=new Set([2021,2024]);activeYear=2024;activeMonths.clear();activeDay=null;dailyGrain="month";';
+run('allRows=adaptPulseRows(multiInput);'+legacyYears+'render();');
 assert.deepEqual(Array.from(run('periodYears()')),[2021,2024]);assert.equal(element('m-deals').textContent,2);
 assert.equal(run('dailyGrain'),'month');assert.equal(run('myChartDaily.data.labels.length'),12);
 assert.equal(run('myChartDaily.data.datasets.filter(d=>d.type==="bar").flatMap(d=>d.data).reduce((a,b)=>a+(b||0),0)'),1,'Rolling window ends in the latest selected year');
 assert.equal(run('periodMonths().length'),24);assert.equal(element('m-fot').textContent,'-');assert.equal(element('m-conv1').textContent,'-');
-run('selectAllYears();');assert.equal(element('m-deals').textContent,3);assert.equal(element('year-label').textContent,'Все годы');
-run('selectPeriodYears([2021,2024]);activeMonths=new Set([2]);render();');
+run('selectAllYears();');assert.equal(element('m-deals').textContent,3);assert.equal(element('period-desc').textContent,'Все годы');
+run(legacyYears+'activeMonths=new Set([2]);render();');
 assert.equal(run('singlePeriodMonth()'),false);assert.equal(element('m-deals').textContent,2);assert.equal(run('myChartDaily.data.labels.length'),12);
-run('togglePeriodYear(2021);');assert.deepEqual(Array.from(run('periodYears()')),[2024]);assert.equal(element('m-deals').textContent,1);
-run('togglePeriodYear(2024);');assert.deepEqual(Array.from(run('periodYears()')),[2024],'The last selected year stays selected');
+run('selectWholeYear(2024);');assert.deepEqual(Array.from(run('periodYears()')),[2024]);assert.equal(element('m-deals').textContent,1);
 run('activeYears.clear();dailyGrain="day";activeYear=2026;activeMonths=new Set([10]);allRows=adaptPulseRows(paymentInput);');
 run('openZpModal("Тестовый Сотрудник",100000,[],{conv1:50,conv24:60},{deals:4,sum:670000,meetings:5},allRows.filter(isPaidRow));');
 assert.match(element('zp-deals-tbody').innerHTML,/>100[\s\u00a0]000 ₽<\/strong> · 40%/);

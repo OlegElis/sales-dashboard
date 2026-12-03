@@ -54,7 +54,7 @@ async function inspect(browser, width, revision) {
         const values = [], header = [];
         while (walk.nextNode()) {
           const el = walk.currentNode.parentElement, value = walk.currentNode.textContent.trim();
-          if (!/\d/.test(value) || !el || !el.checkVisibility() || el.closest('.acquisition-panel,script,style,dialog,#daily-title,#daily-summary,.stats-strip .stat-cell:first-child,.stats-strip .stat-cell:nth-child(4),.stats-strip .stat-cell:nth-child(5),#tile-check-delta,.termination-count,.termination-link,.pulse-termination-label,#mini-month-chart .mini-count,#mini-month-chart .mini-bar-labels,#month-nav')) continue;
+          if (!/\d/.test(value) || !el || !el.checkVisibility() || el.closest('.acquisition-panel,script,style,dialog,#daily-title,#daily-summary,.stats-strip .stat-cell:first-child,.stats-strip .stat-cell:nth-child(4),.stats-strip .stat-cell:nth-child(5),#tile-check-delta,.termination-count,.termination-link,.pulse-termination-label,#mini-month-chart .mini-count,#mini-month-chart .mini-bar-labels,#month-nav,#period-desc')) continue;
           (el.closest('header.cockpit-header') ? header : values).push(value);
         }
         const tiles=document.querySelector('.stats-strip').innerText;
@@ -65,7 +65,8 @@ async function inspect(browser, width, revision) {
         const title = document.getElementById('daily-title').textContent;
         const summary = Array.from(document.querySelectorAll('#daily-summary > span'), span => span.textContent);
         const miniSales = Array.from(document.querySelectorAll('#mini-month-chart .mini-count, #mini-month-chart .mini-bar-labels > span:first-child'), n=>n.textContent);
-        return { values, tiles, header, title, summary, monthly: chart(myChart), daily, miniSales };
+        const periodLabel=document.getElementById('period-desc').textContent;
+        return { values, tiles, header, title, summary, monthly: chart(myChart), daily, miniSales, periodLabel };
       });
       if (!revision) {
         assert.equal(geometry.length, 3);
@@ -109,6 +110,7 @@ async function inspect(browser, width, revision) {
         const actual = after[period].other, old = before[period].other;
         assert.deepEqual(actual.values, old.values, 'Visible numbers outside the accepted header and the new daily heading');
         assert.deepEqual(actual.header, acceptedHeader[period].other.header, 'All visible header numbers from 5a189a4');
+        assert.equal(actual.periodLabel, acceptedHeader[period].other.periodLabel, 'The same period moved to the navigator');
         assert.equal(old.title, 'Ноябрь 2026 (текущий)');
         assert.equal(actual.title, 'Ноябрь 2026');
         assert.deepEqual(actual.summary, ['Сделки 108 / 110','Выполнение 98,2%','Лучший день 25.11 (10)','Дней без сделок 2','Темп 3,6 / день','Прогноз на конец 108']);
