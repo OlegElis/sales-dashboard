@@ -43,26 +43,30 @@
 .cockpit-header #period-popup {
   left: auto;
   right: 0;
-  width: min(390px, calc(100vw - 48px));
+  width: min(356px, calc(100vw - 48px));
   max-width: none;
   max-height: calc(100dvh - 190px);
+  padding: 10px;
   overflow: auto;
+  overscroll-behavior: contain;
   color: #1d2b3c;
   background: #fff;
-  font-size: 14px;
+  font-size: 13px;
+  line-height: 1.3;
 }
+.period-presets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
 .period-tabs, .period-year-picker { display: grid; align-items: center; }
-.period-tabs { grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid #dde4ee; margin-bottom: 10px; }
+.period-tabs { grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid #dde4ee; margin-bottom: 8px; }
 .period-tabs button, .period-year-picker button, .period-choice { font: inherit; color: #25364b; cursor: pointer; }
-.period-tabs button { padding: 8px; border: 0; border-bottom: 2px solid transparent; background: transparent; }
+.period-tabs button { padding: 7px; border: 0; border-bottom: 2px solid transparent; background: transparent; }
 .period-tabs button[aria-selected="true"] { color: #1654a0; border-bottom-color: #3478c8; font-weight: 700; }
-.period-year-picker { grid-template-columns: 32px 1fr 32px; text-align: center; margin-bottom: 10px; }
+.period-year-picker { grid-template-columns: 30px 1fr 30px; text-align: center; margin-bottom: 8px; }
 .period-year-picker button, .period-choice { border: 1px solid #d5dfeb; border-radius: 6px; background: #fff; }
-.period-year-picker button { min-height: 32px; }
-.period-options { display: grid; gap: 6px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.period-year-picker button { min-height: 30px; }
+.period-options { display: grid; gap: 4px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .period-options[data-tab="quarter"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .period-options[data-tab="year"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.period-choice { padding: 8px 4px; min-height: 36px; }
+.period-choice { padding: 6px 4px; min-height: 32px; }
 .period-choice strong, .period-choice span { display: block; }
 .period-choice span { margin-top: 3px; color: #53637a; font-weight: 400; }
 .period-choice:enabled:hover, .period-year-picker button:enabled:hover { background: #f0f6ff; }
@@ -70,7 +74,10 @@
 .period-menu .period-choice:disabled { opacity: 1; color: #748092; background: #f4f6f8; cursor: default; }
 .period-choice:disabled span { color: inherit; }
 .period-all { width: 100%; margin-top: 6px; }
-.period-current { border-top: 1px solid #dde4ee; margin-top: 10px; padding-top: 9px; color: #3e5068; }
+.period-chart-scale { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 5px; border-top: 1px solid #dde4ee; margin-top: 8px; padding-top: 7px; color: #3e5068; }
+.period-grains { display: flex; gap: 4px; }
+.period-presets .period-choice, .period-grains .period-choice { min-height: 28px; padding: 4px 6px; }
+.period-current { margin-top: 7px; color: #3e5068; }
 #period-popup button:focus-visible { outline: 2px solid #3478c8; outline-offset: -2px; }
 
 .heartbeat-column { padding-top: 18px; }
@@ -83,6 +90,7 @@
 
 @media screen and (max-width: 680px) {
   .month-nav { margin-left: auto; }
+  .cockpit-header #period-popup { position: fixed; top: auto; right: 8px; bottom: 8px; left: 8px; width: auto; max-height: min(480px, calc(100dvh - 16px)); }
 }
 
 @media print {

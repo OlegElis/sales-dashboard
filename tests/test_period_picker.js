@@ -104,6 +104,61 @@ assert.deepEqual(february.element('period-options').children.map(button=>button.
 february.run('applyReportPeriod({unit:"quarter",year:2026,value:1});shiftReportPeriod(-1)');
 assert.equal(february.element('month-nav-title').textContent,'4 кв. 2025');
 
+function openPreset(app,name){
+  app.element('month-picker').open=true;
+  app.run('openPeriodPicker()');
+  const presets=app.element('period-presets').children;
+  assert.equal(presets.length,6);
+  const button=presets.find(button=>button.textContent===name);
+  assert.ok(button,name);
+  return button;
+}
+const quick = dashboard(html,cut);
+const scaleGroups=['daily-grains','period-grains'].map(id=>{
+  const buttons=['day','month','year'].map(grain=>{
+    const button=quick.element('test-'+id+'-'+grain);
+    button.dataset.grain=grain;
+    return button;
+  });
+  quick.element(id).querySelectorAll=()=>buttons;
+  return buttons;
+});
+quick.run(setup+'selectReportMonth(2026,11)');
+for(const [name,label,months] of [
+  ['Этот месяц','Ноябрь 2026',[11]],['Прошлый месяц','Октябрь 2026',[10]],
+  ['Этот квартал','4 кв. 2026',[10,11]],['Прошлый квартал','3 кв. 2026',[7,8,9]],
+  ['Этот год','2026 год',[]],['Прошлый год','2025 год',[]],
+]){
+  openPreset(quick,name).onclick();
+  assert.equal(quick.element('month-picker').open,false,name+' applies in one click');
+  assert.equal(quick.element('period-desc').textContent,label);
+  assert.deepEqual(quick.json('[...activeMonths]'),months);
+}
+function checkScale(grain,hideDay){
+  assert.equal(quick.run('buildDailyModel().grain'),grain);
+  for(const buttons of scaleGroups){
+    assert.equal(buttons[0].hidden,hideDay);
+    assert.equal(buttons[0].disabled,hideDay);
+    assert.equal(buttons.find(button=>button.getAttribute('aria-pressed')==='true').dataset.grain,grain);
+  }
+}
+checkScale('month',true);
+quick.run('setDailyGrain("year");selectAllYears()');checkScale('year',true);
+quick.run('setDailyGrain("day")');checkScale('year',true);
+const allYears=quick.json('periodYears()');
+quick.run('setDailyGrain("month")');checkScale('month',true);
+assert.deepEqual(quick.json('periodYears()'),allYears,'Changing the chart scale preserves the date filter');
+quick.run('selectReportMonth(2026,11);setDailyGrain("day")');checkScale('day',false);
+quick.run('selectWholeYear(2026);activeMonths=new Set([1,2,3,4,5,6,7,8,9,10,11,12]);render()');checkScale('month',true);
+
+const january=dashboard(html,'2026-01-10T12:00:00+07:00');
+openPreset(january,'Прошлый месяц').onclick();
+assert.equal(january.element('period-desc').textContent,'Декабрь 2025');
+openPreset(january,'Прошлый квартал').onclick();
+assert.equal(january.element('period-desc').textContent,'4 кв. 2025');
+const firstYear=dashboard(html,'2021-01-10T12:00:00+07:00');
+assert.equal(openPreset(firstYear,'Прошлый год').disabled,true);
+
 const business = `({capture,scoreboardState,dealsAdjusted,dealsForecast,
   history:myChart.data,daily:myChartDaily.data,dailyPoints:buildDailyModel().points,
   ranking:document.getElementById('rtbody').children.map(row=>row.innerHTML),
@@ -122,7 +177,8 @@ for(const {label,footer=label,years,months,choose} of scenarios){
   const current = dashboard(html,cut);
   const activeYears=years.length===1?[]:years;
   const oldRange='activeYear='+years.at(-1)+';activeYears=new Set('+JSON.stringify(activeYears)+');activeMonths=new Set('+JSON.stringify(months)+');activeDay=null;';
-  baseline.run(setup+oldRange+(years.length>1?'dailyGrain="month";':'')+'render()');
+  // Compare identical chart scales. Whole-year periods now open on months by default.
+  baseline.run(setup+oldRange+(years.length>1||!months.length?'dailyGrain="month";':'')+'render()');
   current.run(setup+choose);
   const actual = current.json(business);
   assert.deepEqual(actual,baseline.json(business),label+' amounts, payroll, ranking, charts and terminations');
@@ -140,4 +196,4 @@ for(const {label,footer=label,years,months,choose} of scenarios){
     plan:actual.scoreboardState.visualPlan,forecast:actual.dealsForecast,
     terminations:actual.terminated.reduce((sum,n)=>sum+n,0),payrollDifferenceRUB:0}));
 }
-console.log('Period picker: accurate labels and exact pre-change results, future limits, filtered counts and shared navigation');
+console.log('Period picker: presets, annual chart scales, accurate labels and exact pre-change results, future limits, filtered counts and shared navigation');

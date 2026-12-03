@@ -55,7 +55,10 @@ let maxPayrollDifference=0;
 const ranking = () => element('rtbody').children.filter(row=>row.dataset.name).map(row=>
   Number(row.innerHTML.match(/data-termination-list[^>]*>(\d+) · /)?.[1]||0));
 for(const [years,months,setup] of scopes){
-  for(const a of [app,baseline])choose(a,years,months,setup);
+  const grain=years.length>1||months.length===0?'month':'day';
+  choose(app,years,months,setup);
+  choose(baseline,years,months,setup+'dailyGrain='+JSON.stringify(grain)+';');
+  assert.equal(run('buildDailyModel().grain'),grain);
   const after=json(compareValues),before=baseline.json(compareValues);
   assert.deepEqual(after,before,'Same figures, ranks, forecasts, salaries and series as HEAD');
   for(let i=0;i<after.ranking.length;i++)maxPayrollDifference=Math.max(maxPayrollDifference,Math.abs((after.ranking[i][1]??0)-(before.ranking[i][1]??0)));

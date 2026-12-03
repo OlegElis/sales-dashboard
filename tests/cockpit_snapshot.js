@@ -88,9 +88,8 @@ for(const [key,months] of [['november',[11]],['year',[]]]){
 const path='out/cockpit/'+(record?'baseline':'after')+'.json';
 fs.mkdirSync('out/cockpit',{recursive:true});fs.writeFileSync(path,JSON.stringify(result,null,2)+'\n');
 if(!record){
-  // The day view now focuses on one month, even with a full year selected in the header.
-  // Recover the 365 historical observations through the twelve monthly views.
-  const annual=baseline.periods.year.daily;
+  // Recover the 365 historical observations through twelve individual month selections.
+  const annual=Object.fromEntries(baseline.periods.year.daily.series.map(row=>[row.label,row.data]));
   const history=Object.fromEntries(['БФЛ','Внесудебное банкротство','Прочие услуги','С агентом','Накоплено'].map(label=>[label,[]]));
   let yearToDate=0;
   for(let month=1;month<=12;month++){
@@ -106,24 +105,43 @@ if(!record){
     yearToDate=history['Накоплено'].filter(n=>n!==null).at(-1)??0;
   }
   for(const [label,values] of Object.entries(history)){
-    assert.deepEqual(values,annual.series.find(s=>s.label===label).data,label+' across all 365 dates');
+    assert.deepEqual(values,annual[label],label+' across all 365 dates');
   }
-  assert.equal(result.periods.year.rating.plan.total,annual.series.find(s=>s.label==='План').data.at(-1));
-  assert.equal(result.periods.year.forecast,annual.series.find(s=>s.label==='Прогноз').data.at(-1));
+  assert.equal(result.periods.year.rating.plan.total,annual['План'].at(-1));
+  assert.equal(result.periods.year.forecast,annual['Прогноз'].at(-1));
   run('activeMonths.clear();render();');
 
-  // Drawing order and the plan caption changed. Keep all seven November series in both period comparisons.
+  // Build the expected annual view from the original daily points and the two configured plans.
+  const expectedYearChart={
+    labels:['Янв','Фев','Мар','Апр','Май','Июн','Июл','Авг','Сен','Окт','Ноя','Дек'].map(month=>month+' 26'),
+    series:Object.keys(history).map(label=>{
+      let start=0;
+      const data=Array.from({length:12},(_,i)=>{
+        const end=start+new Date(2026,i+1,0).getDate();
+        const observed=annual[label].slice(start,end).filter(value=>value!==null);
+        start=end;
+        if(!observed.length)return null;
+        return label==='Накоплено'?observed.at(-1):observed.reduce((sum,value)=>sum+value,0);
+      });
+      return {label,data};
+    })
+  };
+  expectedYearChart.series.push({label:'План месяца',data:[...Array(10).fill(null),100,100]});
+
+  // Drawing order and the daily plan caption can differ from the historical chart.
+  const seriesOrder=(a,b)=>a.label.localeCompare(b.label,'ru');
   function comparable(snapshot){
     const copy=JSON.parse(JSON.stringify(snapshot));
     for(const period of Object.values(copy.periods)){
       for(const row of period.daily.series)if(row.label==='План отдела')row.label='План';
-      period.daily.series.sort((a,b)=>a.label.localeCompare(b.label,'ru'));
+      period.daily.series.sort(seriesOrder);
     }
     return copy;
   }
   const expected=comparable(baseline);
-  expected.periods.year.daily=expected.periods.november.daily;
-  assert.deepEqual(comparable(result),expected,'All dashboard numbers and all seven focused daily series must match the historical snapshot');
+  expectedYearChart.series.sort(seriesOrder);
+  expected.periods.year.daily=expectedYearChart;
+  assert.deepEqual(comparable(result),expected,'All dashboard numbers, seven November series and annual monthly points must match the historical snapshot');
 }
 console.log(record?'Baseline recorded':'Numerical baseline matches 1:1',JSON.stringify(Object.fromEntries(Object.entries(result.periods).map(([k,v])=>[k,{deals:v.rating.totalDeals,sum:v.rating.totalSum,meetings:v.rating.totalMeetings,payroll:v.rating.totalZP}]))));
 
