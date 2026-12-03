@@ -6,14 +6,16 @@ assert.doesNotMatch(html,/vtab-portfolio|id="portfolio-section"|function renderP
 class Element {
   constructor(){this.style={setProperty(k,v){this[k]=v;}};this.dataset={};this.children=[];this.value='';this.textContent='';this.innerHTML='';this.classList={add(){},remove(){},toggle(){},contains(){return false;}};}
   appendChild(el){this.children.push(el);return el;}
+  append(...nodes){this.children.push(...nodes);}
+  replaceChildren(...nodes){this.children=nodes;}
   showModal(){this.open=true;} close(){this.open=false;}
   addEventListener(){} setAttribute(){} removeAttribute(){}
   querySelector(){return new Element();} querySelectorAll(){return [];}
   getContext(){return {};} getBoundingClientRect(){return {width:1200,height:800,top:0,bottom:800};}
 }
 const elements=new Map();const element=id=>{if(!elements.has(id))elements.set(id,new Element());return elements.get(id);};
-const domReady=[],documentClicks=[];
-const document={getElementById:element,createElement:()=>new Element(),querySelectorAll:()=>[],querySelector:()=>new Element(),addEventListener(event,handler,capture){if(event==='DOMContentLoaded')domReady.push(handler);if(event==='click')documentClicks.push({handler,capture});},body:new Element()};
+const domReady=[],documentClicks=[],documentKeys=[];
+const document={getElementById:element,createElement:()=>new Element(),querySelectorAll:()=>[],querySelector:()=>new Element(),addEventListener(event,handler,capture){if(event==='DOMContentLoaded')domReady.push(handler);if(event==='click')documentClicks.push({handler,capture});if(event==='keydown')documentKeys.push(handler);},body:new Element()};
 const Chart=function(el,config){this.config=config;this.data=config.data;this.destroy=()=>{};this.update=()=>{};this.resize=()=>{};};
 const intervals=[];
 const ctx={document,window:{addEventListener(){},devicePixelRatio:1},Chart,localStorage:{getItem(){return null;},setItem(){}},setTimeout(){},setInterval(fn,ms){intervals.push({fn,ms});},requestAnimationFrame(){},queueMicrotask:fn=>fn(),console};
@@ -36,17 +38,27 @@ assert.equal(run('conversionClass(44,65,45)'), 'pr');
 assert.equal(run('conversionClass(null,25,15)'), 'pn');
 assert.equal(run('activeMop'),null,'First load has no isolated manager before init reads its previous state');
 // Capture runs before a checkbox change can replace the filter's DOM nodes.
-const outsideClick=documentClicks.find(x=>x.handler.name==='closeSegmentFiltersOutside');
+const outsideClick=documentClicks.find(x=>x.handler.name==='closeCockpitMenusOutside');
 assert.ok(outsideClick,'Filter menus register outside-click dismissal');
 assert.equal(outsideClick.capture,true);
 const inside={},outside={},menu={open:true,contains:target=>target===inside};
-document.querySelectorAll=selector=>selector==='#segment-filters details[open]'&&menu.open?[menu]:[];
+document.querySelectorAll=selector=>selector==='.cockpit-menu[open]'&&menu.open?[menu]:[];
 run('segmentFilters.products.add("ВКИ");');
 outsideClick.handler({target:inside});
 assert.equal(menu.open,true,'Clicking inside keeps multi-selection open');
 outsideClick.handler({target:outside});
 assert.equal(menu.open,false,'Clicking outside dismisses the menu');
 assert.equal(run('segmentFilters.products.has("ВКИ")'),true,'Dismissal preserves selection');
+const escape=documentKeys.find(handler=>handler.name==='closeCockpitMenuOnEscape');
+let focused=false,handled=false;
+menu.open=true;menu.querySelector=selector=>selector==='summary'?{focus:()=>{focused=true;}}:null;
+const originalQuery=document.querySelector;
+document.querySelector=selector=>selector==='.cockpit-menu[open]'&&menu.open?menu:null;
+escape({key:'Escape',preventDefault:()=>{handled=true;}});
+assert.equal(menu.open,false,'Escape dismisses the filters');
+assert.ok(focused&&handled,'Escape restores focus to the filter button');
+assert.equal(run('segmentFilters.products.has("ВКИ")'),true);
+document.querySelector=originalQuery;
 run('segmentFilters.products.clear();');
 document.querySelectorAll=()=>[];
 const headers=['kind','id','deal_id','date','amount','manager_id','manager','source','source_name','service_group','service','stage_id','stage','branch','technical','crm_url','snapshot_at','contract_date','state','schema_version','expected_rows'];
@@ -164,7 +176,10 @@ assert.match(element('branch-table').innerHTML,/<td>Ватутина<\/td><td>н
 // become available only after a complete extended snapshot.
 assert.equal(run('extendedFeed()'),false);
 assert.equal(run('filterOptions("products").length'),0);
-assert.match(element('segment-filters').innerHTML,/data-agent-scope="without" disabled/,'Missing agent data is not classified as no agent');
+run('document.getElementById("filter-panel").open=true;filterSection="agents";renderSegmentFilters();');
+assert.equal(element('filter-agent-without').disabled,true,'Missing agent data is not classified as no agent');
+assert.equal(element('filter-value-list').children.length,0);
+run('document.getElementById("filter-panel").open=false;');
 const detailed=(id,extra={},fields={})=>[...row('deal',id,{service_group:'БФЛ',service:'Банкротство',branch:'vatutina',...extra}),
  fields.type||'Банкротство (БФЛ)',fields.typeId||'SALE',fields.origin||'product',JSON.stringify(fields.products||['Банкротство']),fields.agentId||'',fields.agent||''];
 ctx.input=withMeta([
