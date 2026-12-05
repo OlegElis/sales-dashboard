@@ -2,14 +2,14 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="pulse-build" content="5191419109a5c5b7">
+<meta name="pulse-build" content="6de89bbef10ebe55">
 <meta name="pulse-writer" content="b564ef95c3a53e58">
 <script src="pulse-release.js?v=1e7c0e32c7402031" integrity="sha256-HnwOMsdAIDGRZTLZq421zv2Lcgj92TDv9Cc1ripDy4M="></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Пульс отдела продаж - ГК ОПОРА</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23fff'/%3E%3Cpolyline points='0,32 10,32 18,10 26,54 34,18 40,42 48,32 64,32' stroke='%23A32D2D' stroke-width='5' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap&v=5191419109a5c5b7" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap&v=6de89bbef10ebe55" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js?v=4.4.1"></script>
 <style>
 :root{--bg:#f5f4f0;--surface:#fff;--s2:#f0ede8;--border:rgba(0,0,0,0.08);--border2:rgba(0,0,0,0.15);--text:#1a1a18;--t2:#6b6a65;--t3:#9b9a95;--green:#3B6D11;--gbg:#EAF3DE;--amber:#854F0B;--abg:#FAEEDA;--aborder:#FAC775;--red:#A32D2D;--rbg:#FCEBEB;--blue:#185FA5;--bbg:#E6F1FB;--r:12px;--rs:8px;}
@@ -771,7 +771,7 @@ body.auth-locked{overflow:hidden}
 <link rel="stylesheet" href="pulse-month-navigation.css?v=2e7e527e6e44f07b" integrity="sha256-Ln5Sfm5E8HsAukXZ7z9ASFipASzszHMLwuD5np5QCnI=">
 <link rel="stylesheet" href="pulse-filters.css?v=f75a52be55fe0ef2" integrity="sha256-91pSvlX+DvLhoB7t2wQaw0S1A3y6Com1VQQDZFbrhqE=">
 <link rel="stylesheet" href="pulse-acquisition.css?v=3728a4c70a4f63cd" integrity="sha256-NyikxwpPY81M/J4V8DlK8+debxwUQmSzP48SE4m1i1Y=">
-<link rel="stylesheet" href="modal-frame.css?v=6bb332d601f5d35c" integrity="sha256-a7My1gH101zonR1m26Zp0OW240/oK6jeD1qQM5swcno=">
+<link rel="stylesheet" href="modal-frame.css?v=afbecc97e3505586" integrity="sha256-r77Ml+NQVYZRpGWD7pDB/PKrmZMiRgr1ERni+kWbegc=">
 <link rel="stylesheet" href="pulse-login.css?v=504e55674ecb4620" integrity="sha256-UE5VZ07LRiDMA7/4Q5QwyCrq52LzJTmauwBKvo0UI3I=">
 <link rel="stylesheet" href="pulse-plans.css?v=e3d74cff61d724ea" integrity="sha256-49dM/2HXJOptBIVsNRiODTzYwtUHMIfBdfAZGDO/pmw=">
 <script src="modal-frame.js?v=f5b832c94b18881e" defer integrity="sha256-9bgyyUsYiB4v2HyUPzt8zQe1YL+g8SFBjbIXuQQxP+4="></script>
@@ -2813,7 +2813,7 @@ function render({preserveMops=false}={}){
     : filteredAll;
 
   // Встречи - только основные менеджеры (без тех.)
-  const meetingData={};
+  const meetingsByManager=new Map();
   statsRows.forEach(r=>{
     const name=r[COL.responsible];
     if(!name||!selectedMops.has(name)||isTechMop(name))return;
@@ -2821,7 +2821,8 @@ function render({preserveMops=false}={}){
     if(!dc||!yearInPeriod(dc.getFullYear()))return;
     if(activeMonths.size>0&&!activeMonths.has(dc.getMonth()+1))return;
     if(isSingleMonth&&daysPassed!==null&&dc.getDate()>daysPassed)return;
-    meetingData[name]=(meetingData[name]||0)+1;
+    if(!meetingsByManager.has(name))meetingsByManager.set(name,[]);
+    meetingsByManager.get(name).push(r);
   });
 
   // Встречи тех. специалистов - отдельно, только для их строк в таблице
@@ -2885,10 +2886,10 @@ function render({preserveMops=false}={}){
     }
   });
   // Добавляем встречи в mopData (в т.ч. для менеджеров только со встречами)
-  Object.keys(meetingData).forEach(name=>{
+  for(const [name,meetings] of meetingsByManager){
     if(!mopData[name])mopData[name]={deals:0,sum:0,rows:[],meetings:0};
-    mopData[name].meetings=meetingData[name];
-  });
+    mopData[name].meetings=meetings.length;
+  }
 
   // Агрегат тех. специалистов (только для их строк в таблице)
   const techMopData={};
@@ -2957,7 +2958,7 @@ function render({preserveMops=false}={}){
     if(eligible&&!ready)incompletePayroll=true;
     const{zp,pills,bd}=(!eligible||!ready||payrollSegmented()||!conv.available)?{zp:null,pills:[],bd:[]}:calcZP(d.deals,d.sum,conv.conv1,conv.conv24,effectiveDays,mdays,senBonus,senYears,senDays,senStart,conv,goals,rules);
     if(zp!==null)totalZP+=zp;
-    mopResults.push({name,d,conv,zp,pills,bd,rows:d.rows,calculation:isSingleMonth&&allowed?{params:goals,rules,personal:!!payMonth&&Object.hasOwn(payMonth.personal,name),included,effectiveDays,mdays,senBonus,senYears,senDays,senStart}:null});
+    mopResults.push({name,d,conv,zp,pills,bd,rows:d.rows,meetingRows:meetingsByManager.get(name)||[],calculation:isSingleMonth&&allowed?{params:goals,rules,personal:!!payMonth&&Object.hasOwn(payMonth.personal,name),included,effectiveDays,mdays,senBonus,senYears,senDays,senStart}:null});
   });
   if(payrollView?.unavailable||incompletePayroll)totalZP=null;
   if(privatePay&&payMonth&&window.PulseAccess?.ready&&!window.PulseAccess.admin){
@@ -4103,7 +4104,7 @@ function clearProtectedView(){
   document.querySelectorAll('dialog[open]').forEach(node=>node.close());
   document.querySelectorAll('.cockpit-menu[open]').forEach(node=>{node.open=false;});
   document.querySelectorAll('.open').forEach(node=>node.classList.remove('open'));
-  for(const id of ['rtbody','day-deals-wrap','day-meetings-wrap','chart-day-detail','zp-deals-tbody','zp-conv-detail','zp-detail-rows','zp-formula-table','zp-salary-stack','zp-stack-legend','zp-deal-summary','zp-calculation-note','zp-name','zp-total','zp-gap','zp-department-total','zp-sales-plan','goods-owner','goods-period','goods-body','tile-goods','id-result-body','access-list']){const node=document.getElementById(id);if(node)node.innerHTML='';}
+  for(const id of ['rtbody','day-deals-wrap','day-meetings-wrap','chart-day-detail','zp-meetings-tbody','zp-deals-tbody','zp-conv-detail','zp-detail-rows','zp-formula-table','zp-salary-stack','zp-stack-legend','zp-deal-summary','zp-calculation-note','zp-name','zp-total','zp-gap','zp-department-total','zp-sales-plan','goods-owner','goods-period','goods-body','tile-goods','id-result-body','access-list']){const node=document.getElementById(id);if(node)node.innerHTML='';}
   for(const [selector,markup] of protectedMarkup){const node=document.querySelector(selector);if(node){node.innerHTML=markup;node.removeAttribute('title');}}
   const terminated=document.getElementById('terminated-sales');
   if(terminated){terminated.hidden=true;terminated.textContent='';terminated.onclick=null;}
@@ -4111,6 +4112,7 @@ function clearProtectedView(){
   salaryTerminated.hidden=true;salaryTerminated.textContent='';
   document.querySelectorAll('#settings-panel input').forEach(node=>{node.value='';});
   for(const id of ['zp-prev','zp-next']){const node=document.getElementById(id);if(node)node.removeAttribute('title');}
+  document.getElementById('zp-tab-meetings').textContent='Встречи';
   document.getElementById('zp-tab-deals').textContent='Сделки';
   document.getElementById('filters-label').textContent='Фильтры (0)';
   document.getElementById('filter-quick-reset').hidden=true;
@@ -4243,8 +4245,9 @@ function generateAiSummary(){
 }
 
 // ZP MODAL
+const SALARY_TABS=['calculation','meetings','deals','conversion'];
 let salaryManagers=[],activeSalary=null,departmentSalary=null,salaryTab='calculation';
-try{const saved=sessionStorage.getItem('pulse_salary_tab');if(['calculation','deals','conversion'].includes(saved))salaryTab=saved;}catch{}
+try{const saved=sessionStorage.getItem('pulse_salary_tab');if(SALARY_TABS.includes(saved))salaryTab=saved;}catch{}
 function salaryRecalculate(entry,change={}){
   const c=entry.calculation;if(!c)return null;
   return calcZP(change.deals??entry.d.deals,change.sum??entry.d.sum,change.conv1??entry.conv.conv1,change.conv24??entry.conv.conv24,
@@ -4285,9 +4288,9 @@ function salaryInfluence(row,entry,plan){
   return `${value}% из ${target}% · `+(value<threshold?`до порога ${threshold}% нужно ~${until??'-'}, сейчас ${fmt(row.amount)} ₽`:needed===null?'нет встреч для оценки':needed>0?`нужно ещё ~${needed} сделок ${first?'OFBFL':'AG/R/OP'}`:'план выполнен');
 }
 function selectSalaryTab(key){
-  if(!['calculation','deals','conversion'].includes(key))return;
+  if(!SALARY_TABS.includes(key))return;
   salaryTab=key;try{sessionStorage.setItem('pulse_salary_tab',key);}catch{}
-  for(const tab of ['calculation','deals','conversion']){
+  for(const tab of SALARY_TABS){
     const button=document.getElementById('zp-tab-'+tab),panel=document.getElementById('zp-panel-'+tab);
     button.setAttribute('aria-selected',String(tab===key));button.classList.toggle('active',tab===key);panel.hidden=tab!==key;
   }
@@ -4346,40 +4349,18 @@ function openZpModal(name,zp,bd,conv,d,dealRows){
     const button=document.getElementById(id),other=salaryManagers[index+offset];button.disabled=index<0||!other;
     button.title=other?other.name:(offset<0?'Первый менеджер':'Последний менеджер');
   }
+  const meetingRows=stored?.meetingRows||[];
+  document.getElementById('zp-tab-meetings').textContent='Встречи · '+meetingRows.length;
+  document.getElementById('zp-meetings-tbody').innerHTML=managerEventRows(meetingRows,false)||
+    `<tr><td colspan="5" class="day-empty">${periodMeetingsCovered()?'Нет проведённых встреч за выбранный период':'Нет данных о встречах за выбранный период'}</td></tr>`;
+
   document.getElementById('zp-tab-deals').textContent='Сделки · '+(dealRows||[]).length;
   const paymentRows=(dealRows||[]).filter(row=>row._payment),paid=paymentRows.reduce((sum,row)=>sum+row._payment.paid_minor/100,0),complete=paymentRows.length===(dealRows||[]).length;
   document.getElementById('zp-deal-summary').textContent=`${(dealRows||[]).length} сделки · договоры ${fmtM(d.sum)} · оплачено по этим договорам ${complete?fmtK(paid)+(d.sum?' ('+Math.round(paid/d.sum*100)+'%)':''):'нет полного среза'}`;
-  // таблица сделок
   const tbody=document.getElementById('zp-deals-tbody');
   document.getElementById('zp-payment-note').textContent=paymentSnapshotNote();
-  if(!dealRows||dealRows.length===0){
-    tbody.innerHTML=`<tr><td colspan="8" style="text-align:center;color:var(--t3);padding:10px 0;">Нет сделок</td></tr>`;
-  }else{
-    // сортировка по дате оплаты
-    const sorted=[...dealRows].sort((a,b)=>{
-      const da=parseDate(a[COL.datePaid]),db=parseDate(b[COL.datePaid]);
-      return (da||0)-(db||0);
-    });
-    tbody.innerHTML=sorted.map((r,i)=>{
-      const dp=parseDate(r[COL.datePaid]);
-      const dateStr=dp?dp.toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit'}):'-';
-      const sum=parseSum(r[COL.sum]);
-      const dir=(r[COL.direction]||'-').trim();
-      const client=(r[COL.clientName]||'-').trim();
-      const id=r[COL.id]||'-';
-      const dirCls=dir==='#1'?'pg':['#2','#3','#4'].includes(dir)?'pa':'';
-      return`<tr>
-        <td style="color:var(--t3);white-space:nowrap">${i+1}</td>
-        <td style="white-space:nowrap">${id}</td>
-        <td style="white-space:nowrap">${dateStr}</td>
-        <td style="font-size:11px"><a href="${r[COL.dealLink]}" target="_blank" rel="noopener">${htmlText(client)}</a></td>
-        <td><span class="pill ${dirCls}">${directionLabel(dir)}</span></td>
-        <td>${agentBadge(r)}</td>
-        <td class="r" style="font-weight:500;white-space:nowrap">${fmt(sum)} ₽</td>
-        ${salaryPaymentCell(r)}
-      </tr>`;
-    }).join('');
-  }
+  tbody.innerHTML=managerEventRows(dealRows||[],true)||
+    '<tr><td colspan="8" style="text-align:center;color:var(--t3);padding:10px 0;">Нет сделок</td></tr>';
 
   // Сделки и встречи внутри окна сглаживания.
   const convDetail=document.getElementById('zp-conv-detail');
@@ -4442,6 +4423,29 @@ function openZpModal(name,zp,bd,conv,d,dealRows){
   document.getElementById('zp-card').scrollTop=0;
 }
 function closeZpModal(){closePulseModal('zp-overlay');}
+
+function managerEventRows(rows,isDeal){
+  const dateColumn=isDeal?COL.datePaid:COL.dateCreated;
+  const dateFormat=isDeal?{day:'2-digit',month:'2-digit'}:{day:'2-digit',month:'2-digit',year:'numeric'};
+  const sorted=[...rows].sort((a,b)=>(parseDate(a[dateColumn])||0)-(parseDate(b[dateColumn])||0));
+  return sorted.map((row,index)=>{
+    const date=parseDate(row[dateColumn]);
+    const dateLabel=date?date.toLocaleDateString('ru-RU',dateFormat):'-';
+    const direction=(row[COL.direction]||'-').trim();
+    const color=direction==='#1'?'pg':['#2','#3','#4'].includes(direction)?'pa':'';
+    const saleCells=isDeal?`<td>${agentBadge(row)}</td>
+      <td class="r" style="font-weight:500;white-space:nowrap">${fmt(parseSum(row[COL.sum]))} ₽</td>
+      ${salaryPaymentCell(row)}`:'';
+    return `<tr>
+      <td style="color:var(--t3);white-space:nowrap">${index+1}</td>
+      <td style="white-space:nowrap">${htmlText(row[COL.id]||'-')}</td>
+      <td style="white-space:nowrap">${dateLabel}</td>
+      <td style="font-size:11px"><a href="${htmlText(row[COL.dealLink])}" target="_blank" rel="noopener">${htmlText((row[COL.clientName]||'-').trim())}</a></td>
+      <td><span class="pill ${color}">${htmlText(directionLabel(direction))}</span></td>
+      ${saleCells}
+    </tr>`;
+  }).join('');
+}
 
 function salaryPaymentCell(row){
   const cell=dealPaymentCell(row,true),paid=row._payment?.paid_minor,contract=parseSum(row[COL.sum])*100;
@@ -4843,6 +4847,7 @@ document.addEventListener('DOMContentLoaded',renderDirectionLabels);
       <small id="zp-sales-plan" class="compact-note"></small><div class="zp-rows" id="zp-detail-rows"></div>
       <div class="zp-tabs" role="tablist" aria-label="Карточка менеджера">
         <button type="button" role="tab" id="zp-tab-calculation" aria-controls="zp-panel-calculation" onclick="selectSalaryTab('calculation')">Расчёт ЗП</button>
+        <button type="button" role="tab" id="zp-tab-meetings" aria-controls="zp-panel-meetings" onclick="selectSalaryTab('meetings')">Встречи</button>
         <button type="button" role="tab" id="zp-tab-deals" aria-controls="zp-panel-deals" onclick="selectSalaryTab('deals')">Сделки</button>
         <button type="button" role="tab" id="zp-tab-conversion" aria-controls="zp-panel-conversion" onclick="selectSalaryTab('conversion')">Конверсия по месяцам</button>
       </div>
@@ -4851,6 +4856,14 @@ document.addEventListener('DOMContentLoaded',renderDirectionLabels);
       <div id="zp-panel-calculation" role="tabpanel" aria-labelledby="zp-tab-calculation">
         <div class="zp-salary-stack" id="zp-salary-stack"></div><div class="zp-stack-legend" id="zp-stack-legend"></div>
         <table class="zp-formula-table" id="zp-formula-table"></table><p class="compact-note" id="zp-calculation-note"></p>
+      </div>
+      <div id="zp-panel-meetings" role="tabpanel" aria-labelledby="zp-tab-meetings" hidden>
+        <div class="zp-deals-table-wrap">
+          <table class="zp-deals-table" aria-label="Проведённые встречи">
+            <thead><tr><th>#</th><th>ID</th><th>Дата</th><th>Клиент</th><th>Канал</th></tr></thead>
+            <tbody id="zp-meetings-tbody"></tbody>
+          </table>
+        </div>
       </div>
       <div id="zp-panel-deals" role="tabpanel" aria-labelledby="zp-tab-deals" hidden>
         <div class="zp-deal-summary" id="zp-deal-summary"></div><div class="day-payment-note" id="zp-payment-note"></div>

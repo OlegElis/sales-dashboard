@@ -1,6 +1,7 @@
 const fs=require('node:fs'),assert=require('node:assert/strict'),{execFileSync}=require('node:child_process');
 const {dashboard}=require('./dashboard_fixture');
 const html=fs.readFileSync('dashboard.html','utf8');
+const feed=JSON.parse(fs.readFileSync(process.env.PULSE_FEED||'out/legacy-pulse-feed.json','utf8')).rows;
 const original=execFileSync('git',['show','b3944ef:dashboard.html'],{encoding:'utf8'});
 const reset='Object.values(segmentFilters).forEach(s=>s.clear());activeYears.clear();activeYear=2026;activeMonths=new Set([11]);activeDay=null;activeMop=null;selectedMops=new Set(allMops);';
 const current=dashboard(html),before=dashboard(original),{run,json,element}=current;
@@ -28,6 +29,26 @@ for(const id of ['zp-total','zp-gap','zp-deal-summary'])assert.equal(element(id)
 assert.match(element('zp-deals-tbody').innerHTML,/class="zp-payment-track"/);
 assert.doesNotMatch(element('zp-deals-tbody').innerHTML,/<small>Остаток:/,'Balance is in title, not a second row');
 assert.match(element('zp-deals-tbody').innerHTML,/title="Остаток:/);
+const meetingsBody=element('zp-meetings-tbody');
+function checkMeetingList(months,day=null,source=null){
+  const name=run('activeSalary.name');
+  const meetings=feed.filter(r=>r[0]==='meeting'&&r[6]===name&&r[3].startsWith('2026-')&&months.includes(+r[3].slice(5,7))&&
+    (day===null||+r[3].slice(8)<=day)&&(!source||r[7]===source)).sort((a,b)=>a[3].localeCompare(b[3]));
+  assert.ok(meetings.length,'The fixture covers a manager with conducted meetings');
+  assert.equal(element('zp-tab-meetings').textContent,'Встречи · '+meetings.length);
+  assert.equal(run('activeSalary.d.meetings'),meetings.length);
+  assert.deepEqual([...meetingsBody.innerHTML.matchAll(/href="([^"]+)"/g)].map(match=>match[1]),meetings.map(r=>r[15]));
+}
+run('selectSalaryTab("meetings")');
+assert.equal(element('zp-panel-meetings').hidden,false);
+assert.equal(element('zp-tab-meetings').getAttribute('aria-selected'),'true');
+assert.equal(element('zp-panel-deals').hidden,true);
+checkMeetingList([11]);
+run('navigateSalary(1);');
+assert.equal(run('activeSalary.name'),run('salaryManagers[1].name'));
+assert.equal(run('salaryTab'),'meetings');
+checkMeetingList([11]);
+run('navigateSalary(-1);');
 run('selectSalaryTab("deals");navigateSalary(1);');
 assert.equal(run('activeSalary.name'),run('salaryManagers[1].name'));
 assert.equal(run('salaryTab'),'deals');assert.equal(element('zp-panel-deals').hidden,false);
@@ -38,5 +59,19 @@ assert.match(element('zp-conv-detail').innerHTML,/Детализация кон�
 run('closeZpModal();');assert.equal(element('zp-overlay').open,false);
 run('activeMonths=new Set([10,11]);render();');assert.match(run('salaryUnavailable(salaryTest)'),/одного месяца/);
 run(reset+'segmentFilters.products.add("ВКИ");');assert.match(run('salaryUnavailable(salaryTest)'),/отборе части продаж/);
+const openManagerRow=`{
+  const manager=salaryManagers.find(row=>row.d.meetings>0);
+  document.getElementById('rtbody').children.find(row=>row.dataset.name===manager.name).onclick({target:{closest:()=>null}});
+}`;
+for(const [months,day,source] of [[[11],14,'OFB'],[[10,11],null,null]]){
+  run(reset+'activeMonths=new Set('+JSON.stringify(months)+');activeDay='+day+';'+
+    (source?'segmentFilters.sources.add('+JSON.stringify(source)+');':'')+'render();'+openManagerRow+'selectSalaryTab("meetings");');
+  checkMeetingList(months,day,source);
+}
+run(reset+'allRows=allRows.filter(row=>row._kind!=="meeting");render();'+
+  '{const r=salaryManagers[0];openZpModal(r.name,r.zp,r.bd,r.conv,r.d,r.rows);}');
+assert.equal(element('zp-tab-meetings').textContent,'Встречи · 0');
+assert.match(meetingsBody.innerHTML,/Нет проведённых встреч за выбранный период/);
 run(reset+'clearProtectedView();');assert.deepEqual(json('salaryManagers'),[]);assert.equal(run('activeSalary'),null);assert.equal(element('zp-deals-tbody').innerHTML,'');
-console.log('Salary modal: payroll, every component and gap, check and deal deltas, navigation, tabs, payments and logout match on the same data');
+assert.equal(meetingsBody.innerHTML,'');assert.equal(element('zp-tab-meetings').textContent,'Встречи');
+console.log('Salary modal: payroll, payments, conducted meetings by manager, period and channel, navigation, tabs and logout passed');
