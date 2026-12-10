@@ -535,6 +535,38 @@ run('segmentFilters.agents.clear();allRows=adaptPulseRows(badAgents);setChannelA
 assert.equal(element('m-conv1').textContent,'-');assert.equal(element('m-deals').textContent,2);
 assert.match(element('channel-note').textContent,/ещё не загружена/);
 run('allRows=adaptPulseRows(agentInput);setChannelAgentMode("all");');
+// OKS is the status recorded on deals with an agent. The meeting denominator stays separate.
+const oksDeal=(id,status,agentId='10')=>{
+  const deal=detailed(id,{}, {agentId});
+  while(deal.length<33)deal.push('');
+  if(status)deal[32]=JSON.stringify({agent_oks:status});
+  return deal;
+};
+ctx.oksInput=withMeta([oksDeal(801,'yes'),oksDeal(802,'no','20'),oksDeal(803,'empty'),oksDeal(804,'',''),
+  agentMeeting(805,'with','10',{deal_id:'801'})]);
+ctx.oksInput.at(-1)[32]=JSON.stringify({version:1,basis:'linked_deal_current',
+  counts:{with:1,without:0,unknown:0},agent_oks:{yes:1,no:1,empty:1}});
+run('allRows=adaptPulseRows(oksInput);render();');
+assert.equal(run('pulseSnapshot.meetingAgents.available'),true);
+assert.deepEqual(JSON.parse(run('JSON.stringify(filterOptions("oks"))')),[['yes','Да'],['no','Нет'],['empty','Не заполнено']]);
+assert.deepEqual(JSON.parse(run('JSON.stringify([...filterDealCounts("oks")])')),[['yes',1],['no',1],['empty',1]]);
+for(const [state,id] of [['yes','801'],['no','802'],['empty','803']]){
+  run('segmentFilters.oks=new Set(['+JSON.stringify(state)+']);applySegmentFilters();');
+  assert.deepEqual(JSON.parse(run('JSON.stringify(filteredStatRows().filter(isPaidRow).map(r=>r[COL.id]))')),[id]);
+  assert.equal(element('m-meet1').textContent,1);
+  assert.equal(element('m-conv1').textContent,'-');
+}
+run('segmentFilters.oks.add("yes");segmentFilters.agents.add("20");applySegmentFilters();');
+assert.equal(run('filteredStatRows().filter(isPaidRow).length'),0);
+run('resetSegmentFilters();');
+assert.equal(run('filteredStatRows().filter(isPaidRow).length'),4);
+ctx.missingOks=JSON.parse(JSON.stringify(ctx.oksInput));ctx.missingOks[2][32]='';
+run('allRows=adaptPulseRows(missingOks);render();');
+assert.equal(run('filterOptions("oks").length'),0);
+assert.equal(run('filteredStatRows().filter(isPaidRow).length'),4);
+run('allRows=adaptPulseRows(agentInput);render();');
+assert.equal(run('filterOptions("oks").length'),0);
+console.log('Deal OKS: all three states, independent matching, intact meetings, and backward-compatible feed');
 // Branch focus adds a disjoint BFL/other split, with the same contract totals.
 const groupRows=withMeta([detailed(701,{}),detailed(702,{service:'Реструктуризация'}),detailed(703,{service_group:'Внесудебное банкротство'}),detailed(704,{service_group:'Прочие услуги'})]);ctx.groupRows=groupRows;
 const groupBranch=JSON.parse(run('JSON.stringify(branchSummary(adaptPulseRows(groupRows),[])[0])'));

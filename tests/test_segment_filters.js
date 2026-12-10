@@ -76,7 +76,7 @@ assert.equal(element('filter-reset-all').disabled,true);
 assert.equal(element('filter-quick-reset').hidden,true);
 const sections=()=>element('filter-sections').innerHTML;
 assert.deepEqual([...sections().matchAll(/data-filter-section="([a-z]+)"/g)].map(match=>match[1]),
-  ['managers','groups','services','products','sources','agents','branches','types']);
+  ['managers','groups','services','products','sources','agents','oks','branches','types']);
 assert.match(sections(),/data-filter-section="managers" aria-pressed="true"/);
 assert.equal(input.placeholder,'Найти в «менеджерах»');
 const otherManagerCount=count(choice(secondManager));
@@ -167,4 +167,4 @@ for(const range of [november+'activeDay=17;', november+'activeMonths=new Set([10
   renderScope(reference,{groups:['БФЛ']},range);
   assert.equal(run('filterDealCounts("groups").get("БФЛ")'),reference.run('capture.totalDeals'));
 }
-console.log('Segment filters: eight sections, independent option counts, day and year ranges, search, zero values, chips and all resets');
+console.log('Segment filters: nine sections, independent option counts, day and year ranges, search, zero values, chips and all resets');

@@ -2,14 +2,14 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="pulse-build" content="6de89bbef10ebe55">
+<meta name="pulse-build" content="d184df8e96db4cdc">
 <meta name="pulse-writer" content="b564ef95c3a53e58">
 <script src="pulse-release.js?v=1e7c0e32c7402031" integrity="sha256-HnwOMsdAIDGRZTLZq421zv2Lcgj92TDv9Cc1ripDy4M="></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Пульс отдела продаж - ГК ОПОРА</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23fff'/%3E%3Cpolyline points='0,32 10,32 18,10 26,54 34,18 40,42 48,32 64,32' stroke='%23A32D2D' stroke-width='5' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap&v=6de89bbef10ebe55" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap&v=d184df8e96db4cdc" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js?v=4.4.1"></script>
 <style>
 :root{--bg:#f5f4f0;--surface:#fff;--s2:#f0ede8;--border:rgba(0,0,0,0.08);--border2:rgba(0,0,0,0.15);--text:#1a1a18;--t2:#6b6a65;--t3:#9b9a95;--green:#3B6D11;--gbg:#EAF3DE;--amber:#854F0B;--abg:#FAEEDA;--aborder:#FAC775;--red:#A32D2D;--rbg:#FCEBEB;--blue:#185FA5;--bbg:#E6F1FB;--r:12px;--rs:8px;}
@@ -1112,12 +1112,29 @@ function parseMeetingAgents(rows,value){
     return {...meta,available:true,meetings};
   }catch{return unavailable;}
 }
+const AGENT_OKS_LABELS={yes:'Да',no:'Нет',empty:'Не заполнено'};
+function parseAgentOks(rows,value){
+  try{
+    const expected=JSON.parse(value)?.agent_oks;
+    if(!expected)return null;
+    const counts={yes:0,no:0,empty:0},deals=new Map();
+    for(const row of rows){
+      if(row[0]!=='deal'||!row[25])continue;
+      const state=JSON.parse(row[32])?.agent_oks;
+      if(typeof state!=='string'||!Object.hasOwn(counts,state))return null;
+      deals.set(row[1],state);
+      counts[state]++;
+    }
+    return Object.keys(counts).every(k=>counts[k]===expected[k])?deals:null;
+  }catch{return null;}
+}
 function adaptPulseRows(input){
   const manifests=input.filter(r=>r[0]==='meta');
   if(manifests.length!==1||manifests[0][19]!=='1')throw new Error('Неизвестный формат снимка Пульса');
   const manifest=manifests[0],records=input.filter(r=>r[0]!=='meta');
   if(records.length!==Number(manifest[20]))throw new Error('Неполная выгрузка Пульса');
   const seen=new Set(),directions={OFB:'#1',AGB:'#2',R:'#3',OP:'#4'},tech=new Set(),payments=parseDealPayments(input,manifest[31]),meetingAgents=parseMeetingAgents(input,manifest[32]);
+  const agentOks=parseAgentOks(records,manifest[32]);
   const fmt=value=>value?value.slice(8,10)+'.'+value.slice(5,7)+'.'+value.slice(0,4):'';
   const rows=records.map(v=>{
     const [kind,id,dealId,date,amount,managerId,manager,source,sourceName,group,service,stageId,stage,branch,technical,link,stamp]=v;
@@ -1139,7 +1156,7 @@ function adaptPulseRows(input){
     if(kind==='deal'&&v.length>=27){
       let products;try{products=JSON.parse(v[24]);}catch(e){throw new Error('Некорректный список товаров сделки '+id);}
       if(!Array.isArray(products)||products.some(p=>typeof p!=='string'))throw new Error('Некорректные товары сделки '+id);
-      Object.assign(row,{_type:v[21],_typeId:v[22],_groupOrigin:v[23],_products:[...new Set(products.map(p=>p.trim().replace(/\s+/g,' ')).filter(Boolean))],_agentId:v[25],_agent:v[26],_filtersReady:true});
+      Object.assign(row,{_type:v[21],_typeId:v[22],_groupOrigin:v[23],_products:[...new Set(products.map(p=>p.trim().replace(/\s+/g,' ')).filter(Boolean))],_agentId:v[25],_agent:v[26],_agentOks:agentOks?.get(id)||'',_filtersReady:true});
     }
     return row;
   });
@@ -1152,7 +1169,7 @@ function adaptPulseRows(input){
     const paid=r[COL.datePaid],dates=meetings.get(r._dealId)||[];
     r._meetingDate=dates.includes(paid)?paid:'';
   });
-  pulseSnapshot={date:manifest[3],stamp:manifest[16],meetingsFrom:manifest[17],rows:records.length,finance:parseFinancePayload(manifest[27]),collections:parseCollections(input,manifest[30]),payments,meetingAgents,signature:sourceSignature(manifest)};
+  pulseSnapshot={date:manifest[3],stamp:manifest[16],meetingsFrom:manifest[17],rows:records.length,finance:parseFinancePayload(manifest[27]),collections:parseCollections(input,manifest[30]),payments,meetingAgents,agentOksAvailable:agentOks!==null,signature:sourceSignature(manifest)};
   pulseTechnicalNames.clear();tech.forEach(name=>pulseTechnicalNames.add(name));
   return rows;
 }
@@ -1427,6 +1444,7 @@ const FILTER_SECTIONS={
   products:{title:'Товары',search:'товарах',note:'Товар внутри договора. Любой из выбранных товаров; сумма договора целиком.'},
   sources:{title:'Источники',search:'источниках',field:'_source'},
   agents:{title:'Агенты',search:'агентах',field:'_agentId',note:'Прямая связь с агентом в CRM. Служебные значения входят в «Без агента».'},
+  oks:{title:'Агент в работе ОКС',search:'отметках ОКС',field:'_agentOks',note:'Текущая отметка в карточке сделки с указанным агентом.'},
   branches:{title:'Филиалы',search:'филиалах',field:'_branch'},
   types:{title:'Тип CRM',search:'типах CRM',field:'_type'}
 };
@@ -1474,19 +1492,21 @@ function lineLegend(label,text,color,note=''){
   return `<button type="button" class="chart-line-toggle" aria-pressed="${visible}" onclick="toggleChartLine(${htmlText(JSON.stringify(label))})" title="${htmlText((note?note+'. ':'')+(visible?'Нажмите, чтобы скрыть линию':'Нажмите, чтобы показать линию'))}"><span class="leg-ln" style="background:${color}" aria-hidden="true"></span>${htmlText(text)}</button>`;
 }
 function extendedFeed(){const deals=allRows.filter(isPaidRow);return deals.length>0&&deals.every(r=>r._filtersReady);}
-function salesOnlyFilter(){return ['groups','services','products','types','agents'].some(k=>segmentFilters[k].size);}
+function dealAttributeFilter(){return ['groups','services','products','types','oks'].some(k=>segmentFilters[k].size);}
+function salesOnlyFilter(){return dealAttributeFilter()||segmentFilters.agents.size>0;}
 function payrollSegmented(){return Object.keys(segmentFilters).some(k=>k!=='managers'&&segmentFilters[k].size);}
 function filterValue(row,key){return String(row[FILTER_SECTIONS[key].field]||(key==='branches'?'unknown':''));}
 function matchesFilters(r,except){
   const chosen=key=>key===except||!segmentFilters[key].size||segmentFilters[key].has(filterValue(r,key));
   if(!chosen('branches')||!chosen('sources')||!chosen('managers'))return false;
   if(!isPaidRow(r))return true;
-  return chosen('groups')&&chosen('services')&&chosen('types')&&chosen('agents')&&
+  return chosen('groups')&&chosen('services')&&chosen('types')&&chosen('agents')&&chosen('oks')&&
     (except==='products'||!segmentFilters.products.size||(r._products||[]).some(p=>segmentFilters.products.has(p)));
 }
 function filteredStatRows(){return allRows.filter(r=>isStatRow(r)&&matchesFilters(r));}
 function htmlText(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function filterOptions(key,extended){
+  if(key==='oks')return pulseSnapshot?.agentOksAvailable?Object.entries(AGENT_OKS_LABELS):[];
   if(['products','types','agents'].includes(key)&&!(extended??extendedFeed()))return [];
   if(key==='branches')return Object.entries(BRANCH_LABELS);
   if(key==='groups')return Object.keys(SERVICE_COLORS).map(v=>[v,v==='БФЛ'?'БФЛ - банкротство + реструктуризация':v]);
@@ -1508,7 +1528,7 @@ function filterDealCounts(key){
   const add=value=>counts.set(value,(counts.get(value)||0)+1);
   for(const row of allRows){
     const name=row[COL.responsible];
-    if(!isPaidRow(row)||!name||isTechMop(name)||!matchesFilters(row,key))continue;
+    if(!isPaidRow(row)||!name||isTechMop(name)||!matchesFilters(row,key)||key==='oks'&&!row._agentOks)continue;
     const date=parseDate(row[COL.datePaid]);
     if(!date||date>today||!years.has(date.getFullYear())||activeMonths.size&&!activeMonths.has(date.getMonth()+1))continue;
     if(cutoff!==null&&date.getDate()>cutoff)continue;
@@ -1601,7 +1621,7 @@ function renderSegmentFilters(){
   document.getElementById('filters-label').textContent='Фильтры ('+n+')';
   document.getElementById('filter-quick-reset').hidden=n===0;
   const note=document.getElementById('segment-note');
-  note.textContent=[salesOnlyFilter()?'Общие встречи без отбора по услуге, товару и агенту; конверсия рейтинга недоступна.':'',payrollSegmented()?'ЗП не рассчитывается для части продаж.':'',segmentFilters.products.size?'Для одного товара используется его месячный план; план по сотрудникам не задан.':'',!extended?'В текущем источнике ещё нет товаров, агентов и типа CRM.':''].filter(Boolean).join(' ');
+  note.textContent=[salesOnlyFilter()?'Встречи показаны за выбранный период. Конверсия рейтинга для этого отбора недоступна.':'',payrollSegmented()?'ЗП не рассчитывается для части продаж.':'',segmentFilters.products.size?'Для одного товара используется его месячный план; план по сотрудникам не задан.':'',!extended?'В текущем источнике ещё нет товаров, агентов и типа CRM.':''].filter(Boolean).join(' ');
   note.title=note.textContent;
   document.getElementById('header-selection').hidden=!note.textContent;
   if(!document.getElementById('filter-panel').open)return;
@@ -3062,10 +3082,10 @@ function render({preserveMops=false}={}){
   const channels=channelSummary(statsRows,channelAgentMode,dirInPeriod);
   const agentSplit=channelAgentMode!=='all'||segmentFilters.agents.size>0;
   const agentsReady=!agentSplit||pulseSnapshot?.meetingAgents?.available;
-  const productsSelected=['groups','services','products','types'].some(k=>segmentFilters[k].size);
+  const dealFiltered=dealAttributeFilter();
   ['all','with','without'].forEach(mode=>document.getElementById('channel-mode-'+mode).setAttribute('aria-pressed',String(mode===channelAgentMode)));
   [1,2,3,4].forEach(i=>{
-    const c=channels[i],available=meetingCoverage&&agentsReady&&!productsSelected&&c.meetings>0;
+    const c=channels[i],available=meetingCoverage&&agentsReady&&!dealFiltered&&c.meetings>0;
     const convI=conversionValue(c.deals,c.meetings,available),plan=i===1?PLAN.conv1:PLAN.conv24;
     document.getElementById('m-meet'+i).textContent=meetingCoverage&&agentsReady?c.meetings:'нет данных';
     document.getElementById('m-deal'+i).textContent=c.deals;
@@ -3557,7 +3577,7 @@ function channelTotals(channels,ids=[1,2,3,4]){
 }
 function renderSummaryTiles({totalDeals,totalSum,totalAvg,totalMeetings,totalSameDayDeals,meetingCoverage,mopResults,filteredAll,channels,agentChannels}){
   const el=id=>document.getElementById(id),noData='нет данных';
-  const salesOnly=['groups','services','products','types'].some(k=>segmentFilters[k].size);
+  const salesOnly=dealAttributeFilter();
   const links=!!pulseSnapshot?.meetingAgents?.available;
   const months=periodMonths().map(({y,m})=>monthKey(y,m));
   const observed=stamp=>!!stamp&&months.some(key=>key<=stamp.slice(0,7));
